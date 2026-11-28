@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="site-theme">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Смотрелки-апупенки</title>
+    <script src="shared/theme.js"></script>
+    <link rel="stylesheet" href="styles/tokens.css" />
     <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link rel="stylesheet" href="styles/pages/catalog.css" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
@@ -17,114 +22,95 @@
   </head>
 
   <body>
-    <header class="header" id="main-header">
-      <h1>🍿 Апупенные смотрелки</h1>
-      <nav>
-        <a href="index.html" class="active">Главная</a>
-        <a href="music.html">Плейлист</a>
-        <a href="wheel.html">Колесо</a>
-        <a href="marathons.html">Марафоны</a>
-        <span id="user-email" style="color: white; margin-right: 10px"></span>
-        <button id="auth-button" class="filter-btn">Войти</button>
-      </nav>
-    </header>
+    <div class="catalog-top">
+      <header class="header" id="main-header">
+        <h1>🍿 Апупенные смотрелки</h1>
+        <nav>
+          <a href="index.html" class="active">Главная</a>
+          <a href="music.html">Плейлист</a>
+          <a href="wheel.html">Колесо</a>
+          <a href="marathons.html">Марафоны</a>
+          <span id="user-email" style="color: white; margin-right: 10px"></span>
+          <button id="auth-button" class="filter-btn">Войти</button>
+        </nav>
+      </header>
+      <div class="catalog-search-flyout">
+        <button type="button" id="catalog-quick-search" class="catalog-quick-search"
+          aria-controls="catalog-filter-panel" aria-expanded="false" hidden>
+          <span class="quick-search-icon" aria-hidden="true"></span>
+          Поиск
+        </button>
+        <div id="catalog-search-dock" class="catalog-search-dock"></div>
+      </div>
+    </div>
 
-    <main>
-      <div class="recent-reviews" id="recent-reviews" style="display: none">
+    <main class="catalog-page">
+      <section class="recent-reviews" id="recent-reviews" aria-labelledby="recent-title" style="display: none">
         <div class="recent-reviews-header">
-          <h2><i class="fas fa-stream"></i> Свежие отзывы</h2>
-          <a href="feed.html" class="recent-reviews-all">
-            Все отзывы <i class="fas fa-arrow-right"></i>
+          <h2 id="recent-title">Свежие отзывы</h2>
+          <a href="feed.html" class="theme-button">
+            Все отзывы <span aria-hidden="true">→</span>
           </a>
         </div>
         <div class="recent-reviews-track" id="recent-reviews-track">
           <!-- Карточки появятся здесь -->
         </div>
-      </div>
+      </section>
 
-      <div class="filters">
-        <!-- Верхняя строка: поиск, избранное, сброс -->
-        <div class="filter-row row-top">
-          <div class="search-wrapper">
-            <i class="fas fa-search search-icon"></i>
-            <input
-              type="text"
-              id="search-input"
-              placeholder="Поиск по названию или режиссёру..."
-            />
-            <button
-              class="search-clear"
-              id="search-clear"
-              aria-label="Очистить поиск"
-            >
-              <i class="fas fa-times-circle"></i>
-            </button>
-          </div>
-          <button class="filter-btn" id="favorites-filter">
-            <i class="far fa-heart" style="margin-right: 5px"></i> Только
-            избранное
-          </button>
-          <button class="filter-btn reset-btn" id="reset-filters">
-            <i class="fas fa-undo-alt" style="margin-right: 5px"></i> Сбросить
-            всё
-          </button>
+      <section class="catalog-section" aria-labelledby="catalog-title">
+        <div class="catalog-heading">
+          <h2 id="catalog-title">Каталог фильмов</h2>
+          <div id="suggest-slot"></div>
         </div>
 
-        <!-- Средняя строка: сортировка + фильтр по годам -->
-        <div class="filter-row row-middle">
-          <div class="sort-group">
-            <button class="filter-btn" data-sort="title">
-              Название <span class="sort-arrow" data-sort="title">↑</span>
-            </button>
-            <button class="filter-btn" data-sort="year">
-              Год <span class="sort-arrow" data-sort="year">↑</span>
-            </button>
-          </div>
-          <div class="year-filter">
-            <input
-              type="number"
-              id="year-from"
-              class="year-input"
-              placeholder="от"
-              min="1900"
-              max="2030"
-            />
-            <input
-              type="number"
-              id="year-to"
-              class="year-input"
-              placeholder="до"
-              min="1900"
-              max="2030"
-            />
-            <button class="filter-btn apply-btn" id="apply-year-filter">
-              <i class="fas fa-check"></i> OK
-            </button>
-          </div>
-        </div>
-
-        <!-- Нижняя строка: жанры -->
-        <div class="filter-row row-bottom">
-          <div class="genre-filter">
-            <button class="filter-btn genre-filter-btn">
-              Жанры <i class="fa-solid fa-angle-down"></i>
-            </button>
-            <div class="genre-dropdown hidden">
-              <input
-                type="text"
-                class="genre-search"
-                placeholder="Поиск жанра..."
-              />
-              <div class="genre-list">
-                <!-- сюда будут добавляться чекбоксы -->
+        <div id="catalog-search-slot">
+          <div class="catalog-filters" id="catalog-filter-panel">
+            <div class="catalog-search-row" role="search" aria-label="Поиск по каталогу">
+              <div class="search-wrapper">
+                <i class="fas fa-search search-icon" aria-hidden="true"></i>
+                <input type="search" id="search-input" aria-label="Поиск фильмов"
+                  placeholder="Название фильма или режиссёр" />
+                <button type="button" class="search-clear" id="search-clear" aria-label="Очистить поиск">×</button>
               </div>
-              <button class="genre-clear filter-btn">Сбросить</button>
+              <button type="button" class="theme-button" id="favorites-filter" aria-pressed="false">
+                <i class="far fa-heart" aria-hidden="true"></i> Избранное
+              </button>
+            </div>
+            <div class="catalog-facets">
+              <div class="genre-filter">
+                <button type="button" class="theme-button genre-filter-btn" aria-controls="catalog-genres" aria-expanded="false">
+                  Жанры <i class="fa-solid fa-angle-down" aria-hidden="true"></i>
+                </button>
+                <div class="genre-dropdown hidden" id="catalog-genres">
+                  <input type="search" class="theme-field genre-search" aria-label="Поиск жанра" placeholder="Поиск жанра" />
+                  <div class="genre-list"></div>
+                  <button type="button" class="theme-button genre-clear">Сбросить жанры</button>
+                </div>
+              </div>
+
+              <div class="catalog-year" role="group" aria-label="Годы выпуска">
+                <input type="number" id="year-from" class="theme-field" aria-label="Год выпуска от" placeholder="Год от" min="1900" max="2030" />
+                <input type="number" id="year-to" class="theme-field" aria-label="Год выпуска до" placeholder="Год до" min="1900" max="2030" />
+                <button type="button" class="theme-button" id="apply-year-filter">Применить</button>
+              </div>
+
+              <div class="catalog-sort" role="group" aria-label="Сортировка">
+                <button type="button" class="theme-button" data-sort="title" aria-pressed="false">
+                  Название <span class="sort-arrow" data-sort="title" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="theme-button" data-sort="year" aria-pressed="false">
+                  Год <span class="sort-arrow" data-sort="year" aria-hidden="true"></span>
+                </button>
+              </div>
+              <button type="button" class="theme-button catalog-reset" id="reset-filters">
+                Сбросить всё
+              </button>
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="films-grid" id="films-container"></div>
+        <div class="films-grid catalog-grid" id="films-container"></div>
+      </section>
     </main>
 
     <footer class="footer">

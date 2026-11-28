@@ -1,0 +1,72 @@
+.site-theme {
+  color-scheme: light;
+  --theme-background: #f8f9fa;
+  --theme-surface: #fff;
+  --theme-inset: #edf2f8;
+  --theme-text: #1e293b;
+  --theme-muted: #526176;
+  --theme-card-meta: #262626;
+  --theme-border: #cbd5e1;
+  --theme-control-border: #78889e;
+  --theme-focus: #225c9e;
+  --theme-accent: #68449b;
+  --theme-criterion-base: #2894e2;
+  --theme-criterion-subjective: #9e61de;
+  --theme-error: #a22239;
+  --theme-secondary-hover: #e6eef9;
+  --theme-shadow: 0 4px 14px rgb(15 23 42 / 9%);
+  --theme-brand-stops: #0056a8 0%, #414bb1 52%, #7635ae 100%;
+  --theme-header:
+    radial-gradient(ellipse at 9% 0%, rgb(90 209 255 / 22%), transparent 52%),
+    radial-gradient(ellipse at 94% 100%, rgb(210 141 255 / 22%), transparent 50%),
+    linear-gradient(110deg, var(--theme-brand-stops));
+  --theme-header-dark:
+    radial-gradient(ellipse at 9% 0%, rgb(0 143 255 / 26%), transparent 52%),
+    radial-gradient(ellipse at 94% 100%, rgb(132 44 255 / 28%), transparent 50%),
+    linear-gradient(110deg, #092b68 0%, #252b88 52%, #501d96 100%);
+  --theme-action-ink: #0b0d12;
+  --theme-primary: linear-gradient(155deg, #00adff, #008cf5);
+  --theme-primary-hover: linear-gradient(155deg, #12b8ff, #009bff);
+  --theme-danger: linear-gradient(155deg, #ff4350, #f52d43);
+  --theme-danger-hover: linear-gradient(155deg, #ff525c, #ff3549);
+  --theme-success: linear-gradient(155deg, #00dc79, #00b963);
+  --theme-success-hover: linear-gradient(155deg, #0bea88, #00c970);
+}
+
+.site-theme[data-theme="dark"] {
+  color-scheme: dark;
+  --theme-header: var(--theme-header-dark);
+  --theme-background: #111111;
+  --theme-surface: #1c1c1c;
+  --theme-inset: #292929;
+  --theme-text: #f5f5f5;
+  --theme-muted: #bdbdbd;
+  --theme-card-meta: #f0f0f0;
+  --theme-border: #414141;
+  --theme-control-border: #808080;
+  --theme-focus: #b3daff;
+  --theme-accent: #dfc9ff;
+  --theme-error: #ffabb8;
+  --theme-secondary-hover: #343434;
+  --theme-shadow: 0 4px 14px rgb(0 0 0 / 25%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .site-theme:not([data-theme="light"]) {
+    color-scheme: dark;
+    --theme-header: var(--theme-header-dark);
+    --theme-background: #111111;
+    --theme-surface: #1c1c1c;
+    --theme-inset: #292929;
+    --theme-text: #f5f5f5;
+    --theme-muted: #bdbdbd;
+    --theme-card-meta: #f0f0f0;
+    --theme-border: #414141;
+    --theme-control-border: #808080;
+    --theme-focus: #b3daff;
+    --theme-accent: #dfc9ff;
+    --theme-error: #ffabb8;
+    --theme-secondary-hover: #343434;
+    --theme-shadow: 0 4px 14px rgb(0 0 0 / 25%);
+  }
+}

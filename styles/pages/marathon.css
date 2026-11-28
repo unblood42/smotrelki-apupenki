@@ -1,0 +1,319 @@
+.marathon-detail {
+  max-width: 1480px;
+  margin: 0 auto 30px;
+  padding: 0 clamp(14px, 4vw, 20px);
+}
+
+.marathon-detail .marathon-cover {
+  max-height: 410px;
+}
+
+.marathon-detail .marathon-cover:empty {
+  display: none;
+}
+
+.marathon-heading,
+.marathon-actions,
+.marathon-search-row,
+.marathon-edit-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.marathon-heading {
+  justify-content: space-between;
+}
+
+.marathon-heading h2,
+.marathon-film-body h3,
+.marathon-suggestions {
+  overflow-wrap: anywhere;
+}
+
+.marathon-description {
+  margin: 10px 0 15px;
+  color: var(--theme-muted);
+  overflow-wrap: anywhere;
+}
+
+.marathon-search {
+  margin: 20px 0;
+}
+
+.marathon-search-row .theme-field {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+
+.marathon-detail .marathon-films {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  max-width: none;
+  margin-top: 10px;
+  padding: 0;
+}
+
+.marathon-detail .marathon-film-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-surface);
+  box-shadow: var(--theme-shadow);
+}
+
+.marathon-film-poster {
+  position: relative;
+  width: min(calc(100% - 16px), clamp(180px, 32svh, 250px));
+  aspect-ratio: 2 / 3;
+  margin: 8px auto 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--theme-inset);
+}
+
+.marathon-film-poster > :is(img, .poster-placeholder) {
+  width: 100%;
+  height: 100%;
+}
+
+.marathon-film-poster img {
+  display: block;
+  object-fit: cover;
+}
+
+.site-theme .marathon-film-card .remove-film-btn i {
+  border-color: rgb(255 255 255 / 36%);
+  background: var(--theme-danger);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 27%), 0 2px 6px rgb(0 0 0 / 35%);
+  color: var(--theme-action-ink);
+}
+
+.site-theme .marathon-film-card .remove-film-btn:is(:hover, :active) i {
+  background: var(--theme-danger-hover);
+}
+
+.marathon-film-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.marathon-film-body h3 {
+  margin-bottom: 3px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.marathon-film-year {
+  margin-bottom: 4px;
+  color: var(--theme-card-meta);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.marathon-film-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 10px;
+}
+
+.marathon-film-genres .film-genre {
+  margin: 0;
+  padding: 3px 8px;
+  background: var(--theme-inset);
+  color: var(--theme-card-meta);
+  font-size: 0.9rem;
+}
+
+.marathon-film-added {
+  margin-bottom: 6px;
+  color: var(--theme-card-meta);
+  font-size: 0.875rem;
+}
+
+.marathon-film-body .watched-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 50px;
+  padding: 6px 30px;
+  margin-top: auto;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.watched-icon {
+  position: absolute;
+  inset-inline-start: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.site-theme .marathon-progress-bar {
+  height: 13px;
+  border: 1px solid var(--theme-control-border);
+  border-radius: 999px;
+}
+
+.site-theme .marathon-progress-fill {
+  width: 100%;
+  background: linear-gradient(90deg, var(--theme-brand-stops));
+  clip-path: inset(0 calc(100% - var(--marathon-progress, 0%)) 0 0 round 999px);
+  transition: clip-path 0.4s ease;
+}
+
+.watched-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.watched-btn[data-watched="true"] .watched-icon {
+  background: #103e2b;
+  color: #78ffb8;
+}
+
+.watched-btn[data-watched="true"] .watched-eye {
+  fill: currentColor;
+}
+
+.watched-btn[data-watched="true"] .watched-pupil {
+  fill: #103e2b;
+  stroke: none;
+}
+
+.marathon-film-body :is(.marathon-film-director, .marathon-watchers-label) {
+  color: var(--theme-card-meta);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.site-theme :is(.marathon-members-label, .cover-filename,
+  .cover-progress-text, .marathon-empty) {
+  color: var(--theme-muted);
+}
+
+.site-theme :is(.marathon-members, .marathon-progress-bar, .cover-progress-bar,
+  .marathon-film-poster .poster-placeholder) {
+  background: var(--theme-inset);
+}
+
+.site-theme :is(.marathon-members-label i, .marathon-progress-percent) {
+  color: var(--theme-accent);
+}
+
+.site-theme :is(.marathon-progress-text, .marathon-film-poster .poster-placeholder i) {
+  color: var(--theme-text);
+}
+
+.site-theme :is(.marathon-member-avatar, .marathon-watcher-avatar) {
+  border-color: var(--theme-surface);
+  background: var(--theme-primary);
+  color: var(--theme-action-ink);
+}
+
+.site-theme .marathon-watcher-avatar {
+  background: var(--theme-success);
+}
+
+.site-theme :is(.marathon-member-avatar, .marathon-watcher-avatar).more {
+  background: var(--theme-inset);
+  color: var(--theme-text);
+}
+
+.marathon-detail-panel :is(label, .marathon-cover-label) {
+  display: block;
+  margin-top: 15px;
+  color: var(--theme-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.marathon-detail-panel .theme-field {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.marathon-detail-panel textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.marathon-edit-error,
+.marathon-error {
+  color: var(--theme-error);
+}
+
+.marathon-edit-error {
+  min-height: 18px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+}
+
+.marathon-edit-actions {
+  justify-content: flex-end;
+  margin-top: 15px;
+}
+
+.marathon-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+@media (max-width: 1199px) {
+  .marathon-detail .marathon-films {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 959px) {
+  .marathon-detail .marathon-films {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 699px) {
+  .marathon-detail .marathon-films {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .marathon-film-body {
+    padding: 10px;
+  }
+
+  .marathon-film-body .watched-btn {
+    height: 58px;
+    padding-block: 4px;
+  }
+}
+
+@media (max-width: 330px) {
+  .marathon-detail .marathon-films {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .marathon-detail .marathon-film-poster :is(.marathon-drag-handle, .remove-film-btn) {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -1,0 +1,83 @@
+.theme-button {
+  --button-bevel: inset 0 1px 0 rgb(255 255 255 / 25%),
+    inset 0 -1px 0 rgb(0 0 0 / 12%), 0 2px 5px rgb(0 0 0 / 16%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--theme-control-border);
+  border-radius: 10px;
+  background: linear-gradient(155deg, rgb(150 150 150 / 13%), rgb(150 150 150 / 4%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.theme-button--primary,
+.theme-button--danger,
+.watched-btn[data-watched="true"] {
+  border-color: rgb(255 255 255 / 30%);
+  background: var(--button-fill);
+  color: var(--theme-action-ink);
+  box-shadow: var(--button-bevel);
+}
+
+.theme-button--primary {
+  --button-fill: var(--theme-primary);
+  --button-hover: var(--theme-primary-hover);
+}
+
+.theme-button--danger {
+  --button-fill: var(--theme-danger);
+  --button-hover: var(--theme-danger-hover);
+}
+
+.watched-btn[data-watched="true"] {
+  --button-fill: var(--theme-success);
+  --button-hover: var(--theme-success-hover);
+}
+
+@media (hover: hover) {
+  .theme-button:hover:not(:disabled) {
+    background: var(--button-hover, var(--theme-secondary-hover));
+  }
+}
+
+.theme-button:active:not(:disabled) {
+  background: var(--button-hover, var(--theme-secondary-hover));
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 24%);
+}
+
+.theme-button:disabled {
+  border-color: var(--theme-border);
+  background: var(--theme-inset);
+  color: var(--theme-muted);
+  box-shadow: none;
+  cursor: default;
+}
+
+.theme-field {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--theme-control-border);
+  border-radius: 10px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font: inherit;
+}
+
+.theme-field::placeholder {
+  color: var(--theme-muted);
+}
+
+.theme-button:focus-visible,
+.theme-field:focus {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}

@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (!filmId) {
     container.innerHTML =
-      '<p style="color: red;">Ошибка: не указан ID фильма</p>';
+      '<p class="film-state film-error" role="status">Ошибка: не указан ID фильма</p>';
     return;
   }
 
@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
     .then(async (films) => {
       const film = films.find((f) => f.id == filmId);
       if (!film) {
-        container.innerHTML = '<p style="color: red;">Фильм не найден</p>';
+        container.innerHTML = '<p class="film-state film-error" role="status">Фильм не найден</p>';
         return;
       }
 
@@ -76,7 +76,7 @@ document.addEventListener("DOMContentLoaded", function () {
     .catch((error) => {
       console.error("Ошибка:", error);
       container.innerHTML =
-        '<p style="color: red;">Не удалось загрузить информацию о фильме</p>';
+        '<p class="film-state film-error" role="status">Не удалось загрузить информацию о фильме</p>';
     });
 });
 
@@ -112,7 +112,7 @@ function renderFilmDetailSkeleton(container) {
         ${Array.from({ length: 6 })
           .map(
             () => `
-          <div class="scale-item scale-base" style="border-color: #e2e8f0; background: #f8fafc;">
+          <div class="scale-item scale-base">
             <div class="skeleton-line" style="height: 16px; width: 60%; margin-bottom: 10px;"></div>
             <div class="skeleton-line" style="height: 8px; width: 100%; border-radius: 4px;"></div>
           </div>
@@ -289,35 +289,34 @@ function renderFilmDetail(film, container) {
     .map((genre) => `<span class="film-genre">${escapeHtml(genre)}</span>`)
     .join("");
   const videoLink = film.videoUrl
-    ? `<p><strong>Смотреть:</strong> <a href="${film.videoUrl}" target="_blank">${film.videoUrl}</a></p>`
-    : "<p><em>Ссылка на видео пока не добавлена</em></p>";
+    ? `<a class="theme-button theme-button--primary film-watch-link" href="${escapeHtml(film.videoUrl)}" target="_blank" rel="noopener">Смотреть фильм <span aria-hidden="true">↗</span></a>`
+    : '<p class="film-state">Ссылка на видео пока не добавлена</p>';
   const descriptionHtml = film.description
-    ? `<p><strong>Описание:</strong> ${escapeHtml(film.description)}</p>`
+    ? `<p class="film-description">${escapeHtml(film.description)}</p>`
     : "";
   const posterHtml = film.poster
-    ? `<img src="${film.poster}" alt="${escapeHtml(film.title)}" style="max-width: 300px; border-radius: 8px;">`
+    ? `<img src="${escapeHtml(film.poster)}" alt="">`
     : '<div class="poster-placeholder"><i class="fas fa-film"></i></div>';
-  const durationText = film.duration ? film.duration : "—";
+  const durationText = escapeHtml(String(film.duration || "—"));
   const tmdbRatingText =
-    film.rating && film.rating !== "" ? `⭐ ${film.rating}` : "";
+    film.rating ? escapeHtml(String(film.rating)) : "";
 
   const html = `
     <div class="film-detail-card">
       <div class="film-detail-poster">${posterHtml}</div>
       <div class="film-detail-info">
-        <h2>${escapeHtml(film.title)} (${film.year})</h2>
-        <p><strong>Режиссёр:</strong> ${escapeHtml(film.director)}</p>
-        <p><strong>Жанры:</strong></p>
+        <h2>${escapeHtml(film.title)}</h2>
+        <p class="film-detail-meta">${escapeHtml(String(film.year || "Год неизвестен"))} · ${durationText}</p>
+        <p><strong>Режиссёр:</strong> ${escapeHtml(film.director || "—")}</p>
         <div class="film-genres">${genresHtml}</div>
-        <p><strong>Длительность:</strong> ${durationText}</p>
         ${
           tmdbRatingText
-            ? `<p><strong>Рейтинг TMDB:</strong> ${tmdbRatingText}</p>`
+            ? `<p class="film-tmdb-rating"><strong>Рейтинг TMDB:</strong> <span class="film-tmdb-score">${tmdbRatingText}</span></p>`
             : ""
         }
         <div id="film-friends-rating-inline" class="film-friends-rating-inline" style="display: none;"></div>
-        ${videoLink}
         ${descriptionHtml}
+        ${videoLink}
       </div>
     </div>
     <div class="review-section">
@@ -329,7 +328,7 @@ function renderFilmDetail(film, container) {
 
       <!-- Кнопка «Оценить фильм» (показывается когда оценки нет и ползунки закрыты) -->
       <div id="open-rating-block">
-        <button id="open-rating-btn" class="rating-open-btn">
+        <button type="button" id="open-rating-btn" class="theme-button theme-button--primary">
           <i class="fas fa-star"></i> Оценить фильм
         </button>
       </div>
@@ -340,7 +339,7 @@ function renderFilmDetail(film, container) {
           <div class="rating-summary-label">Ваша оценка</div>
           <div class="rating-summary-score" id="saved-score-badge">0</div>
         </div>
-        <button id="edit-rating-btn" class="rating-summary-edit">
+        <button type="button" id="edit-rating-btn" class="theme-button film-rating-edit">
           <i class="fas fa-pen"></i> Изменить оценку
         </button>
       </div>
@@ -353,13 +352,7 @@ function renderFilmDetail(film, container) {
           ${createScale("scale3", "Визуал + музыка")}
           ${createScale("scale4", "Актёрский состав")}
           ${createScale("scale5", "Хорош в рамках жанра + для своего времени?")}
-          <div class="scale-item scale-subj">
-            <div class="scale-header">
-              <span class="scale-name">Общее впечатление</span>
-              <span class="scale-value" id="subj-value">5</span>
-            </div>
-            <input type="range" id="subj" min="1" max="10" step="1" value="5">
-          </div>
+          ${createScale("subj", "Общее впечатление", "subj")}
         </div>
 
         <div class="total-rating">
@@ -373,6 +366,7 @@ function renderFilmDetail(film, container) {
         </label>
         <textarea
           id="review-comment-input"
+          class="theme-field"
           maxlength="1000"
           placeholder="Поделитесь мыслями о фильме, шуткой или запоминающейся фразой..."
         ></textarea>
@@ -383,13 +377,13 @@ function renderFilmDetail(film, container) {
       </div>
 
       <div class="review-actions">
-        <button id="review-save-btn" class="review-action-btn primary" disabled>
+        <button type="button" id="review-save-btn" class="theme-button theme-button--primary" disabled>
           Сохранить отзыв
         </button>
-        <button id="cancel-edit-rating-btn" class="review-action-btn ghost" style="display: none;">
+        <button type="button" id="cancel-edit-rating-btn" class="theme-button" style="display: none;">
           Отмена
         </button>
-        <button id="rating-delete-btn" class="review-action-btn danger" style="display: none;">
+        <button type="button" id="rating-delete-btn" class="theme-button theme-button--danger" style="display: none;">
           Удалить оценку
         </button>
       </div>
@@ -404,19 +398,19 @@ function renderFilmDetail(film, container) {
     <div class="comments-section">
       <h3>Отзывы и оценки <span id="comments-count"></span></h3>
       <div id="comments-list">
-        <p style="color:#94a3b8; text-align:center; padding: 20px 0;">Загрузка...</p>
+        <p class="film-state">Загрузка...</p>
       </div>
     </div>
   `;
   container.innerHTML = html;
 }
 
-function createScale(id, name) {
+function createScale(id, name, variant = "base") {
   return `
-    <div class="scale-item scale-base">
+    <div class="scale-item scale-${variant}">
       <div class="scale-header">
-        <span class="scale-name">${name}</span>
-        <span class="scale-value" id="${id}-value">5</span>
+        <label class="scale-name" for="${id}">${name}</label>
+        <span class="scale-value" id="${id}-value" aria-hidden="true">5</span>
       </div>
       <input type="range" id="${id}" min="1" max="10" step="1" value="5">
     </div>
@@ -475,12 +469,12 @@ function initRatingSystem(filmId) {
   }
 
   // ---------- Визуал ползунков ----------
-  function updateRangeBackground(range, startColor, endColor) {
+  function updateRangeBackground(range) {
     const min = parseFloat(range.min);
     const max = parseFloat(range.max);
     const val = parseFloat(range.value);
     const percent = ((val - min) / (max - min)) * 100;
-    range.style.background = `linear-gradient(to right, ${startColor} 0%, ${endColor} ${percent}%, #e2e8f0 ${percent}%, #e2e8f0 100%)`;
+    range.style.setProperty("--range-progress", `${percent}%`);
   }
 
   function setScoreColor(score, element) {
@@ -518,12 +512,7 @@ function initRatingSystem(filmId) {
     scale5value.textContent = s5;
     subjvalue.textContent = m;
 
-    updateRangeBackground(scale1, "#3498db", "#9b59b6");
-    updateRangeBackground(scale2, "#3498db", "#9b59b6");
-    updateRangeBackground(scale3, "#3498db", "#9b59b6");
-    updateRangeBackground(scale4, "#3498db", "#9b59b6");
-    updateRangeBackground(scale5, "#3498db", "#9b59b6");
-    updateRangeBackground(subj, "#9b59b6", "#d8b4ff");
+    [scale1, scale2, scale3, scale4, scale5, subj].forEach(updateRangeBackground);
 
     const total = computeTotal(s1, s2, s3, s4, s5, m);
     totalSpan.textContent = total;

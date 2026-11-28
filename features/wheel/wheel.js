@@ -49,7 +49,7 @@ function createFilmCard(film) {
   return `
     <div class="film-card" data-id="${film.id}">
         <div class="film-poster">
-            ${film.poster ? `<img src="${film.poster}" alt="${safeTitle}">` : '<div class="poster-placeholder"><i class="fas fa-film"></i></div>'}
+            ${film.poster ? `<img src="${escapeHtml(film.poster)}" alt="" loading="lazy">` : '<div class="poster-placeholder"><i class="fas fa-film" aria-hidden="true"></i></div>'}
         </div>
         <div class="film-info">
             <div class="film-header">
@@ -59,8 +59,8 @@ function createFilmCard(film) {
             <div class="film-genres">${genresHtml}</div>
             <div class="film-actions">
                 <span class="film-duration film-rating"><i class="far fa-clock"></i> ${durationText}</span>
-                <button class="exclude-btn" data-film-id="${film.id}" title="Исключить из колеса">
-                    <i class="fas fa-ban"></i>
+                <button type="button" class="exclude-btn theme-button" data-film-id="${film.id}" aria-label="Исключить из колеса: ${safeTitle}" title="Исключить из колеса">
+                    <span aria-hidden="true">×</span>
                 </button>
             </div>
         </div>
@@ -84,10 +84,10 @@ function renderExcludedList() {
   container.innerHTML = films
     .map(
       (film) => `
-        <div class="excluded-item" data-id="${film.id}">
+        <button type="button" class="excluded-item" data-id="${film.id}" title="Вернуть в колесо">
             <span class="excluded-title">${escapeHtml(film.title)} (${film.year})</span>
-            <i class="fas fa-undo-alt return-icon" title="Вернуть в колесо"></i>
-        </div>
+            <span class="return-icon" aria-hidden="true">↶</span>
+        </button>
     `,
     )
     .join("");
@@ -174,7 +174,9 @@ function getPoolStats() {
 function renderPoolControls() {
   const tabs = document.querySelectorAll(".wheel-pool-tab");
   tabs.forEach((tab) => {
-    tab.classList.toggle("active", tab.dataset.mode === poolState.mode);
+    const selected = tab.dataset.mode === poolState.mode;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-pressed", String(selected));
   });
 
   const countEl = document.getElementById("wheel-pool-count");
@@ -375,7 +377,6 @@ function poolModalRandom() {
 let currentRotation = 0;
 let wheelPool = [];
 let wheelMode = null; // "ring" | "reel"
-let wheelReelState = null;
 let isSpinning = false;
 let spinTimeouts = []; // активные setTimeout от спина — чтобы отменить их при прерывании
 const MAX_RING_CARDS = 12;
@@ -413,8 +414,8 @@ function renderRingInto(container, pool) {
   const angleStep = 360 / N;
 
   const size = ringContainer.offsetWidth;
-  const cardW = size <= 400 ? 64 : 90;
-  const cardH = size <= 400 ? 115 : 160;
+  const cardW = Math.min(90, Math.floor(size * Math.min(0.23, 1.86 / N)));
+  const cardH = Math.round(cardW * 1.5);
   const radius = (size - cardH) / 2 - 14;
 
   ring.innerHTML = "";
@@ -515,9 +516,6 @@ function renderReelInto(container, pool) {
 
   const cardW = 110;
   const cardH = 165;
-  const gap = 12;
-  const step = cardW + gap;
-
   const K = 3;
   const fullArray = [];
   for (let i = 0; i < K; i++) fullArray.push(...pool);
@@ -534,35 +532,26 @@ function renderReelInto(container, pool) {
     })
     .join("");
 
-  wheelReelState = {
-    cardW,
-    cardH,
-    step,
-    K,
-    poolLength: pool.length,
-    pool: [...pool],
-  };
 }
 
 function spinReel() {
   const reel = document.getElementById("wheel-reel");
   const reelContainer = document.getElementById("wheel-reel-container");
-  if (!reel || !reelContainer || !wheelReelState) return;
+  if (!reel || !reelContainer) return;
 
-  const { cardW, step, poolLength, pool } = wheelReelState;
-  const wrapW = reelContainer.offsetWidth;
-
+  const poolLength = wheelPool.length;
   const winnerIndex = Math.floor(Math.random() * poolLength);
-  const winner = pool[winnerIndex];
+  const winner = wheelPool[winnerIndex];
 
   const repeatIdx = 1;
   const winnerFullIdx = repeatIdx * poolLength + winnerIndex;
+  const winnerCard = reel.children[winnerFullIdx];
 
   reel.style.transition = "none";
   reel.style.transform = "translateX(0) translateY(-50%)";
 
   const durationSec = getSpinDurationSeconds();
-  const targetX = wrapW / 2 - (winnerFullIdx * step + cardW / 2);
+  const targetX = reelContainer.clientWidth / 2 - (winnerCard.offsetLeft + winnerCard.offsetWidth / 2);
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -571,9 +560,7 @@ function spinReel() {
 
       const t = setTimeout(
         () => {
-          const cards = reel.querySelectorAll(".wheel-reel-card");
-          if (cards[winnerFullIdx])
-            cards[winnerFullIdx].classList.add("winner");
+          winnerCard.classList.add("winner");
           finishSpin(winner);
         },
         Math.round(durationSec * 1000) + 50,
@@ -619,6 +606,7 @@ function finishSpin(winner) {
       <div class="wheel-result-card">
         <div class="wheel-result-poster">${posterHtml}</div>
         <div class="wheel-result-text">
+          <div class="wheel-result-caption">Выпал фильм</div>
           <div class="wheel-result-name">${escapeHtml(winner.title)}</div>
           <div class="wheel-result-year">${winner.year || "—"}</div>
         </div>
@@ -858,7 +846,7 @@ document.addEventListener("DOMContentLoaded", function () {
       console.error("Ошибка загрузки фильмов:", error);
       const loading = document.getElementById("wheel-ring-loading");
       if (loading) {
-        loading.innerHTML = `<span style="color: red;">Ошибка загрузки данных</span>`;
+        loading.innerHTML = '<span class="wheel-load-error">Ошибка загрузки данных</span>';
       }
     });
 
@@ -908,7 +896,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const genreDropdown = document.querySelector(".genre-dropdown");
   if (genreFilterBtn && genreDropdown) {
     genreFilterBtn.addEventListener("click", () => {
-      genreDropdown.classList.toggle("hidden");
+      genreFilterBtn.setAttribute("aria-expanded", String(!genreDropdown.classList.toggle("hidden")));
     });
     document.addEventListener("click", (e) => {
       if (
@@ -916,6 +904,7 @@ document.addEventListener("DOMContentLoaded", function () {
         !genreDropdown.contains(e.target)
       ) {
         genreDropdown.classList.add("hidden");
+        genreFilterBtn.setAttribute("aria-expanded", "false");
       }
     });
   }

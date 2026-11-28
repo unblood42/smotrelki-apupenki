@@ -47,7 +47,7 @@ function renderCommentsList(list) {
 
   if (list.length === 0) {
     container.innerHTML = `
-      <p style="color:#94a3b8; text-align:center; padding: 20px 0;">
+      <p class="film-state">
         Пока никто не оставил комментарий. Будьте первым!
       </p>
     `;
@@ -117,16 +117,16 @@ function renderCommentItem(c) {
 
   // Кнопки: Редактировать — только если есть текст; Удалить — всегда
   const editBtnHtml = hasText
-    ? `<button class="comment-action-btn" data-edit-comment="${c.id}">Редактировать</button>`
+    ? `<button type="button" class="theme-button" data-edit-comment="${c.id}">Редактировать</button>`
     : "";
   const deleteBtnHtml = canEdit
-    ? `<button class="comment-action-btn danger" data-delete-comment="${c.id}">Удалить</button>`
+    ? `<button type="button" class="theme-button theme-button--danger" data-delete-comment="${c.id}">Удалить</button>`
     : "";
 
   const actionsHtml =
     editBtnHtml || deleteBtnHtml
       ? `
-      <div style="display:flex; gap:8px; margin-top:8px;">
+      <div class="film-comment-actions">
         ${editBtnHtml}
         ${deleteBtnHtml}
       </div>
@@ -137,12 +137,12 @@ function renderCommentItem(c) {
   const editFormHtml = hasText
     ? `
       <div class="comment-edit-form" data-comment-edit-form="${c.id}" style="display:none;">
-        <textarea class="comment-edit-textarea" data-comment-edit-textarea="${c.id}">${escapeHtml(c.text)}</textarea>
-        <div style="display:flex; gap:8px; margin-top:6px;">
-          <button class="filter-btn" style="background:#22c55e; padding:6px 14px; font-size:0.85rem;" data-save-edit="${c.id}">
+        <textarea class="theme-field film-comment-editor" aria-label="Редактировать комментарий" data-comment-edit-textarea="${c.id}">${escapeHtml(c.text)}</textarea>
+        <div class="film-comment-actions">
+          <button type="button" class="theme-button theme-button--primary" data-save-edit="${c.id}">
             Сохранить
           </button>
-          <button class="filter-btn reset-btn" style="padding:6px 14px; font-size:0.85rem;" data-cancel-edit="${c.id}">
+          <button type="button" class="theme-button" data-cancel-edit="${c.id}">
             Отмена
           </button>
         </div>

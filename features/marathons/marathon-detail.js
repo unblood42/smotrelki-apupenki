@@ -99,7 +99,7 @@ const params = new URLSearchParams(window.location.search);
 marathonId = params.get("id");
 if (!marathonId) {
   document.querySelector(".marathon-detail").innerHTML =
-    '<p style="color:red;">Марафон не найден</p>';
+    '<p class="marathon-error">Марафон не найден</p>';
   throw new Error("No marathon id");
 }
 
@@ -160,7 +160,7 @@ function renderMarathon(data) {
   const canSort = canEditMarathonFilms(data, user) && visibleFilmIds.length > 1 && window.Sortable;
   if (filmIds.length === 0) {
     container.innerHTML =
-      '<p style="text-align:center;color:#94a3b8;">В этом марафоне пока нет фильмов</p>';
+      '<p class="marathon-empty">В этом марафоне пока нет фильмов</p>';
     document.getElementById("marathon-progress").textContent = "0%";
     return;
   }
@@ -179,45 +179,36 @@ function renderMarathon(data) {
     if (isWatched) watchedCount++;
 
     html += `
-      <div class="marathon-film-card" data-film-id="${filmId}" style="
-        position: relative;
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-      ">
-        <div style="position: relative; aspect-ratio: 2/3; background: #e2e8f0;">
+      <div class="marathon-film-card" data-film-id="${filmId}">
+        <div class="marathon-film-poster">
           ${canSort ? '<button type="button" class="marathon-drag-handle" aria-label="Перетащить фильм" title="Перетащить фильм"><i class="fas fa-grip-vertical" aria-hidden="true"></i></button>' : ""}
           ${
             filmInfo.poster
-              ? `<img src="${filmInfo.poster}" alt="${escapeHtml(filmInfo.title)}" style="width:100%;height:100%;object-fit:cover;display:block;">`
-              : '<div class="poster-placeholder" style="width:100%;height:100%;"><i class="fas fa-film"></i></div>'
+              ? `<img src="${filmInfo.poster}" alt="${escapeHtml(filmInfo.title)}">`
+              : '<div class="poster-placeholder"><i class="fas fa-film"></i></div>'
           }
           <button type="button" class="remove-film-btn" data-film-id="${filmId}" title="Удалить фильм из марафона" aria-label="Удалить фильм из марафона">
             <i class="fas fa-times" aria-hidden="true"></i>
           </button>
         </div>
-        <div style="padding: 12px; display: flex; flex-direction: column; flex: 1;">
-          <h3 style="margin: 0 0 6px 0; font-size: 1rem; line-height: 1.3; color: #1e293b;">
-            ${escapeHtml(filmInfo.title)} (${filmInfo.year})
-          </h3>
+        <div class="marathon-film-body">
+          <h3>${escapeHtml(filmInfo.title)}</h3>
+          <div class="marathon-film-year">${escapeHtml(String(filmInfo.year || "Год неизвестен"))}</div>
           ${
             filmInfo.director
               ? `<div class="marathon-film-director"><i class="fas fa-video"></i> ${escapeHtml(filmInfo.director)}</div>`
               : ""
           }
-          <div style="display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 10px;">
+          <div class="marathon-film-genres">
             ${filmInfo.genres
               .slice(0, 3)
               .map(
                 (g) =>
-                  `<span class="film-genre" style="font-size: 0.72rem; padding: 3px 8px; margin: 0;">${escapeHtml(g)}</span>`,
+                  `<span class="film-genre">${escapeHtml(g)}</span>`,
               )
               .join("")}
           </div>
-          <div style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 6px;">
+          <div class="marathon-film-added">
             Добавил: ${escapeHtml(
               filmData.addedBy
                 ? getUserDisplayInfo(
@@ -228,14 +219,16 @@ function renderMarathon(data) {
             )}
           </div>
           ${renderWatchersAvatars(filmData, data.members || {})}  
-          <button class="watched-btn filter-btn" data-film-id="${filmId}" style="
-            width: 100%;
-            background: ${isWatched ? "#22c55e" : "#94a3b8"};
-            padding: 8px 12px;
-            font-size: 0.85rem;
-            margin-top: auto;
-          ">
-            ${isWatched ? "✅ Просмотрено" : "☐ Отметить просмотренным"}
+          <button type="button" class="watched-btn theme-button"
+            data-film-id="${filmId}" data-watched="${Boolean(isWatched)}"
+            aria-pressed="${Boolean(isWatched)}">
+            <span class="watched-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                <path class="watched-eye" d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/>
+                <circle class="watched-pupil" cx="12" cy="12" r="2.5"/>
+              </svg>
+            </span>
+            <span>${isWatched ? "Просмотрено" : "Отметить просмотренным"}</span>
           </button>
         </div>
       </div>
@@ -293,8 +286,8 @@ function renderMarathon(data) {
           <span>${watchedCount} из ${total}</span>
           <span class="marathon-progress-percent">${progress}%</span>
         </div>
-        <div class="marathon-progress-bar">
-          <div class="marathon-progress-fill" style="width: ${progress}%"></div>
+        <div class="marathon-progress-bar" style="--marathon-progress: ${progress}%">
+          <div class="marathon-progress-fill"></div>
         </div>
       </div>
     `;
@@ -354,7 +347,7 @@ filmSearchInput.addEventListener("input", function () {
   }
   if (!allFilms || allFilms.length === 0) {
     suggestionsContainer.innerHTML =
-      '<div style="padding:10px; color:#94a3b8;">Загрузка фильмов...</div>';
+      '<div class="marathon-suggestion-message">Загрузка фильмов...</div>';
     suggestionsContainer.style.display = "block";
     return;
   }
@@ -364,18 +357,18 @@ filmSearchInput.addEventListener("input", function () {
   );
   if (matches.length === 0) {
     suggestionsContainer.innerHTML =
-      '<div style="padding:10px; color:#94a3b8;">Нет совпадений</div>';
+      '<div class="marathon-suggestion-message">Нет совпадений</div>';
     suggestionsContainer.style.display = "block";
     return;
   }
   suggestionsContainer.innerHTML = matches
     .map(
       (f) => `
-    <div class="suggestion-item" data-id="${f.id}" style="display:flex; align-items:center; gap:10px; padding:8px 12px; cursor:pointer; border-bottom:1px solid #f1f5f9;">
-      ${f.poster ? `<img src="${f.poster}" style="width:40px; height:60px; object-fit:cover; border-radius:4px;">` : `<div style="width:40px; height:60px; background:#e2e8f0; border-radius:4px; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:0.7rem;">Нет</div>`}
+    <div class="suggestion-item" data-id="${f.id}">
+      ${f.poster ? `<img src="${f.poster}" class="marathon-suggestion-poster" alt="">` : `<div class="marathon-suggestion-poster marathon-suggestion-placeholder">Нет</div>`}
       <div>
-        <div style="font-weight:600;">${escapeHtml(f.title)}</div>
-        <div style="font-size:0.85rem; color:#64748b;">${f.year}</div>
+        <div class="marathon-suggestion-title">${escapeHtml(f.title)}</div>
+        <div class="marathon-suggestion-year">${f.year}</div>
       </div>
     </div>
   `,

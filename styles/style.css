@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Golos Text";
+  src: url("fonts/GolosText-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 /* ===== ОБЩИЕ СТИЛИ И СБРОС ===== */
 * {
   box-sizing: border-box;
@@ -6,7 +14,7 @@
 }
 
 body {
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "Golos Text", "Segoe UI", sans-serif;
   background-color: #f8f9fa;
   color: #1e293b;
   line-height: 1.5;
@@ -15,16 +23,90 @@ body {
   flex-direction: column;
 }
 
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+a:any-link {
+  text-decoration: none;
+}
+
+:root {
+  --glass-panel-background: color-mix(in srgb, var(--theme-surface, #fff) 84%, transparent);
+  --glass-panel-blur: blur(16px);
+}
+
+.genre-dropdown,
+.marathon-suggestions {
+  background: #fff;
+  background: var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .glass-select::picker(select) {
+    appearance: base-select;
+    margin-top: 7px;
+    padding: 5px;
+    border: 1px solid var(--theme-border, #d0dae7);
+    border-radius: 13px;
+    background: var(--glass-panel-background);
+    backdrop-filter: var(--glass-panel-blur);
+    color: var(--theme-text, #1e293b);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+  }
+
+  .glass-select option {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: transparent;
+  }
+
+  .glass-select option:checked {
+    background: color-mix(in srgb, var(--theme-accent, #68449b) 15%, transparent);
+    font-weight: 600;
+  }
+
+  .glass-select option:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--theme-accent, #68449b) 23%, transparent);
+  }
+}
+
+h1, h2, h3 {
+  font-weight: 600;
+}
+
 /* ===== ШАПКА ===== */
+html {
+  scroll-padding-top: 96px;
+}
+
 .header {
-  background: linear-gradient(135deg, #3498db 0%, #9b59b6 100%);
+  --header-control-height: 48px;
+  --header-control-border: 1px solid rgb(255 255 255 / 32%);
+  --header-background: linear-gradient(135deg, #3498db 0%, #9b59b6 100%);
   color: white;
   padding: 16px 30px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  margin-bottom: 30px;
-  border-bottom: 3px solid rgba(255, 255, 255, 0.2);
-  position: relative;
-  z-index: 100;
+  margin: 0 clamp(8px, 2vw, 28px) 22px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: clamp(14px, 2vw, 22px);
+  position: sticky;
+  top: 0;
+  z-index: 998;
+  backdrop-filter: blur(16px);
+}
+
+.header::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--header-background);
+  border-radius: inherit;
+  opacity: 0.9;
+  pointer-events: none;
+  content: "";
 }
 
 .header-inner {
@@ -38,8 +120,9 @@ body {
 }
 
 .header-logo {
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: clamp(1.45rem, 2.1vw, 1.75rem);
+  font-weight: 550;
+  line-height: 1.15;
   color: white;
   text-decoration: none;
   white-space: nowrap;
@@ -60,24 +143,30 @@ body {
 }
 
 .header-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--header-control-height);
   color: white;
   text-decoration: none;
   padding: 8px 18px;
   border-radius: 30px;
   background-color: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(5px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: var(--header-control-border);
   font-weight: 600;
   font-size: 0.92rem;
+  line-height: 1.2;
   white-space: nowrap;
-  transition:
-    background-color 0.2s,
-    transform 0.2s;
+  transition: background-color 0.2s;
+}
+
+.header-nav a > span {
+  transform: translateY(1px);
 }
 
 .header-nav a:hover {
   background-color: rgba(255, 255, 255, 0.28);
-  transform: translateY(-1px);
 }
 
 .header-nav a.active {
@@ -93,25 +182,46 @@ body {
   flex-shrink: 0;
 }
 
-.header-account #user-email {
+.header-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--header-control-height);
   color: white;
   background-color: rgba(255, 255, 255, 0.15);
-  padding: 7px 16px;
+  padding: 5px 14px 5px 7px;
   border-radius: 30px;
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  max-width: 180px;
+  border: var(--header-control-border);
+  max-width: 208px;
+}
+
+.header-profile #user-email {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.header-profile:has(#user-email:empty) {
+  display: none;
+}
+
+.header-avatar {
+  flex: 0 0 32px;
+  height: 32px;
+  border: var(--header-control-border);
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 8%));
+}
+
 .header-account #auth-button {
+  min-height: var(--header-control-height);
   font-size: 0.88rem;
   padding: 8px 16px;
   background-color: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: var(--header-control-border);
 }
 
 .header-account #auth-button:hover {
@@ -122,10 +232,10 @@ body {
 .header-burger {
   display: none;
   background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: var(--header-control-border);
   color: white;
-  width: 42px;
-  height: 42px;
+  width: var(--header-control-height);
+  height: var(--header-control-height);
   border-radius: 12px;
   cursor: pointer;
   font-size: 1.1rem;
@@ -136,6 +246,11 @@ body {
 
 .header-burger:hover {
   background: rgba(255, 255, 255, 0.3);
+}
+
+.header :is(a, button, select):focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
 }
 
 /* Флоат-кнопка плейлиста (левый нижний угол) */
@@ -167,7 +282,7 @@ body {
 }
 
 /* Мобильный вариант */
-@media (max-width: 900px) {
+@media (max-width: 1050px) {
   .header {
     padding: 12px 16px;
   }
@@ -179,7 +294,9 @@ body {
 
   .header-logo {
     flex: 1;
-    font-size: 1.05rem;
+    min-width: 0;
+    font-size: clamp(1.12rem, 4vw, 1.4rem);
+    white-space: normal;
   }
 
   .header-burger {
@@ -191,7 +308,7 @@ body {
     order: 2;
   }
 
-  .header-account #user-email {
+  .header-profile {
     display: none;
   }
 
@@ -199,9 +316,11 @@ body {
     order: 4;
     flex-basis: 100%;
     flex-direction: column;
+    justify-content: flex-start;
     gap: 6px;
     max-height: 0;
     overflow: hidden;
+    visibility: hidden;
     transition:
       max-height 0.25s ease,
       margin-top 0.25s ease;
@@ -209,8 +328,10 @@ body {
   }
 
   .header-nav.open {
-    max-height: 400px;
+    max-height: min(400px, calc(100dvh - 90px));
     margin-top: 10px;
+    overflow: auto;
+    visibility: visible;
   }
 
   .header-nav a {
@@ -415,7 +536,6 @@ body {
   top: 100%;
   left: 0;
   z-index: 10;
-  background: white;
   border-radius: 8px;
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
   padding: 12px;
@@ -505,7 +625,7 @@ body {
   border: 2px solid transparent;
   border-radius: 30px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 550;
   transition:
     background-color 0.2s,
     transform 0.2s,
@@ -632,7 +752,8 @@ body {
 
 .film-title {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: #1e293b;
   line-height: 1.3;
@@ -644,9 +765,10 @@ body {
 
 .film-director {
   display: inline-block;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #334155;
+  font-size: 1.075rem;
+  font-weight: 500;
+  color: #475569;
+  overflow-wrap: anywhere;
   margin-bottom: 12px;
 }
 
@@ -659,7 +781,7 @@ body {
   background-color: #f1f5f9;
   padding: 4px 10px;
   border-radius: 5px;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: #475569;
   font-weight: 500;
   margin-right: 8px;
@@ -678,6 +800,7 @@ body {
 .film-meta-left {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -687,7 +810,7 @@ body {
   background-color: #fffbeb;
   padding: 5px 12px;
   border-radius: 30px;
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.2;
 }
 
@@ -1091,7 +1214,7 @@ body {
 
 #create-modal input,
 #create-modal textarea {
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: inherit;
   font-size: 1rem;
   color: #1e293b;
 }
@@ -1224,7 +1347,7 @@ body {
 }
 
 .review-auth-hint a:hover {
-  text-decoration: underline;
+  color: #225c9e;
 }
 
 .review-actions {
@@ -1539,7 +1662,7 @@ body {
   border-radius: 10px;
   font-size: 0.82rem;
   font-weight: 400;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: inherit;
   white-space: pre-line;
   z-index: 100;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
@@ -2449,7 +2572,6 @@ body {
 
 .music-footer-link:hover {
   color: #3498db;
-  text-decoration: underline;
 }
 
 /* ===== Скелетоны загрузки ===== */
@@ -2587,511 +2709,6 @@ body {
   font-size: 1rem;
   margin-top: 2px;
   flex-shrink: 0;
-}
-
-/* ===== Заглушка Ленты ===== */
-.feed-placeholder {
-  max-width: 560px;
-  margin: 60px auto;
-  padding: 50px 30px;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  text-align: center;
-}
-
-.feed-placeholder-icon {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  margin: 0 auto 24px;
-  background: linear-gradient(135deg, #3498db, #9b59b6);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  box-shadow: 0 8px 20px rgba(155, 89, 182, 0.3);
-}
-
-.feed-placeholder h2 {
-  margin: 0 0 12px;
-  color: #1e293b;
-}
-
-.feed-placeholder p {
-  color: #64748b;
-  margin: 0 0 28px;
-  line-height: 1.5;
-}
-
-.feed-placeholder .filter-btn {
-  text-decoration: none;
-}
-
-/* ===== Лента ===== */
-.feed-container {
-  max-width: 780px;
-  margin: 30px auto 60px;
-  padding: 0 20px;
-}
-
-.feed-filters {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-
-.feed-filter-tabs {
-  display: inline-flex;
-  background: #f1f5f9;
-  border-radius: 30px;
-  padding: 4px;
-  gap: 2px;
-}
-
-.feed-filter-tab {
-  background: none;
-  border: none;
-  padding: 8px 20px;
-  border-radius: 26px;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #64748b;
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-
-.feed-filter-tab:hover {
-  color: #1e293b;
-}
-
-.feed-filter-tab.active {
-  background: white;
-  color: #9b59b6;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-}
-
-.feed-author-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.feed-author-label {
-  color: #64748b;
-  font-size: 0.88rem;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-#feed-author-select {
-  padding: 8px 32px 8px 14px;
-  border: 2px solid #e2e8f0;
-  border-radius: 30px;
-  font-size: 0.88rem;
-  font-family: inherit;
-  color: #1e293b;
-  background: white;
-  cursor: pointer;
-  outline: none;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-  appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2394a3b8'%3e%3cpath d='M4 6l4 4 4-4z'/%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 14px;
-}
-
-#feed-author-select:focus {
-  border-color: #9b59b6;
-  box-shadow: 0 0 0 3px rgba(155, 89, 182, 0.12);
-}
-
-/* Список */
-.feed-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.feed-item {
-  background: white;
-  border-radius: 16px;
-  padding: 18px 22px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  cursor: pointer;
-  transition:
-    transform 0.15s,
-    box-shadow 0.2s;
-}
-
-.feed-item:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
-}
-
-.feed-item-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.feed-item-author-info {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-  flex: 1;
-  min-width: 0;
-}
-
-.feed-item-author-info .comment-date {
-  margin-left: auto;
-}
-
-.feed-item-body {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-}
-
-.feed-item-poster {
-  flex-shrink: 0;
-  width: 60px;
-  height: 90px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #e2e8f0;
-}
-
-.feed-item-poster img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.feed-item-poster-ph {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
-}
-
-.feed-item-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.feed-item-film {
-  margin-bottom: 4px;
-}
-
-.feed-item-film-title {
-  font-weight: 600;
-  color: #1e293b;
-  font-size: 1rem;
-}
-
-.feed-item-film-year {
-  color: #94a3b8;
-  font-size: 0.88rem;
-  margin-left: 6px;
-}
-
-.feed-item-text {
-  color: #334155;
-  font-size: 0.94rem;
-  line-height: 1.5;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  margin-top: 4px;
-}
-
-/* Пустые состояния */
-.feed-loading {
-  text-align: center;
-  color: #94a3b8;
-  padding: 40px 0;
-}
-
-.feed-item-skeleton {
-  cursor: default;
-  pointer-events: none;
-}
-
-.feed-item-skeleton:hover {
-  transform: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-}
-
-.feed-empty {
-  text-align: center;
-  padding: 60px 20px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-}
-
-.feed-empty i {
-  font-size: 2.5rem;
-  color: #cbd5e1;
-  margin-bottom: 16px;
-  display: block;
-}
-
-.feed-empty p {
-  color: #64748b;
-  margin: 0 0 20px;
-  font-size: 0.95rem;
-}
-
-.feed-empty .filter-btn {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px 24px;
-  font-size: 0.95rem;
-  line-height: 1;
-}
-
-.feed-empty .filter-btn i {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  font-size: 0.9rem;
-  height: 1em;
-  width: 1em;
-  /* Микро-сдвиг вниз — компенсирует визуальное смещение FA-иконок */
-  transform: translateY(1px);
-}
-
-/* ===== Свежие отзывы на главной ===== */
-.recent-reviews {
-  max-width: 1200px;
-  margin: 20px auto 10px;
-  padding: 0 20px;
-}
-
-.recent-reviews-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 14px;
-}
-
-.recent-reviews-header h2 {
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #1e293b;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-}
-
-.recent-reviews-header h2 i {
-  color: #9b59b6;
-  font-size: 1.1rem;
-}
-
-.recent-reviews-all {
-  color: #64748b;
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 20px;
-  transition:
-    background 0.15s,
-    color 0.15s;
-  white-space: nowrap;
-}
-
-.recent-reviews-all:hover {
-  color: #9b59b6;
-  background: rgba(155, 89, 182, 0.08);
-}
-
-.recent-reviews-all i {
-  font-size: 0.8rem;
-}
-
-.recent-reviews-track {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  padding: 4px 2px 14px;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
-}
-
-.recent-reviews-track::-webkit-scrollbar {
-  height: 6px;
-}
-
-.recent-reviews-track::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-
-.recent-reviews-track::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.recent-card {
-  flex: 0 0 340px;
-  background: white;
-  border-radius: 14px;
-  padding: 14px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  cursor: pointer;
-  scroll-snap-align: start;
-  transition:
-    transform 0.15s,
-    box-shadow 0.2s;
-  display: flex;
-  gap: 14px;
-  align-items: stretch;
-}
-
-.recent-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-}
-
-.recent-card-poster {
-  flex: 0 0 90px;
-  width: 90px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #e2e8f0;
-  align-self: stretch;
-}
-
-.recent-card-poster img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.recent-card-poster-ph {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  min-height: 130px;
-}
-
-.recent-card-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.recent-card-film {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.recent-card-film-title {
-  font-weight: 600;
-  color: #1e293b;
-  font-size: 0.98rem;
-  line-height: 1.25;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-clamp: 2;
-  word-break: break-word;
-}
-
-.recent-card-film-year {
-  color: #94a3b8;
-  font-size: 0.82rem;
-  flex-shrink: 0;
-}
-
-.recent-card-author {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #64748b;
-  font-size: 0.82rem;
-}
-
-.recent-card-avatar {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #3498db, #9b59b6);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 0.6rem;
-  letter-spacing: 0.3px;
-}
-
-.recent-card-date {
-  color: #94a3b8;
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-.recent-card-text {
-  color: #334155;
-  font-size: 0.87rem;
-  line-height: 1.4;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  line-clamp: 4;
-  word-break: break-word;
-  margin-top: 2px;
-}
-
-.recent-card-text-muted {
-  color: #94a3b8;
-  font-style: italic;
 }
 
 /* ===== Кнопка «Оценить фильм» ===== */
@@ -3232,21 +2849,6 @@ body {
 }
 
 /* ===== Кнопка «Предложить фильм» ===== */
-#suggest-slot {
-  display: inline-flex;
-  align-items: center;
-}
-
-#suggest-btn {
-  background: #9b59b6;
-  font-size: 0.88rem;
-  padding: 8px 16px;
-  white-space: nowrap;
-}
-
-#suggest-btn:hover {
-  background: #8e44ad;
-}
 
 /* ===== Блок «Оценки друзей» ===== */
 /* ===== Средняя оценка друзей — рядом с TMDB-рейтингом ===== */
@@ -3490,18 +3092,6 @@ body {
   color: #94a3b8;
   font-size: 0.75rem;
   flex-shrink: 0;
-}
-
-/* ===== Карточка фильма в марафоне — кликабельна ===== */
-.marathon-film-card {
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-}
-
-.marathon-film-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12) !important;
 }
 
 /* ===== Участники марафона (шапка) ===== */
@@ -3840,14 +3430,6 @@ body {
   }
 }
 
-@media (max-width: 900px) {
-  #suggest-btn .suggest-btn-text {
-    display: none;
-  }
-  #suggest-btn {
-    padding: 8px 12px;
-  }
-}
 
 @media (max-width: 640px) {
   .rating-breakdown {
@@ -3867,44 +3449,6 @@ body {
   }
 }
 
-@media (max-width: 600px) {
-  .recent-card {
-    flex: 0 0 290px;
-    padding: 12px;
-    gap: 10px;
-  }
-  .recent-card-poster {
-    flex: 0 0 72px;
-    width: 72px;
-  }
-  .recent-card-poster-ph {
-    min-height: 105px;
-  }
-  .recent-reviews-header h2 {
-    font-size: 1.1rem;
-  }
-  .recent-reviews-all {
-    font-size: 0.83rem;
-    padding: 5px 8px;
-  }
-}
-
-@media (max-width: 600px) {
-  .feed-item {
-    padding: 14px 16px;
-  }
-  .feed-item-poster {
-    width: 48px;
-    height: 72px;
-  }
-  .feed-filters {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .feed-filter-tabs {
-    justify-content: center;
-  }
-}
 
 @media (max-width: 600px) {
   .music-fallback {
@@ -3988,11 +3532,11 @@ body {
   }
 
   .film-title {
-    font-size: 1rem;
+    font-size: 1.2rem;
   }
 
   .film-rating {
-    font-size: 0.85rem;
+    font-size: 0.95rem;
     padding: 4px 8px;
   }
 

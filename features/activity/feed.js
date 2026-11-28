@@ -77,8 +77,8 @@ function renderFeedItem(item) {
   const filmPoster = film && film.poster ? film.poster : "";
 
   const posterHtml = filmPoster
-    ? `<img src="${filmPoster}" alt="">`
-    : `<div class="feed-item-poster-ph"><i class="fas fa-film"></i></div>`;
+    ? `<img src="${escapeHtml(filmPoster)}" alt="" loading="lazy">`
+    : `<div class="feed-item-poster-ph"><i class="fas fa-film" aria-hidden="true"></i></div>`;
 
   // Плашка оценки:
   //  - есть текст → компактная плашка с итогом
@@ -120,7 +120,7 @@ function renderFeedItem(item) {
       : "";
 
   return `
-    <div class="feed-item" data-film-id="${item.filmId}" data-comment-id="${item.id}">
+    <a class="feed-item" href="film.html?id=${encodeURIComponent(item.filmId)}">
       <div class="feed-item-header">
         <div class="comment-avatar">${escapeHtml(initials)}</div>
         <div class="feed-item-author-info">
@@ -135,13 +135,13 @@ function renderFeedItem(item) {
         <div class="feed-item-content">
           <div class="feed-item-film">
             <span class="feed-item-film-title">${escapeHtml(filmTitle)}</span>
-            ${filmYear ? `<span class="feed-item-film-year">${filmYear}</span>` : ""}
+            ${filmYear ? `<span class="feed-item-film-year">${escapeHtml(String(filmYear))}</span>` : ""}
           </div>
           ${ratingHtml}
           ${textHtml}
         </div>
       </div>
-    </div>
+    </a>
   `;
 }
 
@@ -215,11 +215,8 @@ function renderFeed() {
   if (!feedAllItems || feedAllItems.length === 0) {
     listEl.innerHTML = `
       <div class="feed-empty">
-        <i class="fas fa-stream"></i>
         <p>Пока никто не оставил ни отзыва, ни оценки.</p>
-        <a href="index.html" class="filter-btn">
-          <i class="fas fa-arrow-left"></i> К фильмам
-        </a>
+        <a href="index.html" class="theme-button">К фильмам</a>
       </div>
     `;
     return;
@@ -236,7 +233,6 @@ function renderFeed() {
     }
     listEl.innerHTML = `
       <div class="feed-empty">
-        <i class="fas fa-filter"></i>
         <p>${msg}</p>
       </div>
     `;
@@ -245,13 +241,6 @@ function renderFeed() {
 
   listEl.innerHTML = filtered.map((item) => renderFeedItem(item)).join("");
 
-  // Клик по карточке → страница фильма
-  listEl.querySelectorAll(".feed-item").forEach((el) => {
-    el.addEventListener("click", () => {
-      const filmId = el.dataset.filmId;
-      if (filmId) window.location.href = `film.html?id=${filmId}`;
-    });
-  });
 }
 
 // ---------- Обновление списка авторов в селекте ----------
@@ -278,7 +267,7 @@ function renderAuthorSelect() {
     })
     .forEach(([uid, email]) => {
       const name = feedAuthorName({ uid, uidEmail: email });
-      options.push(`<option value="${uid}">${escapeHtml(name)}</option>`);
+      options.push(`<option value="${escapeHtml(uid)}">${escapeHtml(name)}</option>`);
     });
 
   select.innerHTML = options.join("");
@@ -326,7 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".feed-filter-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       document.querySelectorAll(".feed-filter-tab").forEach((t) => {
-        t.classList.toggle("active", t === tab);
+        t.setAttribute("aria-pressed", String(t === tab));
       });
       feedFilterMode = tab.dataset.filter;
       renderFeed();

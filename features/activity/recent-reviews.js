@@ -12,6 +12,7 @@ function renderRecentReviews() {
   const block = document.getElementById("recent-reviews");
   const track = document.getElementById("recent-reviews-track");
   if (!block || !track) return;
+  track.classList.toggle("recent-reviews-status", Boolean(recentReviewsStatus));
 
   if (recentReviewsStatus) {
     block.style.display = "block";
@@ -30,13 +31,6 @@ function renderRecentReviews() {
 
   track.innerHTML = items.map((item) => renderRecentCard(item)).join("");
 
-  // Клик по карточке → страница фильма
-  track.querySelectorAll(".recent-card").forEach((el) => {
-    el.addEventListener("click", () => {
-      const filmId = el.dataset.filmId;
-      if (filmId) window.location.href = `film.html?id=${filmId}`;
-    });
-  });
 }
 
 function renderRecentCard(item) {
@@ -47,7 +41,7 @@ function renderRecentCard(item) {
   const filmPoster = film && film.poster ? film.poster : "";
 
   const posterHtml = filmPoster
-    ? `<img src="${filmPoster}" alt="">`
+    ? `<img src="${escapeHtml(filmPoster)}" alt="" loading="lazy">`
     : `<div class="recent-card-poster-ph"><i class="fas fa-film"></i></div>`;
 
   const author = recentAuthorName(item);
@@ -87,12 +81,12 @@ function renderRecentCard(item) {
   }
 
   return `
-    <div class="recent-card" data-film-id="${item.filmId}" data-comment-id="${item.id}">
+    <a class="recent-card" href="film.html?id=${encodeURIComponent(item.filmId)}">
       <div class="recent-card-poster">${posterHtml}</div>
       <div class="recent-card-body">
         <div class="recent-card-film">
           <span class="recent-card-film-title">${escapeHtml(filmTitle)}</span>
-          ${filmYear ? `<span class="recent-card-film-year">${filmYear}</span>` : ""}
+          ${filmYear ? `<span class="recent-card-film-year">${escapeHtml(String(filmYear))}</span>` : ""}
         </div>
         <div class="recent-card-author">
           <div class="recent-card-avatar">${escapeHtml(initials)}</div>
@@ -102,7 +96,7 @@ function renderRecentCard(item) {
         ${ratingHtml}
         ${textHtml}
       </div>
-    </div>
+    </a>
   `;
 }
 

@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="site-theme">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Колесо фортуны</title>
+    <script src="shared/theme.js"></script>
+    <link rel="stylesheet" href="styles/tokens.css" />
     <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link rel="stylesheet" href="styles/pages/wheel.css" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
@@ -30,10 +35,10 @@
     </header>
 
     <!-- Модалка «Собрать пул фильмов» -->
-    <div id="pool-modal" class="pool-modal" style="display: none">
+    <div id="pool-modal" class="pool-modal" role="dialog" aria-labelledby="pool-modal-title" style="display: none">
       <div class="pool-modal-window">
         <div class="pool-modal-header">
-          <h3>Собрать пул фильмов</h3>
+          <h3 id="pool-modal-title">Собрать пул фильмов</h3>
           <p>
             Выберите до 50 фильмов для колеса. Можно искать и добавить случайно.
           </p>
@@ -45,6 +50,7 @@
             <input
               type="text"
               id="pool-search-input"
+              aria-label="Поиск фильма для пула"
               placeholder="Поиск фильма..."
             />
           </div>
@@ -56,9 +62,8 @@
             Только выбранные
           </label>
           <button
-            class="filter-btn"
+            class="theme-button"
             id="pool-random-btn"
-            style="background: #9b59b6"
           >
             <i class="fas fa-dice"></i> Случайные
           </button>
@@ -71,16 +76,15 @@
             Выбрано: <strong id="pool-selected-count">0</strong> / 50
           </div>
           <div class="pool-modal-actions">
-            <button class="filter-btn reset-btn" id="pool-clear-btn">
+            <button class="theme-button" id="pool-clear-btn">
               Очистить
             </button>
-            <button class="filter-btn reset-btn" id="pool-cancel-btn">
+            <button class="theme-button" id="pool-cancel-btn">
               Отмена
             </button>
             <button
-              class="filter-btn"
+              class="theme-button theme-button--primary"
               id="pool-save-btn"
-              style="background: #22c55e"
             >
               Сохранить
             </button>
@@ -89,20 +93,20 @@
       </div>
     </div>
 
-    <main>
+    <main class="wheel-page">
+      <h1>Колесо фильмов</h1>
       <!-- Фильтры (аналогично главной, но с добавлением фильтра по длительности) -->
       <div class="filters">
         <!-- Только нужные фильтры: годы, длительность, жанры и кнопка сброса -->
         <div
           class="filter-row row-middle"
-          style="justify-content: space-between; flex-wrap: wrap"
         >
-          <div class="year-filter">
+          <div class="year-filter" role="group" aria-label="Годы выпуска">
             <input
               type="number"
               id="year-from"
               class="year-input"
-              placeholder="Год от"
+              aria-label="Год от" placeholder="Год от"
               min="1900"
               max="2030"
             />
@@ -110,20 +114,20 @@
               type="number"
               id="year-to"
               class="year-input"
-              placeholder="Год до"
+              aria-label="Год до" placeholder="Год до"
               min="1900"
               max="2030"
             />
-            <button class="filter-btn apply-btn" id="apply-year-filter">
-              <i class="fas fa-check"></i> OK
+            <button class="theme-button" id="apply-year-filter">
+              Применить
             </button>
           </div>
-          <div class="duration-filter">
+          <div class="duration-filter" role="group" aria-label="Длительность фильма">
             <input
               type="number"
               id="duration-min"
               class="year-input duration-input"
-              placeholder="Мин от"
+              aria-label="Мин от" placeholder="Мин от"
               min="0"
               step="5"
             />
@@ -131,35 +135,29 @@
               type="number"
               id="duration-max"
               class="year-input duration-input"
-              placeholder="Мин до"
+              aria-label="Мин до" placeholder="Мин до"
               min="0"
               step="5"
             />
-            <button class="filter-btn apply-btn" id="apply-duration-filter">
-              <i class="fas fa-clock"></i> OK
+            <button class="theme-button" id="apply-duration-filter">
+              Применить
             </button>
           </div>
-          <button class="filter-btn reset-btn" id="reset-filters">
-            <i class="fas fa-undo-alt"></i> Сбросить фильтры
-          </button>
-        </div>
-
-        <!-- Жанры остаются -->
-        <div class="filter-row row-bottom">
           <div class="genre-filter">
-            <button class="filter-btn genre-filter-btn">
+            <button class="theme-button genre-filter-btn" aria-controls="wheel-genre-dropdown" aria-expanded="false">
               Жанры <i class="fa-solid fa-angle-down"></i>
             </button>
-            <div class="genre-dropdown hidden">
+            <div class="genre-dropdown hidden" id="wheel-genre-dropdown">
               <input
                 type="text"
-                class="genre-search"
+                class="genre-search" aria-label="Поиск жанра"
                 placeholder="Поиск жанра..."
               />
               <div class="genre-list"></div>
-              <button class="genre-clear filter-btn">Сбросить жанры</button>
+              <button class="genre-clear theme-button">Сбросить жанры</button>
             </div>
           </div>
+          <button class="theme-button" id="reset-filters">Сбросить фильтры</button>
         </div>
       </div>
 
@@ -170,10 +168,10 @@
           <div class="wheel-display">
             <div class="wheel-pool-controls">
               <div class="wheel-pool-tabs">
-                <button class="wheel-pool-tab active" data-mode="all">
+                <button class="wheel-pool-tab active" data-mode="all" aria-pressed="true">
                   Все фильмы
                 </button>
-                <button class="wheel-pool-tab" data-mode="custom">
+                <button class="wheel-pool-tab" data-mode="custom" aria-pressed="false">
                   Свой пул<span
                     class="wheel-pool-count"
                     id="wheel-pool-count"
@@ -183,7 +181,7 @@
               <button
                 class="wheel-pool-edit"
                 id="wheel-pool-edit"
-                title="Настроить пул"
+                title="Настроить пул" aria-label="Настроить пул"
                 style="display: none"
               >
                 <i class="fas fa-pen"></i>
@@ -227,14 +225,14 @@
               </div>
             </div>
 
-            <div class="wheel-result" id="wheel-result"></div>
+            <div class="wheel-result" id="wheel-result" aria-live="polite"></div>
 
-            <button class="filter-btn spin-btn" id="spin-button" disabled>
+            <button class="theme-button theme-button--primary spin-btn" id="spin-button" disabled>
               <i class="fas fa-spinner fa-spin"></i> Загрузка...
             </button>
 
             <div class="spin-duration-settings">
-              <label class="spin-duration-label">
+              <label class="spin-duration-label" for="spin-duration-min">
                 <i class="fas fa-hourglass-half"></i>
                 Длительность:
               </label>
@@ -256,6 +254,7 @@
               <input
                 type="number"
                 id="spin-duration-max"
+                aria-label="Максимальная длительность вращения"
                 class="spin-duration-input"
                 min="0.5"
                 max="15"
@@ -277,12 +276,13 @@
           <!-- Сетка доступных фильмов (с кнопками исключения) -->
           <div class="available-films">
             <div class="available-films-header">
-              <h3>Доступные фильмы (нажмите на 🚫, чтобы исключить)</h3>
+              <h3>Доступные фильмы</h3>
               <div class="available-films-search">
                 <i class="fas fa-search"></i>
                 <input
                   type="text"
                   id="available-search-input"
+                  aria-label="Поиск по доступным фильмам"
                   placeholder="Поиск по названию или режиссёру..."
                 />
                 <button
@@ -304,7 +304,7 @@
           <div class="excluded-list" id="excluded-list">
             <!-- Сюда будут добавляться карточки исключённых фильмов -->
           </div>
-          <p class="excluded-info">Кликните на фильм, чтобы вернуть</p>
+          <p class="excluded-info">Нажмите на фильм, чтобы вернуть его в колесо</p>
         </div>
       </div>
     </main>

@@ -129,12 +129,7 @@ if (document.readyState === "loading") {
 function updateUserInfo(user) {
   const span = document.getElementById("user-email");
   if (!span) return;
-  if (user && user.email) {
-    span.textContent = user.displayName || user.email;
-    span.style.display = "inline-flex";
-  } else {
-    span.style.display = "none";
-  }
+  span.textContent = user?.email ? user.displayName || user.email : "";
 }
 
 function signInWithGoogle() {

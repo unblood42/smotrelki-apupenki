@@ -1,0 +1,194 @@
+.site-theme body {
+  background: var(--theme-background);
+  color: var(--theme-text);
+}
+
+.site-theme .header {
+  --header-background: var(--theme-header);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), var(--theme-shadow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-theme :is(.catalog-film-card, .recent-card, .marathon-card-wrapper, .marathon-film-card, a.feed-item):hover {
+    background: color-mix(in srgb, var(--theme-surface) 91%, var(--theme-accent));
+    border-color: color-mix(in srgb, var(--theme-border) 48%, var(--theme-accent));
+    box-shadow: 0 0 18px color-mix(in srgb, var(--theme-accent) 18%, transparent);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .site-theme :is(.catalog-film-card, .recent-card, .marathon-card-wrapper, .marathon-film-card, a.feed-item) {
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+}
+
+.theme-picker {
+  position: relative;
+  align-self: center;
+  font-size: 0.85rem;
+}
+
+.theme-picker::before,
+.theme-picker::after {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+
+.theme-picker::before {
+  left: 12px;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  transform: translateY(-50%);
+  content: "";
+}
+
+.theme-picker::after {
+  right: 13px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-65%) rotate(45deg);
+  content: "";
+}
+
+.theme-picker select {
+  appearance: none;
+  min-height: var(--header-control-height);
+  padding: 5px 28px 5px 32px;
+  border: var(--header-control-border);
+  border-radius: 999px;
+  background: linear-gradient(155deg, rgb(255 255 255 / 21%), rgb(255 255 255 / 7%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 2px 6px rgb(0 0 0 / 14%);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.theme-picker select:hover {
+  background-color: rgb(255 255 255 / 12%);
+}
+
+.theme-picker option {
+  color: var(--theme-text);
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .theme-picker select {
+    appearance: base-select;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .theme-picker select::picker-icon {
+    display: none;
+  }
+
+  .site-theme .glass-select::picker(select) {
+    min-width: 170px;
+    padding: 6px;
+    background: color-mix(in srgb, var(--theme-surface) 65%, transparent);
+    backdrop-filter: blur(20px) saturate(145%);
+  }
+
+  .site-theme .glass-select option + option {
+    margin-top: 4px;
+  }
+
+  .site-theme .glass-select option:focus-visible {
+    outline: 1px solid var(--theme-focus);
+    outline-offset: -2px;
+  }
+
+  .site-theme .glass-select option::checkmark {
+    display: none;
+  }
+}
+
+.marathon-suggestions {
+  max-height: 200px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  box-shadow: var(--theme-shadow);
+}
+
+.marathon-suggestions .suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.marathon-suggestions .suggestion-item + .suggestion-item {
+  border-top: 1px solid var(--theme-border);
+}
+
+.marathon-suggestions .suggestion-item:hover {
+  background: var(--theme-secondary-hover);
+}
+
+.marathon-suggestion-poster {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.marathon-suggestion-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--theme-inset);
+  color: var(--theme-muted);
+  font-size: 0.7rem;
+}
+
+.marathon-suggestion-title {
+  font-weight: 600;
+}
+
+.marathon-suggestion-year,
+.marathon-suggestion-message {
+  font-size: 0.85rem;
+  color: var(--theme-muted);
+}
+
+.marathon-suggestion-message {
+  padding: 10px 12px;
+}
+
+.theme-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 58%);
+}
+
+.theme-dialog-panel {
+  width: min(100%, 500px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: clamp(16px, 5vw, 25px);
+  border: 1px solid var(--theme-border);
+  border-radius: 16px;
+  background: var(--theme-surface);
+  box-shadow: var(--theme-shadow);
+}
+
+.site-theme .footer {
+  background: var(--theme-inset);
+  color: var(--theme-muted);
+}

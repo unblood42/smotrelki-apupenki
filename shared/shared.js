@@ -624,7 +624,7 @@ function renderHeader() {
       const isActive =
         currentPage === item.href ||
         (item.href === "marathons.html" && currentPage === "marathon.html");
-      return `<a href="${item.href}" ${isActive ? 'class="active"' : ""}>${item.label}</a>`;
+      return `<a href="${item.href}" ${isActive ? 'class="active" aria-current="page"' : ""}><span>${item.label}</span></a>`;
     })
     .join("");
 
@@ -634,26 +634,44 @@ function renderHeader() {
 
       <nav class="header-nav" id="header-nav">
         ${navHtml}
+        ${document.documentElement.classList.contains("site-theme") ? `
+          <div class="theme-picker">
+            <select id="theme-select" class="glass-select" aria-label="Тема оформления">
+              <option value="system">Системная</option>
+              <option value="light">Светлая</option>
+              <option value="dark">Тёмная</option>
+            </select>
+          </div>
+        ` : ""}
       </nav>
 
       <div class="header-account">
-        <span id="suggest-slot"></span>
-        <span id="user-email"></span>
+        <span class="header-profile">
+          <span class="header-avatar" aria-hidden="true"></span>
+          <span id="user-email"></span>
+        </span>
         <button id="auth-button" class="filter-btn">Войти</button>
       </div>
 
-      <button class="header-burger" id="header-burger" aria-label="Меню">
+      <button type="button" class="header-burger" id="header-burger" aria-label="Меню"
+        aria-controls="header-nav" aria-expanded="false">
         <i class="fas fa-bars"></i>
       </button>
     </div>
   `;
 
+  const themeSelect = document.getElementById("theme-select");
+  if (themeSelect) {
+    themeSelect.value = document.documentElement.dataset.theme || "system";
+  }
+
   const burger = document.getElementById("header-burger");
   const nav = document.getElementById("header-nav");
   if (burger && nav) {
     burger.addEventListener("click", () => {
-      nav.classList.toggle("open");
-      burger.classList.toggle("open");
+      const expanded = nav.classList.toggle("open");
+      burger.classList.toggle("open", expanded);
+      burger.setAttribute("aria-expanded", String(expanded));
     });
   }
 }

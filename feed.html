@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="site-theme">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Лента отзывов</title>
+    <script src="shared/theme.js"></script>
+    <link rel="stylesheet" href="styles/tokens.css" />
     <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link rel="stylesheet" href="styles/pages/feed.css" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
@@ -21,22 +26,23 @@
 
     <main>
       <div class="feed-container">
+        <h1>Лента отзывов</h1>
         <div class="feed-filters">
-          <div class="feed-filter-tabs">
-            <button class="feed-filter-tab active" data-filter="all">
+          <div class="feed-filter-tabs" role="group" aria-label="Какие отзывы показывать">
+            <button type="button" class="theme-button feed-filter-tab" data-filter="all" aria-pressed="true">
               Все
             </button>
-            <button class="feed-filter-tab" data-filter="mine">
+            <button type="button" class="theme-button feed-filter-tab" data-filter="mine" aria-pressed="false">
               Только мои
             </button>
           </div>
           <div class="feed-author-filter">
-            <label for="feed-author-select" class="feed-author-label">
-              <i class="fas fa-user"></i> Автор:
-            </label>
-            <select id="feed-author-select">
-              <option value="">Все авторы</option>
-            </select>
+            <label for="feed-author-select">Автор</label>
+            <div class="feed-author-picker">
+              <select id="feed-author-select" class="glass-select theme-field">
+                <option value="">Все авторы</option>
+              </select>
+            </div>
           </div>
         </div>
 

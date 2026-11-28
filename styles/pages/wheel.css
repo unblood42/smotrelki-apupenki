@@ -1,0 +1,437 @@
+.wheel-page {
+  width: min(100%, 1380px);
+  margin: 0 auto 36px;
+  padding-inline: clamp(12px, 3.5vw, 24px);
+}
+
+.wheel-page h1 {
+  margin-bottom: 12px;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.wheel-page .filters,
+.wheel-page :is(.wheel-display, .available-films, .excluded-panel),
+.pool-modal-window {
+  border: 1px solid var(--theme-border);
+  border-radius: 15px;
+  background: var(--theme-surface);
+  box-shadow: var(--theme-shadow);
+}
+
+.wheel-page .filters {
+  position: relative;
+  z-index: 30;
+  max-width: none;
+  margin: 0 0 14px;
+  padding: 12px;
+  background: var(--glass-panel-background);
+}
+
+.wheel-page .filter-row,
+.wheel-page :is(.year-filter, .duration-filter, .spin-duration-settings, .available-films-header),
+.pool-modal :is(.pool-modal-toolbar, .pool-modal-actions) {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.wheel-page .filter-row {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wheel-page .wheel-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 265px);
+  align-items: start;
+  gap: 14px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wheel-page .wheel-left {
+  min-width: 0;
+  gap: 14px;
+}
+
+.wheel-page :is(.wheel-display, .available-films, .excluded-panel) {
+  min-width: 0;
+  padding: clamp(10px, 2vw, 20px);
+}
+
+.wheel-page :is(.year-input, .spin-duration-input, .genre-search, #available-search-input),
+.pool-modal .pool-modal-search input {
+  min-height: 44px;
+  border: 1px solid var(--theme-control-border);
+  border-radius: 9px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  box-shadow: none;
+}
+
+.wheel-page .year-input {
+  width: 78px;
+  padding-inline: 6px;
+  appearance: textfield;
+}
+
+.wheel-page .year-input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.wheel-page #reset-filters {
+  margin-inline-start: auto;
+}
+
+.wheel-page .spin-duration-input {
+  min-height: 38px;
+}
+
+.wheel-page input::placeholder,
+.pool-modal input::placeholder {
+  color: var(--theme-muted);
+}
+
+.wheel-page :is(input, button):focus-visible,
+.pool-modal :is(input, button):focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}
+
+.wheel-page .genre-dropdown {
+  width: min(260px, calc(100vw - 52px));
+  border: 1px solid var(--theme-border);
+  border-radius: 13px;
+}
+
+.wheel-page .genre-clear {
+  margin-top: 6px;
+  border: 1px solid var(--theme-control-border);
+  border-radius: 9px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+}
+
+.wheel-page .genre-item label {
+  color: var(--theme-text);
+}
+
+.wheel-page :is(.genre-item, .excluded-item):hover,
+.pool-modal .pool-modal-item:hover {
+  background: var(--theme-secondary-hover);
+}
+
+.wheel-page input[type="checkbox"],
+.pool-modal input[type="checkbox"] {
+  accent-color: var(--theme-accent);
+}
+
+.wheel-page :is(.wheel-pool-tabs, .spin-duration-settings, .excluded-item),
+.pool-modal .pool-modal-only-selected {
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-inset);
+  color: var(--theme-card-meta);
+}
+
+.wheel-page .wheel-pool-tab {
+  min-height: 38px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--theme-text);
+}
+
+.wheel-page .wheel-pool-tab.active,
+.wheel-page .wheel-pool-edit,
+.pool-modal .pool-modal-only-selected:has(input:checked) {
+  border: 1px solid var(--theme-control-border);
+  background: var(--theme-surface);
+  color: var(--theme-accent);
+  box-shadow: none;
+}
+
+.wheel-page .wheel-pool-edit {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+}
+
+.wheel-page :is(.wheel-pool-count, .wheel-pool-status, .spin-duration-label, .spin-duration-unit,
+  .spin-duration-sep, .spin-duration-random-toggle, .excluded-info, .empty-excluded,
+  .empty-message, .wheel-ring-loading, .wheel-result-year, .wheel-result-caption),
+.pool-modal :is(.pool-modal-header p, .pool-modal-counter, .pool-modal-year, .pool-modal-empty) {
+  color: var(--theme-muted);
+}
+
+.wheel-stage {
+  --wheel-gold: #f3b840;
+  --wheel-well: color-mix(in srgb, var(--theme-inset) 90%, var(--theme-accent));
+  width: 100%;
+  min-height: 0;
+  margin: 10px 0 16px;
+}
+
+.wheel-ring-container {
+  width: min(100%, 500px);
+  height: auto;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: 1;
+  margin: 0;
+  background:
+    radial-gradient(circle, transparent 56%, color-mix(in srgb, var(--theme-accent) 14%, transparent) 57%, transparent 58%),
+    radial-gradient(circle, var(--theme-surface) 10%, var(--wheel-well) 100%);
+  box-shadow: inset 0 0 0 1px var(--theme-border), inset 0 0 30px rgb(0 0 0 / 12%);
+}
+
+.wheel-ring-container::before {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg, color-mix(in srgb, var(--theme-accent) 65%, transparent) 0deg 1deg, transparent 1deg 10deg
+  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), black calc(100% - 5px));
+  pointer-events: none;
+  content: "";
+}
+
+.wheel-ring-center {
+  width: clamp(44px, 8vw, 70px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 32%);
+  background: var(--theme-header);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), 0 4px 12px rgb(0 0 0 / 22%);
+}
+
+.wheel-pointer {
+  top: 1px;
+}
+
+.wheel-pointer-triangle {
+  border-left-width: 10px;
+  border-right-width: 10px;
+  border-top: 17px solid var(--wheel-gold);
+}
+
+.wheel-reel-container {
+  height: 204px;
+  background: var(--wheel-well);
+  box-shadow: inset 0 0 0 1px var(--theme-border), inset 0 0 32px rgb(0 0 0 / 14%);
+}
+
+.wheel-reel-fade.left {
+  background: linear-gradient(90deg, var(--wheel-well), transparent);
+}
+
+.wheel-reel-fade.right {
+  background: linear-gradient(-90deg, var(--wheel-well), transparent);
+}
+
+.wheel-reel-center-marker {
+  width: 3px;
+  background: linear-gradient(to bottom, var(--wheel-gold) 0 15px, transparent 15px calc(100% - 15px), var(--wheel-gold) calc(100% - 15px));
+  opacity: 1;
+}
+
+.wheel-stage :is(.wheel-ring-card, .wheel-reel-card),
+.wheel-page :is(.wheel-result-poster, .film-poster, .poster-placeholder),
+.pool-modal :is(.pool-modal-poster, .pool-modal-poster-ph) {
+  background: var(--theme-inset);
+  color: var(--theme-muted);
+}
+
+.wheel-stage :is(.wheel-ring-card-placeholder, .wheel-reel-poster-ph),
+.wheel-page .wheel-result-poster-ph {
+  background: var(--theme-inset);
+  color: var(--theme-accent);
+}
+
+.wheel-page :is(.film-poster, .wheel-result-poster, .wheel-reel-card, .wheel-ring-card) img,
+.pool-modal .pool-modal-poster img {
+  object-fit: contain;
+}
+
+.wheel-stage .wheel-ring-loading {
+  background: var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+}
+
+.wheel-load-error,
+.wheel-page .exclude-btn {
+  color: var(--theme-error);
+}
+
+.wheel-page .wheel-result:empty {
+  display: none;
+}
+
+.wheel-page .wheel-result-card {
+  border: 1px solid var(--theme-border);
+  border-inline-start: 3px solid var(--theme-accent);
+  background: color-mix(in srgb, var(--theme-surface) 90%, var(--theme-accent));
+  box-shadow: var(--theme-shadow);
+}
+
+.wheel-page .wheel-result-caption {
+  font-size: 0.78rem;
+}
+
+.wheel-page :is(.wheel-result-name, .available-films h3, .excluded-panel h3, .film-title),
+.pool-modal :is(.pool-modal-header h3, .pool-modal-title, .pool-modal-counter strong) {
+  color: var(--theme-text);
+}
+
+.wheel-page .spin-btn {
+  min-width: min(100%, 190px);
+  margin-top: 8px;
+  font-size: 1rem;
+}
+
+.wheel-page .spin-duration-settings {
+  justify-content: center;
+}
+
+.wheel-page .available-films-search {
+  min-width: 0;
+}
+
+.wheel-page #films-container {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 142px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.wheel-page .empty-message {
+  grid-column: 1 / -1;
+  padding-block: 8px;
+}
+
+.wheel-page .film-card {
+  min-width: 0;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-surface);
+  box-shadow: none;
+}
+
+.wheel-page .film-card:hover {
+  border-color: var(--theme-control-border);
+  background: color-mix(in srgb, var(--theme-surface) 94%, var(--theme-accent));
+  transform: none;
+}
+
+.wheel-page .film-poster {
+  margin: 6px 6px 0;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.wheel-page .film-info {
+  padding: 8px;
+}
+
+.wheel-page .film-title {
+  font-size: 0.99rem;
+}
+
+.wheel-page .film-genre,
+.wheel-page .film-duration {
+  margin: 0 3px 4px 0;
+  padding: 3px 5px;
+  background: var(--theme-inset);
+  color: var(--theme-card-meta);
+  font-size: 0.77rem;
+  overflow-wrap: anywhere;
+}
+
+.wheel-page .film-actions {
+  gap: 4px;
+  padding-top: 7px;
+  border-color: var(--theme-border);
+}
+
+.wheel-page .exclude-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  transform: none;
+  font-size: 1.25rem;
+}
+
+.wheel-page .excluded-item {
+  width: 100%;
+  gap: 8px;
+  text-align: left;
+}
+
+.wheel-page .excluded-title {
+  color: var(--theme-text);
+  overflow-wrap: anywhere;
+}
+
+.wheel-page .return-icon {
+  flex: none;
+  color: var(--theme-accent);
+}
+
+.pool-modal {
+  padding: 12px;
+}
+
+.pool-modal-window {
+  max-height: min(90vh, 100% - 4px);
+}
+
+.pool-modal :is(.pool-modal-header, .pool-modal-toolbar, .pool-modal-list, .pool-modal-footer) {
+  padding-inline: clamp(10px, 4vw, 22px);
+}
+
+.pool-modal .pool-modal-search {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.pool-modal .pool-modal-list {
+  min-height: 60px;
+}
+
+.pool-modal .pool-modal-item.checked {
+  background: color-mix(in srgb, var(--theme-accent) 13%, var(--theme-surface));
+}
+
+.pool-modal .pool-modal-footer {
+  border-color: var(--theme-border);
+}
+
+@media (max-width: 820px) {
+  .wheel-page .wheel-container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .wheel-page #reset-filters {
+    margin-inline-start: 0;
+  }
+
+  .wheel-page .available-films-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .pool-modal .pool-modal-actions .theme-button {
+    padding-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-result-card {
+    animation: none;
+  }
+}

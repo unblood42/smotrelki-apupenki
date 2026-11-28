@@ -1,6 +1,8 @@
 // script.js
 
 let container;
+let catalogRatingSummaries = new Map();
+const catalogScoreFormat = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 });
 
 document.addEventListener("DOMContentLoaded", function () {
   container = document.getElementById("films-container");
@@ -8,6 +10,15 @@ document.addEventListener("DOMContentLoaded", function () {
     console.error('Ошибка: не найден элемент с id="films-container"');
     return;
   }
+  setupCatalogQuickSearch();
+  observeSignedInQuery(firebase.database().ref("filmRatings"), {
+    onSession: () => updateCatalogRatings(),
+    onValue: (snapshot) => updateCatalogRatings(snapshot.val()),
+    onError(error) {
+      console.error("Не удалось загрузить средние оценки каталога:", error);
+      updateCatalogRatings();
+    },
+  });
 
   // Сразу рисуем скелетоны — пока грузим данные
   renderSkeletons(container, 12);
@@ -42,7 +53,7 @@ document.addEventListener("DOMContentLoaded", function () {
       // Синхронизируем визуальное состояние кнопки «Только избранное»
       const favoritesBtnInit = document.getElementById("favorites-filter");
       if (favoritesBtnInit) {
-        favoritesBtnInit.classList.toggle("active", showOnlyFavorites);
+        favoritesBtnInit.setAttribute("aria-pressed", String(showOnlyFavorites));
       }
 
       updateSortArrows();
@@ -61,12 +72,12 @@ document.addEventListener("DOMContentLoaded", function () {
     .catch((error) => {
       console.error("Не удалось загрузить фильмы:", error);
       container.innerHTML =
-        '<p style="color: red; text-align: center;">Не удалось загрузить список фильмов. Попробуйте позже.</p>';
+        '<p class="catalog-status catalog-error" role="status">Не удалось загрузить список фильмов. Попробуйте позже.</p>';
     });
 
   // ---------- Обработчики событий ----------
 
-  const sortButtons = document.querySelectorAll(".filter-btn[data-sort]");
+  const sortButtons = document.querySelectorAll(".catalog-sort button[data-sort]");
   sortButtons.forEach((btn) => {
     btn.addEventListener("click", (e) => {
       const newSort = e.currentTarget.dataset.sort;
@@ -109,7 +120,8 @@ document.addEventListener("DOMContentLoaded", function () {
   const genreDropdown = document.querySelector(".genre-dropdown");
   if (genreFilterBtn && genreDropdown) {
     genreFilterBtn.addEventListener("click", () => {
-      genreDropdown.classList.toggle("hidden");
+      const open = !genreDropdown.classList.toggle("hidden");
+      genreFilterBtn.setAttribute("aria-expanded", String(open));
     });
 
     document.addEventListener("click", (e) => {
@@ -118,7 +130,16 @@ document.addEventListener("DOMContentLoaded", function () {
         !genreDropdown.contains(e.target)
       ) {
         genreDropdown.classList.add("hidden");
+        genreFilterBtn.setAttribute("aria-expanded", "false");
       }
+    });
+    genreDropdown.addEventListener("change", () => updateFilteredFilms(renderFilmCards));
+    genreDropdown.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      genreDropdown.classList.add("hidden");
+      genreFilterBtn.setAttribute("aria-expanded", "false");
+      genreFilterBtn.focus();
     });
   }
 
@@ -141,7 +162,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (favoritesBtn) {
     favoritesBtn.addEventListener("click", () => {
       showOnlyFavorites = !showOnlyFavorites;
-      favoritesBtn.classList.toggle("active", showOnlyFavorites);
+      favoritesBtn.setAttribute("aria-pressed", String(showOnlyFavorites));
       saveFilterState();
       updateFilteredFilms(renderFilmCards);
     });
@@ -181,7 +202,7 @@ document.addEventListener("DOMContentLoaded", function () {
       syncGenreCheckboxes();
 
       showOnlyFavorites = false;
-      if (favoritesBtn) favoritesBtn.classList.remove("active");
+      if (favoritesBtn) favoritesBtn.setAttribute("aria-pressed", "false");
 
       currentSortType = "year";
       sortDirection = "asc";
@@ -192,6 +213,54 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
+function setupCatalogQuickSearch() {
+  const header = document.getElementById("main-header");
+  const slot = document.getElementById("catalog-search-slot");
+  const panel = document.getElementById("catalog-filter-panel");
+  const dock = document.getElementById("catalog-search-dock");
+  const trigger = document.getElementById("catalog-quick-search");
+  const search = document.getElementById("search-input");
+
+  function closeSearch(restoreFocus = false) {
+    if (panel.parentElement !== dock) return;
+    slot.appendChild(panel);
+    slot.style.removeProperty("min-height");
+    trigger.setAttribute("aria-expanded", "false");
+    if (restoreFocus) {
+      (trigger.hidden ? search : trigger).focus({ preventScroll: true });
+    }
+  }
+
+  function updateTrigger() {
+    trigger.hidden = slot.getBoundingClientRect().bottom > header.getBoundingClientRect().bottom;
+    if (trigger.hidden) closeSearch(panel.contains(document.activeElement));
+  }
+
+  trigger.addEventListener("click", () => {
+    if (panel.parentElement === dock) {
+      closeSearch(true);
+      return;
+    }
+    slot.style.minHeight = `${slot.offsetHeight}px`;
+    dock.appendChild(panel);
+    trigger.setAttribute("aria-expanded", "true");
+    search.focus({ preventScroll: true });
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!panel.contains(event.target) && !trigger.contains(event.target)) closeSearch();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !event.defaultPrevented) closeSearch(true);
+  });
+  window.addEventListener("scroll", updateTrigger, { passive: true });
+  window.addEventListener("resize", updateTrigger);
+  const layoutObserver = new ResizeObserver(updateTrigger);
+  layoutObserver.observe(header);
+  layoutObserver.observe(document.getElementById("recent-reviews"));
+  updateTrigger();
+}
 
 // ---------- Скелетоны загрузки ----------
 function renderSkeletons(container, count = 12) {
@@ -217,6 +286,10 @@ function renderSkeletons(container, count = 12) {
 // ---------- Рендер карточек ----------
 function renderFilmCards() {
   container.innerHTML = "";
+  if (filteredFilms.length === 0) {
+    container.innerHTML = '<p class="catalog-status" role="status">Фильмы не найдены.</p>';
+    return;
+  }
   const favorites = getFavorites();
 
   filteredFilms.forEach((film) => {
@@ -239,8 +312,9 @@ function createFilmCard(film, isFavorite) {
   const genresHtml = film.genres
     .map((genre) => `<span class="film-genre">${escapeHtml(genre)}</span>`)
     .join("");
-  const durationText = film.duration || "—";
-  const ratingText = film.rating ? `⭐ ${film.rating}` : "⭐";
+  const durationText = film.duration ? escapeHtml(String(film.duration)) : "";
+  const filmId = escapeHtml(String(film.id));
+  const tmdbRating = Number(film.rating);
   const safeTitle = escapeHtml(film.title);
   const safeDirector = escapeHtml(film.director);
   const year = film.year;
@@ -248,39 +322,80 @@ function createFilmCard(film, isFavorite) {
   const favoriteActiveClass = isFavorite ? " active" : "";
 
   return `
-    <a href="film.html?id=${film.id}" class="film-card-link" style="text-decoration: none; color: inherit;">
-        <div class="film-card">
+    <article class="film-card catalog-film-card">
+        <a href="film.html?id=${encodeURIComponent(film.id)}" class="catalog-film-link">
             <div class="film-poster">
-                ${film.poster ? `<img src="${film.poster}" alt="${safeTitle}">` : '<div class="poster-placeholder"><i class="fas fa-film"></i></div>'}            </div>
+                ${film.poster ? `<img src="${escapeHtml(film.poster)}" alt="" loading="lazy">` : '<div class="poster-placeholder"><i class="fas fa-film" aria-hidden="true"></i></div>'}
+            </div>
             <div class="film-info">
                 <div class="film-header">
                     <h3 class="film-title">${safeTitle}</h3>
-                    <span class="film-year film-genre">${year}</span>
+                    <div class="catalog-film-details">
+                      <span>${escapeHtml(String(year || "Год неизвестен"))}</span>
+                      ${durationText ? `<span><i class="far fa-clock" aria-hidden="true"></i> ${durationText}</span>` : ""}
+                    </div>
                 </div>
                 <div class="film-director">${safeDirector}</div>
                 <div class="film-genres">${genresHtml}</div>
                 <div class="film-actions">
-                    <div class="film-meta-left">
-                        <span class="film-duration film-rating"><i class="far fa-clock"></i> ${durationText}</span>
-                        <span class="film-rating">${ratingText}</span>
+                    <div class="catalog-film-scores" data-catalog-rating-id="${filmId}">
+                        ${renderCatalogUserScore(film.id)}
+                        ${Number.isFinite(tmdbRating) && tmdbRating > 0
+                          ? renderCatalogScore(tmdbRating, "Оценка с TMDB", "tmdb")
+                          : ""}
                     </div>
-                    <button class="favorite-btn${favoriteActiveClass}" data-film-id="${film.id}" aria-label="Добавить в избранное">
-                        <i class="${heartIcon}"></i>
-                    </button>
                 </div>
             </div>
-        </div>
-    </a>
+        </a>
+        <button type="button" class="favorite-btn${favoriteActiveClass}" data-film-id="${film.id}"
+          aria-label="Избранное: ${safeTitle}" aria-pressed="${isFavorite}">
+          <i class="${heartIcon}" aria-hidden="true"></i>
+        </button>
+    </article>
     `;
 }
 
+function updateCatalogRatings(filmRatings) {
+  catalogRatingSummaries = new Map(
+    Object.entries(filmRatings || {}).map(([filmId, ratings]) => {
+      const { count, average } = aggregateFilmRatings(ratings);
+      return [filmId, { count, average }];
+    }),
+  );
+
+  container.querySelectorAll("[data-catalog-rating-id]").forEach((scores) => {
+    scores.querySelector(".catalog-score--users")?.remove();
+    scores.insertAdjacentHTML("afterbegin", renderCatalogUserScore(scores.dataset.catalogRatingId));
+  });
+}
+
+function renderCatalogUserScore(filmId) {
+  const summary = catalogRatingSummaries.get(String(filmId));
+  return summary?.count
+    ? renderCatalogScore(summary.average, `Средняя оценка пользователей сайта. Оценок: ${summary.count}`, "users")
+    : "";
+}
+
+function renderCatalogScore(score, source, modifier) {
+  const value = catalogScoreFormat.format(score);
+  const palette = modifier === "users" ? getScoreColor(score) : null;
+  const colors = palette
+    ? ` style="--catalog-score-color: ${palette.bg}; --catalog-score-border: ${palette.border}"`
+    : "";
+  return `<span class="catalog-score catalog-score--${modifier}" role="img"
+    title="${source}" aria-label="${source}. ${value}"${colors}>${value}</span>`;
+}
+
 function updateSortArrows() {
+  document.querySelectorAll(".catalog-sort button").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.sort === currentSortType));
+  });
   document.querySelectorAll(".sort-arrow").forEach((arrow) => {
     const arrowSort = arrow.dataset.sort;
     if (arrowSort === currentSortType) {
       arrow.textContent = sortDirection === "asc" ? "↑" : "↓";
     } else {
-      arrow.textContent = "↑";
+      arrow.textContent = "";
     }
   });
 }
