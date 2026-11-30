@@ -27,16 +27,16 @@ function renderAdminStatus() {
 
   if (adminCurrentUser.uid !== ADMIN_UID) {
     statusEl.innerHTML = `
-      <span style="color:#ef4444;">Доступ только для администратора.</span><br>
-      Ваш UID: <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;">${adminCurrentUser.uid}</code>
+      <strong class="admin-error">Доступ только для администратора.</strong><br>
+      Ваш UID: <code>${escapeHtml(adminCurrentUser.uid)}</code>
     `;
     contentEl.style.display = "none";
     return;
   }
 
   statusEl.innerHTML = `
-    <strong style="color:#16a34a;">✅ Доступ разрешён</strong><br>
-    Вы вошли как <strong>${adminCurrentUser.email}</strong>
+    <strong class="admin-success">Доступ разрешён</strong><br>
+    Вы вошли как <strong>${escapeHtml(adminCurrentUser.email || "")}</strong>
   `;
   contentEl.style.display = "block";
   loadFilmsList();
@@ -83,14 +83,14 @@ document
     btn.disabled = true;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Ищу...';
     previewEl.innerHTML =
-      '<p style="color:#64748b;">Запрос к TMDB через воркер...</p>';
+      '<p class="admin-muted">Запрос к TMDB через воркер...</p>';
 
     try {
       const results = await searchMoviesInTMDB(title, yearNum);
 
       if (!results || results.length === 0) {
         previewEl.innerHTML = `
-          <p style="color:#ef4444;">Ничего не найдено. Попробуйте другое название или уберите год.</p>
+          <p class="admin-error">Ничего не найдено. Попробуйте другое название или уберите год.</p>
         `;
         searchCandidates = [];
         return;
@@ -104,7 +104,7 @@ document
       renderCandidates(searchCandidates);
     } catch (e) {
       console.error(e);
-      previewEl.innerHTML = `<p style="color:#ef4444;">Ошибка: ${e.message}</p>`;
+      previewEl.innerHTML = `<p class="admin-error">Ошибка: ${e.message}</p>`;
       searchCandidates = [];
     } finally {
       btn.disabled = false;
@@ -126,52 +126,37 @@ function renderCandidates(candidates) {
       const isDup = !!dup;
 
       return `
-        <div class="candidate-item" data-tmdb-id="${c.id}" style="
-          display:flex; gap:12px; padding:10px;
-          border-bottom:1px solid #e2e8f0;
-          cursor: ${isDup ? "default" : "pointer"};
-          opacity: ${isDup ? 0.6 : 1};
-          background: ${isDup ? "#fef2f2" : "transparent"};
-          transition: background 0.15s;
-        ">
-          <div style="flex:0 0 50px; height:75px;">
-            ${
-              posterUrl
-                ? `<img src="${posterUrl}" style="width:50px; height:75px; object-fit:cover; border-radius:4px;">`
-                : '<div style="width:50px; height:75px; background:#e2e8f0; border-radius:4px; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size:0.7rem;">Нет</div>'
-            }
-          </div>
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:600;">${escapeHtml(c.title)}${c.original_title && c.original_title !== c.title ? ` <span style="color:#94a3b8; font-weight:400; font-size:0.85rem;">(${escapeHtml(c.original_title)})</span>` : ""}</div>
-            <div style="color:#64748b; font-size:0.85rem;">${year}${c.vote_average ? ` · ⭐ ${c.vote_average.toFixed(1)}` : ""}</div>
-            ${c.overview ? `<div style="color:#94a3b8; font-size:0.8rem; margin-top:4px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${escapeHtml(c.overview)}</div>` : ""}
-          </div>
-          <div style="flex:0 0 auto; display:flex; align-items:center;">
-            ${
-              isDup
-                ? `<span style="color:#ef4444; font-size:0.8rem; font-weight:600;">⛔ Уже в базе (id #${dup.id})</span>`
-                : `<span style="color:#22c55e; font-size:0.85rem; font-weight:600;">+ Добавить</span>`
-            }
-          </div>
-        </div>
+        <button type="button" class="candidate-item admin-row" data-tmdb-id="${c.id}" ${isDup ? "disabled" : ""}>
+          <span class="admin-poster">
+            ${posterUrl ? `<img src="${escapeHtml(posterUrl)}" alt="" loading="lazy">` : "—"}
+          </span>
+          <span class="admin-row-info">
+            <strong>${escapeHtml(c.title)}</strong>
+            ${c.original_title && c.original_title !== c.title ? `<span class="admin-meta">(${escapeHtml(c.original_title)})</span>` : ""}
+            <span class="admin-meta">${year}${c.vote_average ? ` · TMDB ${c.vote_average.toFixed(1)}` : ""}</span>
+            ${c.overview ? `<span class="admin-meta admin-candidate-summary">${escapeHtml(c.overview)}</span>` : ""}
+          </span>
+          <span class="admin-chip ${isDup ? "admin-error" : ""}">
+            ${isDup ? `Уже в базе (#${dup.id})` : "Выбрать →"}
+          </span>
+        </button>
       `;
     })
     .join("");
 
   previewEl.innerHTML = `
-    <div style="background:#f8fafc; border-radius:12px; padding:10px 0;">
-      <div style="padding:0 15px 10px; color:#64748b; font-size:0.9rem;">
+    <div class="admin-candidates">
+      <div class="admin-meta">
         Найдено результатов: <strong>${candidates.length}</strong>. Выберите нужный:
       </div>
-      <div style="max-height: 400px; overflow-y: auto;">
+      <div class="admin-list admin-candidate-list">
         ${itemsHtml}
       </div>
     </div>
   `;
 
-  previewEl.querySelectorAll(".candidate-item").forEach((el) => {
+  previewEl.querySelectorAll(".candidate-item:not(:disabled)").forEach((el) => {
     el.addEventListener("click", () => {
-      if (el.style.opacity === "0.6") return; // дубликат — клик игнорируем
       const tmdbId = Number(el.dataset.tmdbId);
       loadCandidateDetails(tmdbId);
     });
@@ -182,13 +167,13 @@ function renderCandidates(candidates) {
 async function loadCandidateDetails(tmdbId) {
   const previewEl = document.getElementById("admin-preview");
   previewEl.innerHTML =
-    '<p style="color:#64748b; padding:15px;">Загружаю детали фильма...</p>';
+    '<p class="admin-muted">Загружаю детали фильма...</p>';
 
   try {
     const details = await getMovieDetailsFromTMDB(tmdbId);
     if (!details) {
       previewEl.innerHTML =
-        '<p style="color:#ef4444;">Не удалось загрузить детали</p>';
+        '<p class="admin-error">Не удалось загрузить детали</p>';
       return;
     }
 
@@ -196,10 +181,10 @@ async function loadCandidateDetails(tmdbId) {
     const dup = findDuplicate(details.tmdbId, details.title, details.year);
     if (dup) {
       previewEl.innerHTML = `
-        <p style="color:#ef4444; padding:15px;">
+        <p class="admin-error">
           ⚠️ Этот фильм уже есть в базе: <strong>${escapeHtml(dup.title)} (${dup.year || "—"})</strong>, id #${dup.id}.
         </p>
-        <button id="candidate-back" class="filter-btn reset-btn">← Назад к списку</button>
+        <button id="candidate-back" class="theme-button">← Назад к списку</button>
       `;
       document
         .getElementById("candidate-back")
@@ -211,7 +196,7 @@ async function loadCandidateDetails(tmdbId) {
     renderPreview(details);
   } catch (e) {
     console.error(e);
-    previewEl.innerHTML = `<p style="color:#ef4444;">Ошибка: ${e.message}</p>`;
+    previewEl.innerHTML = `<p class="admin-error">Ошибка: ${e.message}</p>`;
   }
 }
 
@@ -223,27 +208,27 @@ function renderPreview(film) {
     .join("");
 
   previewEl.innerHTML = `
-    <div style="display:flex; gap:20px; flex-wrap:wrap; padding:15px; background:#f8fafc; border-radius:12px;">
-      <div style="flex:0 0 150px;">
+    <div class="admin-preview-card">
+      <div class="admin-poster admin-poster-large">
         ${
           film.poster
-            ? `<img src="${film.poster}" style="width:100%; border-radius:8px;" alt="poster">`
-            : '<div class="poster-placeholder" style="height:225px;"><i class="fas fa-film"></i></div>'
+            ? `<img src="${film.poster}" alt="">`
+            : '<div class="poster-placeholder"><i class="fas fa-film"></i></div>'
         }
       </div>
-      <div style="flex:1; min-width:200px;">
-        <h3 style="margin:0 0 8px 0;">${escapeHtml(film.title)} (${film.year || "—"})</h3>
-        ${film.originalTitle && film.originalTitle !== film.title ? `<p style="margin:0 0 8px 0; color:#94a3b8; font-size:0.9rem;">Оригинал: ${escapeHtml(film.originalTitle)}</p>` : ""}
-        <p style="margin:5px 0;"><strong>Режиссёр:</strong> ${escapeHtml(film.director || "—")}</p>
-        <p style="margin:5px 0;"><strong>Длительность:</strong> ${escapeHtml(film.duration || "—")}</p>
-        <p style="margin:5px 0;"><strong>Рейтинг TMDB:</strong> ${escapeHtml(film.rating || "—")}</p>
-        <div style="margin:8px 0;">${genresHtml}</div>
-        <p style="margin:10px 0; font-size:0.9rem; color:#475569;">${escapeHtml(film.description || "")}</p>
-        <div style="display:flex; gap:10px; margin-top:15px;">
-          <button id="admin-save-btn" class="filter-btn" style="background:#22c55e;">
+      <div class="admin-row-info">
+        <h3>${escapeHtml(film.title)} (${film.year || "—"})</h3>
+        ${film.originalTitle && film.originalTitle !== film.title ? `<p class="admin-meta">Оригинал: ${escapeHtml(film.originalTitle)}</p>` : ""}
+        <p><strong>Режиссёр:</strong> ${escapeHtml(film.director || "—")}</p>
+        <p><strong>Длительность:</strong> ${escapeHtml(film.duration || "—")}</p>
+        <p><strong>Рейтинг TMDB:</strong> ${escapeHtml(film.rating || "—")}</p>
+        <div>${genresHtml}</div>
+        <p class="admin-preview-description">${escapeHtml(film.description || "")}</p>
+        <div class="admin-actions">
+          <button id="admin-save-btn" class="theme-button theme-button--primary">
             <i class="fas fa-save"></i> Сохранить в Firebase
           </button>
-          <button id="admin-cancel-btn" class="filter-btn reset-btn">
+          <button id="admin-cancel-btn" class="theme-button">
             ← К списку
           </button>
         </div>
@@ -296,7 +281,7 @@ async function savePendingFilm() {
     document.getElementById("admin-title").value = "";
     document.getElementById("admin-year").value = "";
     document.getElementById("admin-preview").innerHTML = `
-      <p style="color:#16a34a; padding:15px;">✅ Фильм «${escapeHtml(filmData.title)}» (${filmData.year || "—"}) добавлен с id ${newId}.</p>
+      <p class="admin-success">✅ Фильм «${escapeHtml(filmData.title)}» (${filmData.year || "—"}) добавлен с id ${newId}.</p>
     `;
     pendingFilm = null;
     searchCandidates = [];
@@ -327,24 +312,24 @@ async function loadFilmsList() {
     container.innerHTML = allFilmsFromDb
       .map(
         (f) => `
-        <div style="display:flex; align-items:center; gap:12px; padding:10px; border-bottom:1px solid #e2e8f0;">
-          <span style="color:#94a3b8; font-size:0.85rem; min-width:30px;">#${f.id}</span>
-          <div style="flex:0 0 40px; height:60px;">
+        <div class="admin-row">
+          <span class="admin-meta admin-film-id">#${f.id}</span>
+          <div class="admin-poster">
             ${
               f.poster
-                ? `<img src="${f.poster}" style="width:40px; height:60px; object-fit:cover; border-radius:4px;">`
-                : '<div style="width:40px; height:60px; background:#e2e8f0; border-radius:4px;"></div>'
+                ? `<img src="${f.poster}" alt="" loading="lazy">`
+                : '<span aria-hidden="true">—</span>'
             }
           </div>
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:600;">${escapeHtml(f.title)}</div>
-            <div style="color:#64748b; font-size:0.85rem;">
+          <div class="admin-row-info">
+            <div class="admin-row-title">${escapeHtml(f.title)}</div>
+            <div class="admin-meta">
               ${f.year || "—"} · ${escapeHtml(f.director || "—")}
-              ${f.tmdbId ? `· <span style="color:#94a3b8;">TMDB ${f.tmdbId}</span>` : '· <span style="color:#f59e0b;">нет tmdbId</span>'}
+              ${f.tmdbId ? `· <span class="admin-muted">TMDB ${f.tmdbId}</span>` : '· <span class="admin-warning">нет tmdbId</span>'}
             </div>
           </div>
-          <button class="admin-delete-btn filter-btn" data-id="${f.id}" style="background:#ef4444; padding:6px 12px;">
-            <i class="fas fa-trash"></i>
+          <button class="admin-delete-btn theme-button theme-button--danger" data-id="${f.id}" aria-label="Удалить фильм: ${escapeHtml(f.title)}">
+            <i class="fas fa-trash" aria-hidden="true"></i> Удалить
           </button>
         </div>
       `,
@@ -356,7 +341,7 @@ async function loadFilmsList() {
     });
   } catch (e) {
     console.error(e);
-    container.innerHTML = `<p style="color:#ef4444;">Ошибка загрузки: ${e.message}</p>`;
+    container.innerHTML = `<p class="admin-error">Ошибка загрузки: ${e.message}</p>`;
   }
 }
 
@@ -391,27 +376,27 @@ async function loadSuggestions() {
 
     if (pending.length === 0) {
       container.innerHTML =
-        '<p style="color:#94a3b8;">Нет предложений на рассмотрении.</p>';
+        '<p class="admin-muted">Нет предложений на рассмотрении.</p>';
       return;
     }
 
     container.innerHTML = pending
       .map(
         (s) => `
-        <div style="display:flex; gap:12px; padding:12px; border-bottom:1px solid #e2e8f0; align-items:flex-start;">
-          <div style="flex:1; min-width: 0;">
-            <div style="font-weight:600;">${escapeHtml(s.title)}${s.year ? ` (${s.year})` : ""}</div>
-            <div style="color:#64748b; font-size:0.85rem; margin:4px 0;">
+        <div class="admin-row admin-suggestion">
+          <div class="admin-row-info">
+            <div class="admin-row-title">${escapeHtml(s.title)}${s.year ? ` (${s.year})` : ""}</div>
+            <div class="admin-meta">
               От: ${escapeHtml(s.suggestedByEmail || s.suggestedBy)}
               · ${new Date(s.suggestedAt || 0).toLocaleString("ru-RU")}
             </div>
-            ${s.comment ? `<div style="color:#475569; font-size:0.9rem; margin:6px 0; padding:8px; background:#f8fafc; border-radius:8px;">${escapeHtml(s.comment)}</div>` : ""}
+            ${s.comment ? `<div class="admin-note">${escapeHtml(s.comment)}</div>` : ""}
           </div>
-          <div style="display:flex; gap:6px; flex-shrink: 0;">
-            <button class="suggestion-approve filter-btn" data-id="${s.id}" style="background:#22c55e; padding:6px 12px; font-size:0.85rem;">
+          <div class="admin-actions">
+            <button class="suggestion-approve theme-button theme-button--primary" data-id="${s.id}">
               <i class="fas fa-check"></i> Одобрить
             </button>
-            <button class="suggestion-reject filter-btn" data-id="${s.id}" style="background:#ef4444; padding:6px 12px; font-size:0.85rem;">
+            <button class="suggestion-reject theme-button theme-button--danger" data-id="${s.id}">
               <i class="fas fa-times"></i> Отклонить
             </button>
           </div>
@@ -428,7 +413,7 @@ async function loadSuggestions() {
     });
   } catch (e) {
     console.error(e);
-    container.innerHTML = `<p style="color:#ef4444;">Ошибка: ${e.message}</p>`;
+    container.innerHTML = `<p class="admin-error">Ошибка: ${e.message}</p>`;
   }
 }
 

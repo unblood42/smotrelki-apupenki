@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
   setupCatalogQuickSearch();
+  setupBackToTop();
   observeSignedInQuery(firebase.database().ref("filmRatings"), {
     onSession: () => updateCatalogRatings(),
     onValue: (snapshot) => updateCatalogRatings(snapshot.val()),
@@ -213,6 +214,25 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
+function setupBackToTop() {
+  const button = document.getElementById("catalog-back-top");
+  if (!button) return;
+
+  function updateVisibility() {
+    button.hidden = window.scrollY < 420;
+  }
+
+  button.addEventListener("click", () => {
+    document.querySelector(".header-logo")?.focus({ preventScroll: true });
+    window.scrollTo({
+      top: 0,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  });
+  window.addEventListener("scroll", updateVisibility, { passive: true });
+  updateVisibility();
+}
 
 function setupCatalogQuickSearch() {
   const header = document.getElementById("main-header");

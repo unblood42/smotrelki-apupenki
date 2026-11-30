@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="site-theme">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Админ-панель</title>
+    <script src="shared/theme.js"></script>
+    <link rel="stylesheet" href="styles/tokens.css" />
     <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link rel="stylesheet" href="styles/pages/admin.css" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
@@ -28,109 +33,40 @@
       </nav>
     </header>
 
-    <main style="max-width: 1000px; margin: 30px auto; padding: 0 20px 60px">
-      <div
-        id="admin-status"
-        style="
-          padding: 15px;
-          background: #f1f5f9;
-          border-radius: 8px;
-          margin-bottom: 20px;
-        "
-      >
-        Проверка доступа...
-      </div>
+    <main class="admin-page">
+      <h1>Админ-панель</h1>
+      <div id="admin-status" class="admin-panel admin-status" role="status">Проверка доступа...</div>
 
       <div id="admin-content" style="display: none">
-        <!-- Форма добавления -->
-        <div
-          style="
-            background: white;
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            margin-bottom: 30px;
-          "
-        >
-          <h2 style="margin-top: 0">Добавить фильм</h2>
-
-          <div
-            style="
-              display: flex;
-              gap: 10px;
-              flex-wrap: wrap;
-              margin-bottom: 10px;
-            "
-          >
-            <input
-              type="text"
-              id="admin-title"
-              placeholder="Название (например: Дюна)"
-              style="
-                flex: 2;
-                min-width: 200px;
-                padding: 10px;
-                border: 2px solid #3498db;
-                border-radius: 30px;
-                font-size: 1rem;
-              "
-            />
-            <input
-              type="number"
-              id="admin-year"
-              placeholder="Год"
-              min="1888"
-              max="2100"
-              style="
-                flex: 1;
-                min-width: 100px;
-                padding: 10px;
-                border: 2px solid #3498db;
-                border-radius: 30px;
-                font-size: 1rem;
-              "
-            />
-            <button id="admin-search-btn" class="filter-btn">
-              <i class="fas fa-search"></i> Найти в TMDB
+        <section class="admin-panel" aria-labelledby="admin-add-title">
+          <h2 id="admin-add-title">Добавить фильм</h2>
+          <div class="admin-search">
+            <div class="admin-search-title">
+              <label for="admin-title">Название</label>
+              <input type="text" id="admin-title" class="theme-field" placeholder="Например, Дюна" />
+            </div>
+            <div class="admin-search-year">
+              <label for="admin-year">Год</label>
+              <input type="number" id="admin-year" class="theme-field" placeholder="ГГГГ" min="1888" max="2100" />
+            </div>
+            <button type="button" id="admin-search-btn" class="theme-button theme-button--primary">
+              <i class="fas fa-search" aria-hidden="true"></i> Найти в TMDB
             </button>
           </div>
+          <div id="admin-preview"></div>
+        </section>
 
-          <div id="admin-preview" style="margin-top: 15px"></div>
-        </div>
-
-        <!-- Предложения друзей -->
-        <div
-          id="admin-suggestions-block"
-          style="
-            background: white;
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            margin-bottom: 30px;
-          "
-        >
-          <h2 style="margin-top: 0">
-            💡 Предложения друзей (<span id="admin-suggestions-count">0</span>)
-          </h2>
-          <div id="admin-suggestions-list">
-            <p style="color: #94a3b8">Загрузка...</p>
+        <section id="admin-suggestions-block" class="admin-panel" aria-labelledby="admin-suggestions-title">
+          <h2 id="admin-suggestions-title">Предложения друзей <span class="admin-count" id="admin-suggestions-count">0</span></h2>
+          <div id="admin-suggestions-list" class="admin-list">
+            <p class="admin-muted">Загрузка...</p>
           </div>
-        </div>
+        </section>
 
-        <!-- Список фильмов -->
-        <div
-          style="
-            background: white;
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-          "
-        >
-          <h2 style="margin-top: 0">
-            Все фильмы (<span id="admin-count">0</span>)
-          </h2>
-          <div id="admin-films-list"></div>
-        </div>
+        <section class="admin-panel" aria-labelledby="admin-films-title">
+          <h2 id="admin-films-title">Все фильмы <span class="admin-count" id="admin-count">0</span></h2>
+          <div id="admin-films-list" class="admin-list"></div>
+        </section>
       </div>
     </main>
 

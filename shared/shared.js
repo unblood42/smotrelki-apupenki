@@ -690,7 +690,8 @@ function renderMusicFab() {
   fab.id = "music-fab";
   fab.className = "music-fab";
   fab.title = "Плейлист";
-  fab.innerHTML = '<i class="fas fa-music"></i>';
+  fab.setAttribute("aria-label", "Открыть плейлист");
+  fab.innerHTML = '<i class="fas fa-music" aria-hidden="true"></i>';
   document.body.appendChild(fab);
 }
 

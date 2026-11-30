@@ -39,6 +39,8 @@ img {
 :root {
   --glass-panel-background: color-mix(in srgb, var(--theme-surface, #fff) 84%, transparent);
   --glass-panel-blur: blur(16px);
+  --floating-button-offset: 24px;
+  --floating-button-size: 52px;
 }
 
 .genre-dropdown,
@@ -259,35 +261,58 @@ html {
 }
 
 /* Флоат-кнопка плейлиста (левый нижний угол) */
-.music-fab {
+.music-fab,
+#admin-link {
   position: fixed;
-  bottom: 24px;
-  left: 24px;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #3498db, #9b59b6);
-  color: white;
+  bottom: var(--floating-button-offset);
+  width: var(--floating-button-size);
+  height: var(--floating-button-size);
+  border: 1px solid color-mix(in srgb, var(--theme-accent, #68449b) 58%, var(--theme-border, #cbd5e1));
+  border-radius: 16px;
+  background:
+    linear-gradient(145deg, rgb(51 150 242 / 24%), rgb(151 87 222 / 22%)),
+    var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+  color: var(--theme-text, #1e293b);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.3rem;
   text-decoration: none;
-  box-shadow: 0 6px 18px rgba(52, 152, 219, 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), 0 4px 14px rgb(0 0 0 / 18%);
   z-index: 999;
   transition:
-    transform 0.2s ease,
+    border-color 0.2s ease,
     box-shadow 0.2s ease;
 }
 
-.music-fab:hover {
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 10px 24px rgba(155, 89, 182, 0.5);
-  color: white;
+.music-fab {
+  left: var(--floating-button-offset);
+}
+
+#admin-link {
+  right: var(--floating-button-offset);
+}
+
+.music-fab:hover,
+#admin-link:hover {
+  border-color: var(--theme-focus, #225c9e);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 34%), 0 0 16px rgb(137 87 222 / 30%);
+}
+
+.music-fab:focus-visible,
+#admin-link:focus-visible {
+  outline: 2px solid var(--theme-focus, #225c9e);
+  outline-offset: 3px;
 }
 
 /* Мобильный вариант */
 @media (max-width: 1050px) {
+  :root {
+    --floating-button-offset: 16px;
+    --floating-button-size: 46px;
+  }
+
   .header {
     padding: 12px 16px;
   }
@@ -345,18 +370,9 @@ html {
     border-radius: 12px;
   }
 
-  .music-fab {
-    bottom: 16px;
-    left: 16px;
-    width: 46px;
-    height: 46px;
-    font-size: 1.15rem;
-  }
-
-  /* Чтобы fab не перекрывал админку на мобильных — админка справа, fab слева */
+  .music-fab,
   #admin-link {
-    bottom: 16px;
-    right: 16px;
+    font-size: 1.15rem;
   }
 }
 
@@ -1044,33 +1060,6 @@ html {
   font-size: 0.9rem;
 }
 
-/* ===== ПЛЕЙЛИСТ ===== */
-.music-container {
-  max-width: 800px;
-  margin: 40px auto;
-  padding: 20px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.music-container h2 {
-  text-align: center;
-  color: #1e293b;
-  margin-bottom: 20px;
-}
-
-.music-container iframe {
-  border-radius: 12px;
-  display: block;
-}
-
-.music-footer {
-  text-align: center;
-  margin-top: 20px;
-  color: #64748b;
-}
-
 /* ===== КОЛЕСО ФОРТУНЫ ===== */
 .wheel-container {
   display: flex;
@@ -1229,45 +1218,6 @@ html {
 #create-modal textarea::placeholder {
   color: #94a3b8;
   font-weight: normal;
-}
-
-/* Плавающая кнопка админки (видна только администратору) */
-#admin-link {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #1e293b, #334155);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
-  text-decoration: none;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  z-index: 999;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease;
-}
-
-#admin-link:hover {
-  transform: translateY(-3px) rotate(45deg);
-  background: linear-gradient(135deg, #9b59b6, #3498db);
-  box-shadow: 0 10px 24px rgba(155, 89, 182, 0.4);
-}
-
-@media (max-width: 640px) {
-  #admin-link {
-    bottom: 16px;
-    right: 16px;
-    width: 46px;
-    height: 46px;
-    font-size: 1.15rem;
-  }
 }
 
 /* ===== Объединённый блок «Ваш отзыв» ===== */
@@ -2509,76 +2459,6 @@ html {
   display: inline-flex;
 }
 
-/* ===== Fallback для Яндекс.Музыки ===== */
-.music-iframe-wrapper {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.music-fallback {
-  margin-top: 20px;
-  padding: 18px 22px;
-  border: 2px solid #e2e8f0;
-  border-radius: 16px;
-  background: #f8fafc;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.music-fallback-icon {
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #3498db, #9b59b6);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
-}
-
-.music-fallback-text {
-  flex: 1;
-  min-width: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.music-fallback-text strong {
-  color: #1e293b;
-  font-size: 1rem;
-}
-
-.music-fallback-text span {
-  color: #64748b;
-  font-size: 0.88rem;
-}
-
-.music-fallback-btn {
-  background: linear-gradient(135deg, #3498db, #9b59b6);
-  white-space: nowrap;
-}
-
-.music-fallback-btn:hover {
-  background: linear-gradient(135deg, #2980b9, #8e44ad);
-  transform: translateY(-2px);
-}
-
-.music-footer-link {
-  color: #94a3b8;
-  text-decoration: none;
-  transition: color 0.15s;
-}
-
-.music-footer-link:hover {
-  color: #3498db;
-}
-
 /* ===== Скелетоны загрузки ===== */
 .skeleton-card {
   background: white;
@@ -3454,16 +3334,6 @@ html {
   }
 }
 
-
-@media (max-width: 600px) {
-  .music-fallback {
-    flex-direction: column;
-    text-align: center;
-  }
-  .music-fallback-text {
-    align-items: center;
-  }
-}
 
 @media (max-width: 600px) {
   .wheel-reel-container {

@@ -1,0 +1,269 @@
+.admin-page {
+  --admin-success: #146044;
+  --admin-warning: #805111;
+  width: min(100%, 1120px);
+  margin: 0 auto 36px;
+  padding-inline: clamp(12px, 4vw, 24px);
+}
+
+.site-theme[data-theme="dark"] .admin-page {
+  --admin-success: #84eec0;
+  --admin-warning: #ffd28a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .site-theme:not([data-theme="light"]) .admin-page {
+    --admin-success: #84eec0;
+    --admin-warning: #ffd28a;
+  }
+}
+
+.admin-page h1 {
+  margin-bottom: 12px;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.admin-panel {
+  min-width: 0;
+  margin-bottom: 14px;
+  padding: clamp(12px, 3vw, 22px);
+  border: 1px solid var(--theme-border);
+  border-radius: 14px;
+  background: var(--theme-surface);
+  box-shadow: var(--theme-shadow);
+}
+
+.admin-panel h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  margin-bottom: 12px;
+  font-size: clamp(1.1rem, 3vw, 1.4rem);
+}
+
+.admin-status {
+  background: var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+  overflow-wrap: anywhere;
+}
+
+.admin-status a {
+  color: var(--theme-focus);
+  font-weight: 600;
+}
+
+.admin-status code,
+.admin-chip,
+.admin-count {
+  padding: 2px 8px;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background: var(--theme-inset);
+  font-size: 0.8rem;
+}
+
+.admin-count {
+  color: var(--theme-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-search,
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.admin-search label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--theme-muted);
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.admin-search-title {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.admin-search-year {
+  flex: 0 1 128px;
+  min-width: 0;
+}
+
+.admin-search .theme-field {
+  width: 100%;
+  min-width: 0;
+}
+
+#admin-preview:not(:empty) {
+  margin-top: 12px;
+}
+
+.admin-candidates,
+.admin-preview-card,
+.admin-note {
+  padding: 10px;
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-inset);
+}
+
+.admin-preview-card {
+  display: grid;
+  grid-template-columns: clamp(80px, 16vw, 150px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.admin-actions {
+  margin-top: 6px;
+}
+
+.admin-list {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-candidate-list {
+  max-height: 400px;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding: 3px;
+}
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--theme-border);
+  border-radius: 9px;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+}
+
+button.candidate-item {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.candidate-item:disabled {
+  background: var(--theme-inset);
+  cursor: default;
+}
+
+button.candidate-item:hover:not(:disabled) {
+  border-color: var(--theme-focus);
+  background: var(--theme-secondary-hover);
+}
+
+.admin-page :is(.candidate-item, .admin-status a):focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}
+
+.admin-poster {
+  display: grid;
+  flex: 0 0 46px;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--theme-inset);
+  color: var(--theme-muted);
+}
+
+.admin-poster > :is(img, .poster-placeholder) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.admin-poster > .poster-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--theme-surface);
+  color: var(--theme-muted);
+}
+
+.admin-row-info {
+  display: grid;
+  flex: 1 1 125px;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-row-title {
+  font-weight: 600;
+}
+
+.admin-meta,
+.admin-muted {
+  color: var(--theme-muted);
+  font-size: 0.86rem;
+}
+
+.admin-film-id {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-candidate-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.admin-note {
+  color: var(--theme-card-meta);
+  font-size: 0.9rem;
+}
+
+.admin-error {
+  color: var(--theme-error);
+  overflow-wrap: anywhere;
+}
+
+.admin-success {
+  color: var(--admin-success);
+}
+
+.admin-warning {
+  color: var(--admin-warning);
+}
+
+.admin-preview-card .film-genre {
+  background: var(--theme-surface);
+  color: var(--theme-card-meta);
+}
+
+.admin-preview-description {
+  color: var(--theme-card-meta);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 580px) {
+  .admin-suggestion,
+  .admin-row:has(.admin-delete-btn),
+  .candidate-item {
+    flex-wrap: wrap;
+  }
+
+  .admin-preview-card {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-poster-large {
+    width: min(100%, 146px);
+  }
+}

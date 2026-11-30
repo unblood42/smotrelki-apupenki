@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="site-theme">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Музыкальный плейлист</title>
+    <script src="shared/theme.js"></script>
+    <link rel="stylesheet" href="styles/tokens.css" />
     <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link rel="stylesheet" href="styles/pages/music.css" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
@@ -29,63 +34,50 @@
       </nav>
     </header>
 
-    <main>
-      <div class="music-container">
-        <h2>Наш плейлист на Яндекс.Музыке</h2>
+    <main class="music-page">
+      <section class="music-panel" aria-labelledby="music-title">
+        <div class="music-heading">
+          <div>
+            <h1 id="music-title">Наш плейлист</h1>
+            <p>Имбо музыка для лег</p>
+          </div>
+          <a
+            href="https://music.yandex.ru/playlists/30e63bdf-8dc2-59eb-b9bc-a2fabfc922b4"
+            target="_blank"
+            rel="noopener"
+            class="theme-button theme-button--primary"
+          >
+            Открыть в Яндекс Музыке <span aria-hidden="true">↗</span>
+          </a>
+        </div>
 
-        <div class="music-iframe-wrapper">
+        <div class="music-player">
           <iframe
             id="yandex-music-iframe"
-            frameborder="0"
+            title="Плейлист «Имбо» на Яндекс Музыке"
             allow="clipboard-write"
             referrerpolicy="no-referrer-when-downgrade"
-            style="border: none; width: 100%; height: 556px"
-            src="https://music.yandex.ru/iframe/#playlist/artemgreenyaev/1013"
-          >
-            Слушайте
-            <a
-              href="https://music.yandex.ru/playlists/30e63bdf-8dc2-59eb-b9bc-a2fabfc922b4?utm_source=web&utm_medium=copy_link"
-              >Имбо</a
-            >
-            —
-            <a href="https://music.yandex.ru/users/artemgreenyaev"
-              >Артём Гриняев</a
-            >
-            на Яндекс Музыке
-          </iframe>
+            data-src="https://music.yandex.ru/iframe/#playlist/artemgreenyaev/1013"
+          ></iframe>
+          <p class="music-fallback" id="music-fallback" role="status" hidden>
+            Плеер долго загружается. Плейлист можно открыть напрямую по кнопке выше.
+          </p>
         </div>
-
-        <div class="music-fallback" id="music-fallback" style="display: none">
-          <div class="music-fallback-icon">
-            <i class="fas fa-headphones"></i>
-          </div>
-          <div class="music-fallback-text">
-            <strong>Плейлист не загружается</strong>
-            <span>Возможно, блокировщик, VPN или проблема с сетью.</span>
-          </div>
-          <a
-            href="https://music.yandex.ru/playlists/30e63bdf-8dc2-59eb-b9bc-a2fabfc922b4"
-            target="_blank"
-            rel="noopener"
-            class="filter-btn music-fallback-btn"
-          >
-            Открыть в Яндекс.Музыке <i class="fas fa-external-link-alt"></i>
-          </a>
-        </div>
-
-        <p class="music-footer">
-          <i class="fas fa-headphones"></i> Имбо музыка для лег
-          <a
-            href="https://music.yandex.ru/playlists/30e63bdf-8dc2-59eb-b9bc-a2fabfc922b4"
-            target="_blank"
-            rel="noopener"
-            class="music-footer-link"
-          >
-            · открыть в Яндекс.Музыке
-          </a>
-        </p>
-      </div>
+      </section>
     </main>
+
+    <script>
+      (() => {
+        const iframe = document.getElementById("yandex-music-iframe");
+        const fallback = document.getElementById("music-fallback");
+        const timer = setTimeout(() => { fallback.hidden = false; }, 5000);
+        iframe.addEventListener("load", () => {
+          clearTimeout(timer);
+          fallback.hidden = true;
+        }, { once: true });
+        iframe.src = iframe.dataset.src;
+      })();
+    </script>
 
     <footer class="footer">
       <p>Сделано с ❤️ для друзей</p>
@@ -110,25 +102,5 @@
     <script src="shared/shared.js"></script>
     <script src="shared/auth.js"></script>
 
-    <script>
-      // Если iframe не загрузился за 5 секунд — показываем fallback
-      (function () {
-        const iframe = document.getElementById("yandex-music-iframe");
-        const fallback = document.getElementById("music-fallback");
-        if (!iframe || !fallback) return;
-
-        let loaded = false;
-        const timer = setTimeout(() => {
-          if (!loaded) {
-            fallback.style.display = "flex";
-          }
-        }, 5000);
-
-        iframe.addEventListener("load", () => {
-          loaded = true;
-          clearTimeout(timer);
-        });
-      })();
-    </script>
   </body>
 </html>

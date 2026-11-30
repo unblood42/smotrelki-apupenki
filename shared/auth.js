@@ -80,8 +80,7 @@ function updateAuthButton(user) {
 const ADMIN_UID = "FCX08Xm9e0ZKhkwe3qESrtP0ey13";
 const UID_CACHE_KEY = "smotrelki_last_uid";
 
-// Показывает/скрывает ссылку на админку в шапке.
-// Вставляется динамически, чтобы не править каждый HTML-файл.
+// Показывает кнопку админки для администратора.
 function updateAdminLink(user) {
   const existing = document.getElementById("admin-link");
   const isAdmin = user && user.uid === ADMIN_UID;
@@ -95,7 +94,8 @@ function updateAdminLink(user) {
     link.href = "admin.html";
     link.id = "admin-link";
     link.title = "Админ-панель";
-    link.innerHTML = '<i class="fas fa-cog"></i>';
+    link.setAttribute("aria-label", "Админ-панель");
+    link.innerHTML = '<i class="fas fa-cog" aria-hidden="true"></i>';
     document.body.appendChild(link);
   } else if ((!isAdmin || isServicePage) && existing) {
     existing.remove();
