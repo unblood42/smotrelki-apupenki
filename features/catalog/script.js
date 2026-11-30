@@ -323,7 +323,7 @@ function createFilmCard(film, isFavorite) {
 
   return `
     <article class="film-card catalog-film-card">
-        <a href="film.html?id=${encodeURIComponent(film.id)}" class="catalog-film-link">
+        <a href="film.html?id=${encodeURIComponent(film.id)}" class="catalog-film-link" draggable="false">
             <div class="film-poster">
                 ${film.poster ? `<img src="${escapeHtml(film.poster)}" alt="" loading="lazy">` : '<div class="poster-placeholder"><i class="fas fa-film" aria-hidden="true"></i></div>'}
             </div>

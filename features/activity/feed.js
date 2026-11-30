@@ -120,7 +120,7 @@ function renderFeedItem(item) {
       : "";
 
   return `
-    <a class="feed-item" href="film.html?id=${encodeURIComponent(item.filmId)}">
+    <a class="feed-item" href="film.html?id=${encodeURIComponent(item.filmId)}" draggable="false">
       <div class="feed-item-header">
         <div class="comment-avatar">${escapeHtml(initials)}</div>
         <div class="feed-item-author-info">

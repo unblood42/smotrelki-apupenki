@@ -598,20 +598,35 @@ function finishSpin(winner) {
 
   const resultEl = document.getElementById("wheel-result");
   if (resultEl) {
-    const posterHtml = winner.poster
-      ? `<img src="${winner.poster}" alt="">`
+    const film = allFilms.find((item) => item.id === winner.id) || winner;
+    const posterHtml = film.poster
+      ? `<img src="${escapeHtml(film.poster)}" alt="">`
       : `<div class="wheel-result-poster-ph"><i class="fas fa-film"></i></div>`;
+    const runtime = Number(film.durationMinutes);
+    const savedDuration = String(film.duration || "").trim();
+    const duration = savedDuration && savedDuration !== "—"
+      ? savedDuration
+      : Number.isFinite(runtime) && runtime > 0
+        ? `${runtime} мин`
+        : "";
 
+    resultEl.inert = false;
     resultEl.innerHTML = `
-      <div class="wheel-result-card">
+      <a class="wheel-result-card" href="film.html?id=${encodeURIComponent(film.id)}" draggable="false">
+        <div class="wheel-result-caption">Выпал фильм</div>
         <div class="wheel-result-poster">${posterHtml}</div>
         <div class="wheel-result-text">
-          <div class="wheel-result-caption">Выпал фильм</div>
-          <div class="wheel-result-name">${escapeHtml(winner.title)}</div>
-          <div class="wheel-result-year">${winner.year || "—"}</div>
+          <div class="wheel-result-name">${escapeHtml(film.title)}</div>
+          <div class="wheel-result-meta">
+            <span class="wheel-result-year">${escapeHtml(String(film.year || "—"))}</span>
+            ${duration ? `<span class="wheel-result-duration">${escapeHtml(duration)}</span>` : ""}
+          </div>
         </div>
-      </div>
+        <span class="wheel-result-arrow" aria-hidden="true">→</span>
+      </a>
     `;
+    resultEl.classList.add("is-visible");
+    scrollToWheelWinner(resultEl);
   }
 
   const spinBtn = document.getElementById("spin-button");
@@ -621,13 +636,28 @@ function finishSpin(winner) {
   }
 }
 
+function scrollToWheelWinner(resultEl) {
+  const viewport = window.visualViewport;
+  const viewportTop = viewport?.offsetTop || 0;
+  const headerBottom = document.getElementById("main-header")?.getBoundingClientRect().bottom || 0;
+  const visibleTop = Math.max(viewportTop, headerBottom) + 12;
+  const visibleBottom = viewportTop + (viewport?.height || window.innerHeight) - 12;
+  const result = resultEl.getBoundingClientRect();
+  const targetTop = visibleTop + Math.max(0, (visibleBottom - visibleTop - result.height) / 2);
+
+  window.scrollTo({
+    top: window.scrollY + result.top - targetTop,
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+}
+
 function spinWheel() {
   if (isSpinning) return;
   if (!wheelPool || wheelPool.length === 0) return;
   if (!allFilms || allFilms.length === 0) return;
 
   isSpinning = true;
-  resetWheelResult();
+  resetWheelResult({ keepLayout: true });
 
   const spinBtn = document.getElementById("spin-button");
   if (spinBtn) {
@@ -648,9 +678,13 @@ function spinWheel() {
   }
 }
 
-function resetWheelResult() {
+function resetWheelResult({ keepLayout = false } = {}) {
   const resultEl = document.getElementById("wheel-result");
-  if (resultEl) resultEl.innerHTML = "";
+  if (resultEl) {
+    resultEl.classList.remove("is-visible");
+    resultEl.inert = true;
+    if (!keepLayout) resultEl.innerHTML = "";
+  }
 
   const ring = document.getElementById("wheel-ring");
   if (ring) {

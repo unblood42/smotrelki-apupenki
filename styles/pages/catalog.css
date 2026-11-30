@@ -195,6 +195,25 @@
   object-fit: contain;
 }
 
+.recent-card.recent-card-skeleton {
+  pointer-events: none;
+}
+
+.recent-card-skeleton .skeleton-line,
+.recent-card-skeleton .skeleton-poster {
+  background: var(--theme-inset);
+}
+
+.recent-card-skeleton .skeleton-line {
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recent-card-skeleton :is(.skeleton-poster, .skeleton-line)::after {
+    animation: none;
+  }
+}
+
 .recent-card-body {
   display: grid;
   gap: 6px;

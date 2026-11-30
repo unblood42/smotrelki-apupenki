@@ -6,13 +6,22 @@ const RECENT_LIMIT = 5;
 
 let recentReviewsAll = [];
 let recentReviewsStatus = null;
+let recentReviewsLoading = true;
+let recentReviewSkeletons = "";
 
 // ---------- Рендер ----------
 function renderRecentReviews() {
   const block = document.getElementById("recent-reviews");
   const track = document.getElementById("recent-reviews-track");
   if (!block || !track) return;
+  block.setAttribute("aria-busy", String(recentReviewsLoading));
   track.classList.toggle("recent-reviews-status", Boolean(recentReviewsStatus));
+
+  if (recentReviewsLoading) {
+    block.style.display = "block";
+    if (!track.querySelector(".recent-card-skeleton")) track.innerHTML = recentReviewSkeletons;
+    return;
+  }
 
   if (recentReviewsStatus) {
     block.style.display = "block";
@@ -81,7 +90,7 @@ function renderRecentCard(item) {
   }
 
   return `
-    <a class="recent-card" href="film.html?id=${encodeURIComponent(item.filmId)}">
+    <a class="recent-card" draggable="false" href="film.html?id=${encodeURIComponent(item.filmId)}">
       <div class="recent-card-poster">${posterHtml}</div>
       <div class="recent-card-body">
         <div class="recent-card-film">
@@ -154,13 +163,16 @@ function recentFormatDate(ts) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  recentReviewSkeletons = document.getElementById("recent-reviews-track")?.innerHTML || "";
   observeSignedInQuery(firebase.database().ref("comments"), {
     onSession(user) {
       recentReviewsAll = [];
+      recentReviewsLoading = Boolean(user);
       recentReviewsStatus = user ? null : "Войдите в аккаунт, чтобы увидеть свежие отзывы.";
       renderRecentReviews();
     },
     onValue(snapshot) {
+      recentReviewsLoading = false;
       recentReviewsAll = Object.entries(snapshot.val() || {})
         .map(([id, item]) => ({ id, ...item }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -169,6 +181,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     onError(error) {
       console.error(error);
+      recentReviewsLoading = false;
       recentReviewsStatus = "Не удалось загрузить свежие отзывы.";
       renderRecentReviews();
     },

@@ -127,6 +127,40 @@ async function loadMarathon() {
 let filmSortable = null;
 let reorderingFilms = false;
 
+function trackMarathonDragScroll() {
+  const listeners = new AbortController();
+  let pointerY;
+  let frame = 0;
+
+  function scrollAtEdge() {
+    frame = 0;
+    const height = window.innerHeight;
+    const edge = Math.min(108, height / 4);
+    const pressure = pointerY < edge
+      ? (pointerY - edge) / edge
+      : Math.max(0, (pointerY - (height - edge)) / edge);
+    const step = Math.round(Math.max(-1, Math.min(1, pressure)) * 14);
+    if (!step) return;
+
+    const previous = window.scrollY;
+    window.scrollBy(0, step);
+    if (window.scrollY !== previous) frame = requestAnimationFrame(scrollAtEdge);
+  }
+
+  function trackPointer(event) {
+    pointerY = (event.touches?.[0] || event).clientY;
+    if (!frame) frame = requestAnimationFrame(scrollAtEdge);
+  }
+
+  const options = { capture: true, passive: true, signal: listeners.signal };
+  document.addEventListener(window.PointerEvent ? "pointermove" : "mousemove", trackPointer, options);
+  document.addEventListener("touchmove", trackPointer, options);
+  return () => {
+    listeners.abort();
+    cancelAnimationFrame(frame);
+  };
+}
+
 // ---------- Отрисовка марафона ----------
 function renderMarathon(data) {
   filmSortable?.destroy();
@@ -238,15 +272,25 @@ function renderMarathon(data) {
   container.innerHTML = html;
 
   if (canSort) {
+    let stopDragScroll;
     filmSortable = window.Sortable.create(container, {
       draggable: ".marathon-film-card",
       handle: ".marathon-drag-handle",
       dataIdAttr: "data-film-id",
-      animation: 150,
+      animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150,
+      forceFallback: true,
+      fallbackTolerance: 4,
+      fallbackClass: "marathon-sort-preview",
+      ghostClass: "marathon-sort-target",
+      scroll: false,
       onStart() {
         reorderingFilms = true;
+        container.classList.add("is-reordering");
+        stopDragScroll = trackMarathonDragScroll();
       },
       async onEnd(event) {
+        stopDragScroll?.();
+        container.classList.remove("is-reordering");
         filmSortable.option("disabled", true);
         try {
           if (event.oldDraggableIndex === event.newDraggableIndex) return;

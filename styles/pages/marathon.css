@@ -87,6 +87,20 @@
   object-fit: cover;
 }
 
+.marathon-sort-preview {
+  visibility: hidden !important;
+}
+
+html:has(.marathon-films.is-reordering) {
+  overflow-anchor: none;
+}
+
+.site-theme .marathon-films .marathon-sort-target {
+  border-color: var(--theme-focus);
+  background: color-mix(in srgb, var(--theme-surface) 87%, var(--theme-accent));
+  box-shadow: 0 0 0 2px var(--theme-focus);
+}
+
 .site-theme .marathon-film-card .remove-film-btn i {
   border-color: rgb(255 255 255 / 36%);
   background: var(--theme-danger);

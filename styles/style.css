@@ -31,6 +31,11 @@ a:any-link {
   text-decoration: none;
 }
 
+img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
 :root {
   --glass-panel-background: color-mix(in srgb, var(--theme-surface, #fff) 84%, transparent);
   --glass-panel-blur: blur(16px);

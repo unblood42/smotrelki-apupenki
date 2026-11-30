@@ -100,7 +100,7 @@ function renderMarathons(snapshot, user) {
 
       return `
         <article class="marathon-card-wrapper">
-          <a class="marathon-card-link" href="marathon.html?id=${encodeURIComponent(m.id)}">
+          <a class="marathon-card-link" href="marathon.html?id=${encodeURIComponent(m.id)}" draggable="false">
             <div class="marathon-card-cover">
               ${m.coverUrl
                 ? `<img class="marathon-card-cover-backdrop" src="${escapeHtml(m.coverUrl)}" alt="" loading="lazy" />

@@ -45,7 +45,7 @@
     </div>
 
     <main class="catalog-page">
-      <section class="recent-reviews" id="recent-reviews" aria-labelledby="recent-title" style="display: none">
+      <section class="recent-reviews" id="recent-reviews" aria-labelledby="recent-title" aria-busy="true">
         <div class="recent-reviews-header">
           <h2 id="recent-title">Свежие отзывы</h2>
           <a href="feed.html" class="theme-button">
@@ -53,7 +53,30 @@
           </a>
         </div>
         <div class="recent-reviews-track" id="recent-reviews-track">
-          <!-- Карточки появятся здесь -->
+          <div class="recent-card recent-card-skeleton" aria-hidden="true">
+            <div class="recent-card-poster skeleton-poster"></div>
+            <div class="recent-card-body">
+              <div class="skeleton-line skeleton-title"></div>
+              <div class="skeleton-line skeleton-year"></div>
+              <div class="skeleton-line skeleton-genres"></div>
+            </div>
+          </div>
+          <div class="recent-card recent-card-skeleton" aria-hidden="true">
+            <div class="recent-card-poster skeleton-poster"></div>
+            <div class="recent-card-body">
+              <div class="skeleton-line skeleton-title"></div>
+              <div class="skeleton-line skeleton-year"></div>
+              <div class="skeleton-line skeleton-genres"></div>
+            </div>
+          </div>
+          <div class="recent-card recent-card-skeleton" aria-hidden="true">
+            <div class="recent-card-poster skeleton-poster"></div>
+            <div class="recent-card-body">
+              <div class="skeleton-line skeleton-title"></div>
+              <div class="skeleton-line skeleton-year"></div>
+              <div class="skeleton-line skeleton-genres"></div>
+            </div>
+          </div>
         </div>
       </section>
 
