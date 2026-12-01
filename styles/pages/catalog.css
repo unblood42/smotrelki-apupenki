@@ -468,6 +468,43 @@ body:has(> #admin-link) .catalog-back-top {
   color: var(--theme-text);
 }
 
+.catalog-collection-labels,
+.catalog-collection-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.catalog-collection-labels {
+  padding: 0 8px 8px;
+}
+
+.catalog-collection-labels details {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.catalog-collection-labels .film-genre {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+#catalog-title .collection-icon {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.catalog-collection-labels summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.catalog-collection-more {
+  padding-top: 5px;
+}
+
 .catalog-grid :is(.film-poster, .skeleton-poster) {
   width: min(calc(100% - 16px), 245px);
   margin: 8px auto 0;

@@ -83,6 +83,21 @@
                 </div>
               </div>
               <div class="admin-collection-field">
+                <label for="admin-collection-icon">Иконка коллекции (необязательно)</label>
+                <input type="file" id="admin-collection-icon" class="theme-field admin-collection-icon"
+                  accept="image/png,image/webp,image/jpeg" aria-describedby="admin-collection-icon-formats" />
+                <span id="admin-collection-icon-formats" class="admin-meta">PNG, WebP или JPG до 2 МБ</span>
+                <div id="admin-collection-icon-preview" class="admin-actions" hidden>
+                  <img id="admin-collection-icon-image" class="collection-icon" alt="Предпросмотр иконки" />
+                  <button type="button" class="theme-button" id="admin-collection-icon-remove">Убрать иконку</button>
+                </div>
+              </div>
+              <div id="admin-collection-order" class="admin-collection-field" hidden>
+                <span>Фильмы в коллекции</span>
+                <span class="admin-meta">Перетащите фильмы за ручки, чтобы изменить порядок.</span>
+                <ol id="admin-collection-order-list" class="admin-collection-order-list"></ol>
+              </div>
+              <div class="admin-collection-field">
                 <div class="admin-collection-picker-heading">
                   <label for="admin-collection-search">Фильмы коллекции</label>
                   <output id="admin-collection-count" class="admin-count">Выбрано 0</output>
@@ -129,6 +144,7 @@
 
     <script src="shared/shared.js"></script>
     <script src="shared/auth.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
     <script src="features/admin/collections.js"></script>
     <script src="features/admin/admin.js"></script>
   </body>

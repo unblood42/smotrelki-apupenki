@@ -182,6 +182,24 @@ function saveExcluded(excludedSet) {
 // ---------- Универсальный поиск по фильму ----------
 // Ищет в title, originalTitle, director (case-insensitive).
 // Возвращает true, если запрос пустой ИЛИ найдено совпадение.
+const CLOUDINARY_CLOUD_NAME = "fuwoznkt";
+const CLOUDINARY_UPLOAD_PRESET = "marathon_covers";
+
+function collectionIconUrl(value) {
+  if (typeof value !== "string") return "";
+  const prefix = `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/`;
+  return value.startsWith(prefix) ? value : "";
+}
+
+function orderCollectionFilms(films, membership = {}) {
+  const position = (id) => Number.isInteger(membership[id]) ? membership[id] : Infinity;
+  return films.filter((film) => Object.hasOwn(membership, film.id)).sort((a, b) =>
+    (position(a.id) - position(b.id)) ||
+    ((Number(b.year) || 0) - (Number(a.year) || 0)) ||
+    a.id - b.id,
+  );
+}
+
 function matchesSearch(film, query) {
   if (!query) return true;
   const q = String(query).toLowerCase().trim();
@@ -218,7 +236,7 @@ function applyFilters() {
 
   if (activeGenres.length > 0) {
     filtered = filtered.filter((film) =>
-      film.genres.some((genre) => activeGenres.includes(genre)),
+      film.genres?.some((genre) => activeGenres.includes(genre)),
     );
   }
 
@@ -493,7 +511,7 @@ function populateGenreList() {
 
   const allGenres = new Set();
   allFilms.forEach((film) => {
-    film.genres.forEach((genre) => allGenres.add(genre));
+    film.genres?.forEach((genre) => allGenres.add(genre));
   });
   const sortedGenres = Array.from(allGenres).sort((a, b) =>
     a.localeCompare(b, "ru"),

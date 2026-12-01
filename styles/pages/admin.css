@@ -132,8 +132,69 @@
   margin-top: 16px;
 }
 
-.admin-collection-form .theme-button[hidden] {
+.admin-collection-form [hidden] {
   display: none;
+}
+
+.admin-collection-field > .admin-collection-icon {
+  max-width: 16rem;
+}
+
+.admin-collection-order-list {
+  max-height: 18rem;
+  overflow: auto;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--theme-border);
+  border-radius: 9px;
+  background: var(--theme-surface);
+}
+
+.admin-collection-order-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 4px;
+}
+
+.admin-collection-order-list li + li {
+  border-top: 1px solid var(--theme-border);
+}
+
+.admin-collection-order-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-collection-order-list .theme-button {
+  flex: 0 0 2.75rem;
+  padding-inline: 0;
+}
+
+.admin-collection-drag-handle {
+  display: grid;
+  flex: 0 0 2rem;
+  min-height: 44px;
+  place-items: center;
+  color: var(--theme-muted);
+  font-size: 1.3rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.admin-collection-drag-handle:active {
+  cursor: grabbing;
+}
+
+.admin-collection-order-list .sortable-ghost {
+  background: var(--theme-secondary-hover);
+}
+
+#admin-collection-icon-preview .collection-icon {
+  width: 3rem;
+  height: 3rem;
 }
 
 .admin-collection-fields {

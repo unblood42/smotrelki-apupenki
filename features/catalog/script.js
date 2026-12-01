@@ -2,6 +2,8 @@
 
 let container;
 let collectionEmptyMessage = "";
+let isCollectionPage;
+const filmCollections = new Map();
 let catalogRatingSummaries = new Map();
 const catalogScoreFormat = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 });
 
@@ -13,6 +15,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   setupCatalogQuickSearch();
   setupBackToTop();
+  isCollectionPage = document.body.hasAttribute("data-collection-page");
   observeSignedInQuery(firebase.database().ref("filmRatings"), {
     onSession: () => updateCatalogRatings(),
     onValue: (snapshot) => updateCatalogRatings(snapshot.val()),
@@ -24,6 +27,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // Сразу рисуем скелетоны — пока грузим данные
   renderSkeletons(container, 12);
+  if (!isCollectionPage) loadCatalogCollectionLabels();
 
   loadCatalogFilms()
     .then(async (films) => {
@@ -63,12 +67,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
       updateSortArrows();
 
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
 
       // Обогащаем в фоне, перерисовываем по мере готовности
       enrichFilmsProgressively(films, (updated) => {
         allFilms = updated;
-        updateFilteredFilms(renderFilmCards);
+        refreshCatalog();
       }).then((final) => {
         allFilms = final;
         window.dispatchEvent(new CustomEvent("films-enriched"));
@@ -94,7 +98,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       updateSortArrows();
       saveFilterState();
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
     });
   });
 
@@ -107,7 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
       yearFrom = yearFromInput ? yearFromInput.value : "";
       yearTo = yearToInput ? yearToInput.value : "";
       saveFilterState();
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
     });
   }
 
@@ -159,7 +163,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (genreClear) {
     genreClear.addEventListener("click", () => {
       clearGenreFilter();
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
     });
   }
 
@@ -169,7 +173,7 @@ document.addEventListener("DOMContentLoaded", function () {
       showOnlyFavorites = !showOnlyFavorites;
       favoritesBtn.setAttribute("aria-pressed", String(showOnlyFavorites));
       saveFilterState();
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
     });
   }
 
@@ -178,7 +182,7 @@ document.addEventListener("DOMContentLoaded", function () {
     searchInput.addEventListener("input", (e) => {
       searchQuery = e.target.value;
       saveFilterState();
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
     });
   }
 
@@ -188,7 +192,7 @@ document.addEventListener("DOMContentLoaded", function () {
       searchInput.value = "";
       searchQuery = "";
       saveFilterState();
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
     });
   }
 
@@ -214,13 +218,13 @@ document.addEventListener("DOMContentLoaded", function () {
       updateSortArrows();
 
       saveFilterState();
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
     });
   }
 });
 
 async function loadCatalogFilms() {
-  if (!document.body.hasAttribute("data-collection-page")) return loadAllFilmsFromFirebase();
+  if (!isCollectionPage) return loadAllFilmsFromFirebase();
 
   const id = new URLSearchParams(location.search).get("id");
   filterStateKey = `collectionFilterState:${id || ""}`;
@@ -234,19 +238,48 @@ async function loadCatalogFilms() {
   }
 
   const collection = snapshot.val();
-  document.getElementById("catalog-title").textContent = collection.name;
+  const heading = document.getElementById("catalog-title");
+  heading.textContent = collection.name;
+  const iconUrl = collectionIconUrl(collection.iconUrl);
+  if (iconUrl) heading.insertAdjacentHTML("afterbegin", renderCollectionIcon(iconUrl));
   document.title = `${collection.name} · Смотрелки-апупенки`;
-  const ids = new Set(Object.keys(collection.films || {}));
-  collectionEmptyMessage = ids.size
+  const membership = collection.films || {};
+  const hasMembers = Object.keys(membership).length > 0;
+  collectionEmptyMessage = hasMembers
     ? "Фильмы этой коллекции больше недоступны."
     : "В коллекцию пока не добавили фильмы.";
-  if (!ids.size) return [];
+  if (!hasMembers) return [];
   const films = await db.ref("films").once("value");
   const members = [];
   films.forEach((film) => {
-    if (ids.has(film.key)) members.push({ id: Number(film.key), ...film.val() });
+    if (Object.hasOwn(membership, film.key)) members.push({ id: Number(film.key), ...film.val() });
   });
-  return members;
+  return orderCollectionFilms(members, membership);
+}
+
+async function loadCatalogCollectionLabels() {
+  try {
+    const snapshot = await firebase.database().ref("collections").once("value");
+    snapshot.forEach((entry) => {
+      const { name, iconUrl, films } = entry.val();
+      for (const id of Object.keys(films || {})) {
+        if (!filmCollections.has(id)) filmCollections.set(id, []);
+        filmCollections.get(id).push({ id: entry.key, name, iconUrl: collectionIconUrl(iconUrl) });
+      }
+    });
+    if (allFilms.length) refreshCatalog();
+  } catch (error) {
+    console.warn("Не удалось загрузить метки коллекций:", error);
+  }
+}
+
+function refreshCatalog() {
+  if (isCollectionPage) {
+    filteredFilms = applyFilters();
+    renderFilmCards();
+    return;
+  }
+  updateFilteredFilms(renderFilmCards);
 }
 
 function setupBackToTop() {
@@ -361,13 +394,13 @@ function renderFilmCards() {
       e.stopPropagation();
       const filmId = Number(btn.dataset.filmId);
       toggleFavorite(filmId);
-      updateFilteredFilms(renderFilmCards);
+      refreshCatalog();
     });
   });
 }
 
 function createFilmCard(film, isFavorite) {
-  const genresHtml = film.genres
+  const genresHtml = (film.genres || [])
     .map((genre) => `<span class="film-genre">${escapeHtml(genre)}</span>`)
     .join("");
   const durationText = film.duration ? escapeHtml(String(film.duration)) : "";
@@ -405,12 +438,30 @@ function createFilmCard(film, isFavorite) {
                 </div>
             </div>
         </a>
+        ${renderFilmCollectionLabels(film.id)}
         <button type="button" class="favorite-btn${favoriteActiveClass}" data-film-id="${film.id}"
           aria-label="Избранное: ${safeTitle}" aria-pressed="${isFavorite}">
           <i class="${heartIcon}" aria-hidden="true"></i>
         </button>
     </article>
     `;
+}
+
+function renderCollectionIcon(url) {
+  return url ? `<img class="collection-icon" src="${escapeHtml(url)}" alt="">` : "";
+}
+
+function renderFilmCollectionLabels(filmId) {
+  const collections = filmCollections.get(String(filmId));
+  if (!collections?.length) return "";
+  const [first, ...others] = collections;
+  const link = ({ id, name, iconUrl }) =>
+    `<a class="film-genre" href="collection.html?id=${encodeURIComponent(id)}">${renderCollectionIcon(iconUrl)}${escapeHtml(name)}</a>`;
+  return `<div class="catalog-collection-labels">${link(first)}${others.length ? `
+    <details>
+      <summary class="film-genre" aria-label="Ещё коллекций: ${others.length}">+${others.length}</summary>
+      <div class="catalog-collection-more">${others.map(link).join("")}</div>
+    </details>` : ""}</div>`;
 }
 
 function updateCatalogRatings(filmRatings) {

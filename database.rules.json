@@ -45,10 +45,16 @@
         "type": {
           ".validate": "newData.val() === 'franchise' || newData.val() === 'theme'"
         },
+        "icon": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+        },
+        "iconUrl": {
+          ".validate": "newData.isString() && newData.val().length <= 500 && newData.val().beginsWith('https://res.cloudinary.com/')"
+        },
         "films": {
           ".validate": "newData.hasChildren()",
           "$filmId": {
-            ".validate": "newData.val() === true && newData.parent().parent().parent().parent().child('films').child($filmId).exists()"
+            ".validate": "(newData.val() === true || (newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0)) && newData.parent().parent().parent().parent().child('films').child($filmId).exists()"
           }
         },
         "$other": {

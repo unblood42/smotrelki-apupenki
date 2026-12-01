@@ -61,6 +61,15 @@ test("collections are public, writable by the administrator and validate film me
   await database("PUT", franchise, admin, record);
   await database("PUT", theme, admin, { ...record, name: "Test theme", type: "theme" });
   assert.deepEqual(await database("GET", franchise, null), record);
+  const iconUrl = "https://res.cloudinary.com/demo/image/upload/collections/logo.png";
+  await database("PATCH", franchise, admin, { iconUrl, "films/501": 0 });
+  assert.deepEqual(await database("GET", franchise, null), { ...record, iconUrl, films: { 501: 0 } });
+  await database("PATCH", franchise, viewer, { iconUrl, "films/501": 1 }, 401);
+  await database("PATCH", franchise, admin, { iconUrl: "https://example.test/logo.png" }, 401);
+  await database("PATCH", franchise, admin, { iconUrl: null });
+  assert.equal(await database("GET", `${franchise}/iconUrl`, null), null);
+  await database("PATCH", franchise, admin, { "films/501": -1 }, 401);
+  await database("PATCH", franchise, admin, { "films/501": 0.5 }, 401);
   await database("PATCH", franchise, admin, { name: "" }, 401);
   await database("PATCH", franchise, admin, { type: "unknown" }, 401);
   await database("PATCH", franchise, admin, { "films/999": true }, 401);

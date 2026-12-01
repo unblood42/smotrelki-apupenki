@@ -81,3 +81,10 @@
   outline: 2px solid var(--theme-focus);
   outline-offset: 2px;
 }
+.collection-icon {
+  width: 1.3em;
+  height: 1.3em;
+  margin-inline-end: 0.3em;
+  object-fit: contain;
+  vertical-align: middle;
+}

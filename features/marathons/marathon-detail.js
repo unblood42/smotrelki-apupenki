@@ -46,8 +46,6 @@ async function compressImage(file, maxSize = 1200, quality = 0.82) {
 }
 
 // ---------- Загрузка обложки в Cloudinary ----------
-const CLOUDINARY_CLOUD_NAME = "fuwoznkt";
-const CLOUDINARY_UPLOAD_PRESET = "marathon_covers";
 
 async function uploadMarathonCover(marathonId, file, onProgress) {
   const blob = await compressImage(file, 1200, 0.82);
