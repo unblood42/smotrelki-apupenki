@@ -168,10 +168,6 @@ html {
   transition: background-color 0.2s;
 }
 
-.header-nav a > span {
-  transform: translateY(1px);
-}
-
 .header-nav a:hover {
   background-color: rgba(255, 255, 255, 0.28);
 }

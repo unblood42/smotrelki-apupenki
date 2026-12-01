@@ -73,8 +73,6 @@ document.addEventListener("DOMContentLoaded", function () {
         favoritesBtnInit.setAttribute("aria-pressed", String(showOnlyFavorites));
       }
 
-      updateSortArrows();
-
       catalogFilmsReady = true;
       refreshCatalog();
 
@@ -95,20 +93,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // ---------- Обработчики событий ----------
 
-  const sortButtons = document.querySelectorAll(".catalog-sort button[data-sort]");
-  sortButtons.forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      const newSort = e.currentTarget.dataset.sort;
-      if (newSort === currentSortType && newSort !== "default") {
-        sortDirection = sortDirection === "asc" ? "desc" : "asc";
-      } else {
-        currentSortType = newSort;
-        sortDirection = "asc";
-      }
-      updateSortArrows();
-      saveFilterState();
-      refreshCatalog();
-    });
+  const sortSelect = document.getElementById("catalog-sort");
+  sortSelect?.addEventListener("change", () => {
+    const [type, direction = "asc"] = sortSelect.value.split(":");
+    currentSortType = type;
+    sortDirection = direction;
+    saveFilterState();
+    refreshCatalog();
   });
 
   const yearFromInput = document.getElementById("year-from");
@@ -134,32 +125,21 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  const genreFilterBtn = document.querySelector(".genre-filter-btn");
-  const genreDropdown = document.querySelector(".genre-dropdown");
-  if (genreFilterBtn && genreDropdown) {
-    genreFilterBtn.addEventListener("click", () => {
-      const open = !genreDropdown.classList.toggle("hidden");
-      genreFilterBtn.setAttribute("aria-expanded", String(open));
-    });
-
-    document.addEventListener("click", (e) => {
-      if (
-        !genreFilterBtn.contains(e.target) &&
-        !genreDropdown.contains(e.target)
-      ) {
-        genreDropdown.classList.add("hidden");
-        genreFilterBtn.setAttribute("aria-expanded", "false");
-      }
-    });
-    genreDropdown.addEventListener("change", refreshCatalog);
-    genreDropdown.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      genreDropdown.classList.add("hidden");
-      genreFilterBtn.setAttribute("aria-expanded", "false");
-      genreFilterBtn.focus();
-    });
+  const filtersToggle = document.getElementById("catalog-filters-toggle");
+  const facets = document.getElementById("catalog-facets");
+  function setFiltersOpen(open) {
+    facets.hidden = !open;
+    filtersToggle.setAttribute("aria-expanded", String(open));
   }
+  filtersToggle.addEventListener("click", () => setFiltersOpen(facets.hidden));
+  document.getElementById("catalog-filter-panel").addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || facets.hidden) return;
+    if (event.target !== filtersToggle && !facets.contains(event.target)) return;
+    event.preventDefault();
+    setFiltersOpen(false);
+    filtersToggle.focus();
+  });
+  document.querySelector(".catalog-genre").addEventListener("change", refreshCatalog);
 
   const genreSearch = document.querySelector(".genre-search");
   if (genreSearch) {
@@ -224,10 +204,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
       currentSortType = "default";
       sortDirection = "asc";
-      updateSortArrows();
 
       saveFilterState();
       refreshCatalog();
+      searchInput?.focus({ preventScroll: true });
     });
   }
 });
@@ -301,6 +281,7 @@ async function loadCatalogCollectionLabels() {
 }
 
 function refreshCatalog() {
+  updateCatalogControls();
   if (isCollectionPage) {
     filteredFilms = applyFilters();
     renderFilmCards();
@@ -372,6 +353,7 @@ function setupCatalogQuickSearch() {
   window.addEventListener("resize", updateTrigger);
   const layoutObserver = new ResizeObserver(updateTrigger);
   layoutObserver.observe(header);
+  layoutObserver.observe(slot);
   const recentReviews = document.getElementById("recent-reviews");
   if (recentReviews) layoutObserver.observe(recentReviews);
   updateTrigger();
@@ -545,16 +527,29 @@ function renderCatalogScore(score, source, modifier) {
     title="${source}" aria-label="${source}. ${value}"${colors}>${value}</span>`;
 }
 
-function updateSortArrows() {
-  document.querySelectorAll(".catalog-sort button").forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.dataset.sort === currentSortType));
-  });
-  document.querySelectorAll(".sort-arrow").forEach((arrow) => {
-    const arrowSort = arrow.dataset.sort;
-    if (arrowSort === currentSortType) {
-      arrow.textContent = sortDirection === "asc" ? "↑" : "↓";
-    } else {
-      arrow.textContent = "";
-    }
-  });
+function updateCatalogControls() {
+  const sortSelect = document.getElementById("catalog-sort");
+  if (sortSelect) {
+    const value = currentSortType === "default" ? "default" : `${currentSortType}:${sortDirection}`;
+    sortSelect.value = value;
+    if (!sortSelect.value) sortSelect.value = "default";
+  }
+
+  const labels = [...activeGenres];
+  if (yearFrom && yearTo) labels.push(`${yearFrom}–${yearTo}`);
+  else if (yearFrom) labels.push(`От ${yearFrom} г.`);
+  else if (yearTo) labels.push(`До ${yearTo} г.`);
+  const count = labels.length;
+  document.getElementById("catalog-filters-label").textContent =
+    count ? `Фильтры (${count})` : "Фильтры";
+  if (showOnlyFavorites) labels.push("Избранное");
+
+  const list = document.getElementById("catalog-applied-list");
+  list.replaceChildren(...labels.map((label) => {
+    const item = document.createElement("li");
+    item.textContent = label;
+    return item;
+  }));
+  document.getElementById("catalog-applied").hidden =
+    !labels.length && !searchQuery.trim() && !(sortSelect && currentSortType !== "default");
 }

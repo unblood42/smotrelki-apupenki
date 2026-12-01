@@ -61,30 +61,39 @@
                   placeholder="Название фильма или режиссёр" />
                 <button type="button" class="search-clear" id="search-clear" aria-label="Очистить поиск">×</button>
               </div>
-              <button type="button" class="theme-button" id="favorites-filter" aria-pressed="false">
-                <i class="far fa-heart" aria-hidden="true"></i> Избранное
-              </button>
-            </div>
-            <div class="catalog-facets">
-              <div class="genre-filter">
-                <button type="button" class="theme-button genre-filter-btn" aria-controls="catalog-genres" aria-expanded="false">
-                  Жанры <i class="fa-solid fa-angle-down" aria-hidden="true"></i>
+              <div class="catalog-toolbar-actions">
+                <button type="button" class="theme-button" id="favorites-filter" aria-pressed="false">
+                  <i class="far fa-heart" aria-hidden="true"></i> Избранное
                 </button>
-                <div class="genre-dropdown hidden" id="catalog-genres">
-                  <input type="search" class="theme-field genre-search" aria-label="Поиск жанра" placeholder="Поиск жанра" />
-                  <div class="genre-list"></div>
-                  <button type="button" class="theme-button genre-clear">Сбросить жанры</button>
+                <button type="button" class="theme-button" id="catalog-filters-toggle"
+                  aria-controls="catalog-facets" aria-expanded="false">
+                  <i class="fas fa-filter" aria-hidden="true"></i>
+                  <span id="catalog-filters-label">Фильтры</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="catalog-facets" id="catalog-facets" hidden>
+              <div class="catalog-genre" role="group" aria-labelledby="catalog-genre-heading">
+                <h3 id="catalog-genre-heading">Жанры</h3>
+                <input type="search" class="theme-field genre-search" aria-label="Поиск жанра" placeholder="Поиск жанра" />
+                <div class="genre-list"></div>
+                <button type="button" class="theme-button genre-clear">Сбросить жанры</button>
+              </div>
+              <div class="catalog-year-group" role="group" aria-labelledby="catalog-year-heading">
+                <h3 id="catalog-year-heading">Годы выпуска</h3>
+                <div class="catalog-year">
+                  <input type="number" id="year-from" class="theme-field" aria-label="Год выпуска от" placeholder="Год от" min="1900" max="2030" />
+                  <input type="number" id="year-to" class="theme-field" aria-label="Год выпуска до" placeholder="Год до" min="1900" max="2030" />
+                  <button type="button" class="theme-button" id="apply-year-filter">Применить</button>
                 </div>
               </div>
+            </div>
 
-              <div class="catalog-year" role="group" aria-label="Годы выпуска">
-                <input type="number" id="year-from" class="theme-field" aria-label="Год выпуска от" placeholder="Год от" min="1900" max="2030" />
-                <input type="number" id="year-to" class="theme-field" aria-label="Год выпуска до" placeholder="Год до" min="1900" max="2030" />
-                <button type="button" class="theme-button" id="apply-year-filter">Применить</button>
-              </div>
-
+            <div class="catalog-applied" id="catalog-applied" hidden>
+              <ul class="catalog-applied-list" id="catalog-applied-list" aria-label="Активные фильтры"></ul>
               <button type="button" class="theme-button catalog-reset" id="reset-filters">
-                Сбросить всё
+                <i class="fas fa-undo-alt" aria-hidden="true"></i> Сбросить
               </button>
             </div>
           </div>

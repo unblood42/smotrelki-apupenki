@@ -373,9 +373,10 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .catalog-search-row,
-.catalog-facets,
+.catalog-toolbar-actions,
+.catalog-applied,
+.catalog-applied-list,
 .catalog-year,
-.catalog-sort,
 .suggest-tabs,
 .suggest-search,
 .suggest-actions {
@@ -392,7 +393,7 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .catalog-search-row #search-input {
-  min-height: 42px;
+  min-height: 44px;
   border: 1px solid var(--theme-control-border);
   border-radius: 10px;
   background: var(--theme-surface);
@@ -419,74 +420,130 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .catalog-year .theme-field {
-  width: 76px;
+  width: 5.25rem;
   padding-inline: 7px;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
 
-.catalog-facets {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--theme-border);
+.catalog-toolbar-actions {
+  max-width: 100%;
 }
 
-.catalog-search-dock .genre-dropdown {
-  position: static;
+.catalog-toolbar-actions .catalog-sort {
+  max-width: 100%;
+  justify-content: space-between;
+  padding-inline-end: 10px;
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .catalog-toolbar-actions .catalog-sort {
+    appearance: base-select;
+  }
+
+  .catalog-sort::picker-icon {
+    margin-inline-start: 5px;
+    color: var(--theme-muted);
+  }
+
+  .catalog-sort.glass-select option {
+    border: 1px solid var(--theme-border);
+    background: linear-gradient(155deg, rgb(150 150 150 / 17%), rgb(150 150 150 / 4%));
+  }
+
+  .catalog-sort.glass-select option:is(:checked, :hover, :focus-visible) {
+    border-color: var(--theme-control-border);
+    background: color-mix(in srgb, var(--theme-accent) 20%, transparent);
+  }
+}
+
+.catalog-facets {
+  display: grid;
+  grid-template-columns: minmax(0, 14.5rem) minmax(0, 21rem);
+  align-items: start;
+  gap: 10px;
+  width: min(100%, 36.125rem);
+  margin-inline-start: auto;
+  margin-top: 10px;
+}
+
+.catalog-facets > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+  box-shadow: var(--theme-shadow);
+}
+
+@media (max-width: 650px) {
+  .catalog-facets {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 22rem);
+  }
+}
+
+.catalog-facets h3 {
+  margin: 0 0 8px;
+  color: var(--theme-text);
+  font-size: 0.9rem;
 }
 
 .catalog-year input::-webkit-inner-spin-button {
   appearance: none;
 }
 
-.catalog-reset {
-  margin-inline-start: auto;
+.catalog-applied {
+  gap: 6px 12px;
+  margin-top: 10px;
 }
 
-.catalog-sort {
-  margin-inline-start: 4px;
-  padding-inline-start: 12px;
-  border-inline-start: 1px solid var(--theme-border);
+.catalog-applied[hidden],
+.catalog-facets[hidden],
+.catalog-applied-list:empty {
+  display: none;
 }
 
-.catalog-sort-label {
-  margin-inline-end: 2px;
+.catalog-applied-list {
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-applied-list li {
+  padding: 4px 9px;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background: var(--theme-inset);
+  color: var(--theme-text);
+  font-size: 0.8rem;
+}
+
+.catalog-applied .catalog-reset {
+  min-height: 36px;
+  padding: 5px 10px;
   color: var(--theme-muted);
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.8rem;
 }
 
-.catalog-search-dock .catalog-sort {
-  flex-basis: 100%;
-  margin-inline-start: 0;
-  padding: 8px 0 0;
-  border: 0;
-  border-top: 1px solid var(--theme-border);
+.catalog-applied .catalog-reset:hover {
+  color: var(--theme-text);
 }
 
-@media (max-width: 760px) {
-  .catalog-sort {
-    flex-basis: 100%;
-    margin-inline-start: 0;
-    padding: 8px 0 0;
-    border: 0;
-    border-top: 1px solid var(--theme-border);
-  }
-}
-
-.catalog-sort [aria-pressed="true"],
 #favorites-filter[aria-pressed="true"],
-.catalog-filters .genre-filter-btn[aria-expanded="true"],
+#catalog-filters-toggle[aria-expanded="true"],
 .suggest-tab[aria-pressed="true"] {
   border-color: var(--theme-focus);
   background: var(--theme-inset);
   color: var(--theme-accent);
 }
 
-.catalog-filters .genre-dropdown {
-  width: min(280px, calc(100vw - 52px));
-  border: 1px solid var(--theme-border);
-  border-radius: 12px;
+.catalog-filters .genre-list {
+  min-height: 0;
+  max-height: 9rem;
+  margin-bottom: 0;
 }
 
 .catalog-filters .genre-search {
@@ -510,6 +567,7 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .catalog-filters .genre-clear {
+  width: auto;
   margin-top: 7px;
   border: 1px solid var(--theme-control-border);
   border-radius: 9px;
@@ -1034,10 +1092,6 @@ body:has(> #admin-link) .catalog-back-top {
 
   .recent-reviews-track {
     grid-auto-columns: min(90%, 340px);
-  }
-
-  .catalog-reset {
-    margin-inline-start: 0;
   }
 
   .catalog-grid .film-info {

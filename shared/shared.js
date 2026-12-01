@@ -696,18 +696,24 @@ function renderHeader() {
 
       <nav class="header-nav" id="header-nav">
         ${navHtml}
-        ${document.documentElement.classList.contains("site-theme") ? `
-          <div class="theme-picker">
-            <select id="theme-select" class="glass-select" aria-label="Тема оформления">
-              <option value="system">Системная</option>
-              <option value="light">Светлая</option>
-              <option value="dark">Тёмная</option>
-            </select>
-          </div>
-        ` : ""}
       </nav>
 
       <div class="header-account">
+        ${document.documentElement.classList.contains("site-theme") ? `
+          <details class="header-settings">
+            <summary class="header-settings-toggle" aria-label="Настройки оформления" title="Настройки оформления">
+              <i class="fas fa-cog" aria-hidden="true"></i>
+            </summary>
+            <div class="header-settings-panel">
+              <label for="theme-select">Тема оформления</label>
+              <select id="theme-select" class="theme-field glass-select">
+                <option value="system">Системная</option>
+                <option value="light">Светлая</option>
+                <option value="dark">Тёмная</option>
+              </select>
+            </div>
+          </details>
+        ` : ""}
         <span class="header-profile">
           <span class="header-avatar" aria-hidden="true"></span>
           <span id="user-email"></span>
@@ -725,6 +731,17 @@ function renderHeader() {
   const themeSelect = document.getElementById("theme-select");
   if (themeSelect) {
     themeSelect.value = document.documentElement.dataset.theme || "system";
+    const settings = themeSelect.closest(".header-settings");
+    const settingsToggle = settings.querySelector("summary");
+    document.addEventListener("click", (event) => {
+      if (settings.open && !settings.contains(event.target)) settings.open = false;
+    });
+    settings.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !settings.open || event.defaultPrevented) return;
+      event.preventDefault();
+      settings.open = false;
+      settingsToggle.focus();
+    });
   }
 
   const burger = document.getElementById("header-burger");
