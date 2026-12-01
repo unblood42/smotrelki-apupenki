@@ -358,6 +358,9 @@ async function deleteFilm(filmId) {
       if (collection.child(`films/${filmId}`).exists()) {
         updates[`collections/${collection.key}/films/${filmId}`] = null;
       }
+      if (collection.child(`standaloneFilms/${filmId}`).exists()) {
+        updates[`collections/${collection.key}/standaloneFilms/${filmId}`] = null;
+      }
     });
     await db.ref().update(updates);
     loadFilmsList();

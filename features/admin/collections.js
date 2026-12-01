@@ -3,9 +3,8 @@ const collectionForm = document.getElementById("admin-collection-form");
 const collectionFields = document.getElementById("admin-collection-fields");
 const collectionName = document.getElementById("admin-collection-name");
 const collectionType = document.getElementById("admin-collection-type");
-const collectionIcon = document.getElementById("admin-collection-icon");
-const collectionIconPreview = document.getElementById("admin-collection-icon-preview");
-const collectionIconImage = document.getElementById("admin-collection-icon-image");
+const collectionDescription = document.getElementById("admin-collection-description");
+const collectionShowOnHome = document.getElementById("admin-collection-show-on-home");
 const collectionSearch = document.getElementById("admin-collection-search");
 const collectionFilmList = document.getElementById("admin-collection-films");
 const collectionCount = document.getElementById("admin-collection-count");
@@ -15,23 +14,67 @@ let collectionFilms = [];
 let editingCollectionId = null;
 let draftCollectionId = null;
 let selectedCollectionFilms = [];
+let standaloneCollectionFilms = new Map();
 let collectionsReady = false;
 let collectionFilmsReady = false;
 let savingCollection = false;
-let savedIconUrl = "";
-let uploadedIconUrl = "";
-let iconPreviewUrl = "";
 let collectionSortable;
+const collectionIcon = setupCollectionImagePicker("icon", 2);
+const collectionCover = setupCollectionImagePicker("cover", 5);
 
-function showCollectionIconPreview(url) {
-  if (iconPreviewUrl) URL.revokeObjectURL(iconPreviewUrl);
-  iconPreviewUrl = url.startsWith("blob:") ? url : "";
-  collectionIconPreview.hidden = !url;
-  if (url) collectionIconImage.src = url;
-  else collectionIconImage.removeAttribute("src");
+function setupCollectionImagePicker(kind, maxMegabytes) {
+  const input = document.getElementById(`admin-collection-${kind}`);
+  const preview = document.getElementById(`admin-collection-${kind}-preview`);
+  const image = document.getElementById(`admin-collection-${kind}-image`);
+  let saved = "";
+  let uploaded = "";
+  let objectUrl = "";
+
+  function updatePreview(file) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = file ? URL.createObjectURL(file) : "";
+    const url = objectUrl || saved;
+    preview.hidden = !url;
+    if (url) image.src = url;
+    else image.removeAttribute("src");
+  }
+
+  function reset(url) {
+    input.value = "";
+    saved = collectionImageUrl(url);
+    uploaded = "";
+    updatePreview();
+  }
+
+  input.addEventListener("change", () => {
+    uploaded = "";
+    const file = input.files[0];
+    if (file && (!["image/png", "image/webp", "image/jpeg"].includes(file.type) ||
+        file.size > maxMegabytes * 1024 * 1024)) {
+      input.value = "";
+      updatePreview();
+      collectionsStatus.textContent = `Выберите изображение PNG, WebP или JPG до ${maxMegabytes} МБ.`;
+      return;
+    }
+    collectionsStatus.textContent = "";
+    updatePreview(file);
+  });
+  document.getElementById(`admin-collection-${kind}-remove`).addEventListener("click", () => reset(""));
+
+  return {
+    reset,
+    async urlForSave(collectionId) {
+      const file = input.files[0];
+      if (file && !uploaded) {
+        collectionsStatus.textContent = "Загружаю изображение…";
+        uploaded = await uploadCollectionImage(file, collectionId);
+      }
+      return uploaded || saved || null;
+    },
+  };
 }
 
-async function uploadCollectionIcon(file, collectionId) {
+async function uploadCollectionImage(file, collectionId) {
   const form = new FormData();
   form.append("file", file);
   form.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
@@ -40,9 +83,9 @@ async function uploadCollectionIcon(file, collectionId) {
     method: "POST",
     body: form,
   });
-  if (!response.ok) throw new Error("Не удалось загрузить иконку.");
-  const url = collectionIconUrl((await response.json()).secure_url);
-  if (!url || url.length > 500) throw new Error("Сервис вернул недопустимый адрес иконки.");
+  if (!response.ok) throw new Error("Не удалось загрузить изображение.");
+  const url = collectionImageUrl((await response.json()).secure_url);
+  if (!url || url.length > 500) throw new Error("Сервис вернул недопустимый адрес изображения.");
   return url;
 }
 
@@ -74,6 +117,15 @@ function renderAdminCollectionOrder() {
     title.className = "admin-collection-order-title";
     title.textContent = `${film.title} (${film.year || "—"})`;
     row.append(title);
+    const standalone = document.createElement("label");
+    standalone.className = "admin-collection-standalone";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = standaloneCollectionFilms.get(id) ?? true;
+    checkbox.setAttribute("aria-label", `Показывать отдельно: ${film.title}`);
+    checkbox.addEventListener("change", () => standaloneCollectionFilms.set(id, checkbox.checked));
+    standalone.append(checkbox, "Отдельно");
+    row.append(standalone);
     for (const [offset, label, arrow] of [[-1, "Выше", "↑"], [1, "Ниже", "↓"]]) {
       const target = index + offset;
       const button = document.createElement("button");
@@ -128,7 +180,10 @@ function renderAdminCollectionFilms(films = collectionFilms) {
     checkbox.checked = selected;
     checkbox.addEventListener("change", () => {
       if (checkbox.checked) selectedCollectionFilms.push(id);
-      else selectedCollectionFilms = selectedCollectionFilms.filter((selectedId) => selectedId !== id);
+      else {
+        selectedCollectionFilms = selectedCollectionFilms.filter((selectedId) => selectedId !== id);
+        standaloneCollectionFilms.delete(id);
+      }
       updateAdminCollectionCount();
       renderAdminCollectionOrder();
     });
@@ -156,12 +211,14 @@ function editAdminCollection(id = null, collection = {}) {
   draftCollectionId = null;
   collectionName.value = collection.name || "";
   collectionType.value = collection.type || "franchise";
-  collectionIcon.value = "";
-  savedIconUrl = collectionIconUrl(collection.iconUrl);
-  uploadedIconUrl = "";
-  showCollectionIconPreview(savedIconUrl);
+  collectionDescription.value = collection.description || "";
+  collectionShowOnHome.checked = collectionShowsOnHome(collection);
+  collectionIcon.reset(collection.iconUrl);
+  collectionCover.reset(collection.coverUrl);
   collectionSearch.value = "";
   selectedCollectionFilms = orderCollectionFilms(collectionFilms, collection.films).map((film) => film.id);
+  standaloneCollectionFilms = new Map(Object.entries(collection.standaloneFilms || {})
+    .map(([id, value]) => [Number(id), value]));
   document.getElementById("admin-collection-legend").textContent =
     id ? "Редактирование коллекции" : "Новая коллекция";
   newCollectionButton.hidden = !id;
@@ -182,7 +239,7 @@ async function loadAdminCollections() {
       const link = document.createElement("a");
       link.className = "admin-row-title";
       link.href = `collection.html?id=${encodeURIComponent(entry.key)}`;
-      const iconUrl = collectionIconUrl(collection.iconUrl);
+      const iconUrl = collectionImageUrl(collection.iconUrl);
       if (iconUrl) {
         const icon = document.createElement("img");
         icon.className = "collection-icon";
@@ -193,7 +250,8 @@ async function loadAdminCollections() {
       link.append(collection.name);
       const type = document.createElement("span");
       type.className = "admin-meta";
-      type.textContent = collection.type === "franchise" ? "Франшиза" : "Тематическая подборка";
+      const typeLabel = collection.type === "franchise" ? "Франшиза" : "Тематическая подборка";
+      type.textContent = collectionShowsOnHome(collection) ? `${typeLabel} · На главной` : typeLabel;
       const edit = document.createElement("button");
       edit.type = "button";
       edit.className = "theme-button";
@@ -217,24 +275,12 @@ async function loadAdminCollections() {
 }
 
 collectionSearch.addEventListener("input", () => renderAdminCollectionFilms());
-collectionIcon.addEventListener("change", () => {
-  uploadedIconUrl = "";
-  const file = collectionIcon.files[0];
-  if (file && (!["image/png", "image/webp", "image/jpeg"].includes(file.type) || file.size > 2 * 1024 * 1024)) {
-    collectionIcon.value = "";
-    showCollectionIconPreview(savedIconUrl);
-    collectionsStatus.textContent = "Выберите иконку PNG, WebP или JPG до 2 МБ.";
-    return;
-  }
-  collectionsStatus.textContent = "";
-  showCollectionIconPreview(file ? URL.createObjectURL(file) : savedIconUrl);
-});
-document.getElementById("admin-collection-icon-remove").addEventListener("click", () => {
-  collectionIcon.value = "";
-  savedIconUrl = "";
-  uploadedIconUrl = "";
-  showCollectionIconPreview("");
-});
+for (const [id, value] of [["admin-collection-show-all", true], ["admin-collection-hide-all", false]]) {
+  document.getElementById(id).addEventListener("click", () => {
+    standaloneCollectionFilms = new Map(selectedCollectionFilms.map((filmId) => [filmId, value]));
+    renderAdminCollectionOrder();
+  });
+}
 newCollectionButton.addEventListener("click", () => {
   editAdminCollection();
   collectionName.focus();
@@ -250,25 +296,26 @@ collectionForm.addEventListener("submit", async (event) => {
     return;
   }
   const films = Object.fromEntries(selectedCollectionFilms.map((id, index) => [id, index]));
+  const standaloneFilms = Object.fromEntries([...standaloneCollectionFilms].filter(([id]) => Object.hasOwn(films, id)));
   const type = collectionType.value;
-  const file = collectionIcon.files[0];
+  const description = collectionDescription.value.trim();
+  const showOnHome = collectionShowOnHome.checked;
   const ref = firebase.database().ref("collections");
   const entry = ref.child(editingCollectionId || (draftCollectionId ??= ref.push().key));
   savingCollection = true;
   collectionFields.disabled = true;
   collectionSortable?.option("disabled", true);
   try {
-    if (file && !uploadedIconUrl) {
-      collectionsStatus.textContent = "Загружаю иконку…";
-      try {
-        uploadedIconUrl = await uploadCollectionIcon(file, entry.key);
-      } catch {
-        collectionsStatus.textContent = "Не удалось загрузить иконку. Попробуйте сохранить ещё раз.";
-        return;
-      }
+    let iconUrl, coverUrl;
+    try {
+      iconUrl = await collectionIcon.urlForSave(entry.key);
+      coverUrl = await collectionCover.urlForSave(entry.key);
+    } catch {
+      collectionsStatus.textContent = "Не удалось загрузить изображение. Попробуйте сохранить ещё раз.";
+      return;
     }
     collectionsStatus.textContent = "Сохранение…";
-    const record = { name, type, iconUrl: uploadedIconUrl || savedIconUrl || null, films };
+    const record = { name, type, description: description || null, showOnHome, iconUrl, coverUrl, films, standaloneFilms };
     await entry.set(record);
     collectionsStatus.textContent = "Коллекция сохранена.";
     editAdminCollection(entry.key, record);

@@ -51,10 +51,28 @@
         "iconUrl": {
           ".validate": "newData.isString() && newData.val().length <= 500 && newData.val().beginsWith('https://res.cloudinary.com/')"
         },
+        "coverUrl": {
+          ".validate": "newData.isString() && newData.val().length <= 500 && newData.val().beginsWith('https://res.cloudinary.com/')"
+        },
+        "showOnHome": {
+          ".validate": "newData.isBoolean()"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length <= 1600"
+        },
+        "homePosition": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999 && newData.val() % 1 === 0"
+        },
         "films": {
           ".validate": "newData.hasChildren()",
           "$filmId": {
             ".validate": "(newData.val() === true || (newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0)) && newData.parent().parent().parent().parent().child('films').child($filmId).exists()"
+          }
+        },
+        "standaloneFilms": {
+          ".validate": "newData.hasChildren()",
+          "$filmId": {
+            ".validate": "newData.isBoolean() && newData.parent().parent().child('films').child($filmId).exists()"
           }
         },
         "$other": {

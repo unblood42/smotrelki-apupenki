@@ -135,10 +135,7 @@ function updateSuggestButton(user) {
   if (!slot) return;
 
   const existing = document.getElementById("suggest-btn");
-  const isAdmin =
-    user && typeof ADMIN_UID !== "undefined" && user.uid === ADMIN_UID;
-
-  const shouldShow = !!user && !isAdmin;
+  const shouldShow = !!user;
 
   if (shouldShow && !existing) {
     const btn = document.createElement("button");

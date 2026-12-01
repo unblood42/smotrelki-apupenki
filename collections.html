@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru" class="site-theme">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Все коллекции · Смотрелки-апупенки</title>
+    <script src="shared/theme.js"></script>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link rel="stylesheet" href="styles/pages/catalog.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <link
+      rel="preconnect"
+      href="https://tmdb-proxy.agreeniaev17.workers.dev"
+      crossorigin
+    />
+  </head>
+
+  <body>
+    <div class="catalog-top">
+      <header class="header" id="main-header">
+        <h1>🍿 Апупенные смотрелки</h1>
+        <nav>
+          <a href="index.html">Главная</a>
+          <a href="music.html">Плейлист</a>
+          <a href="wheel.html">Колесо</a>
+          <a href="marathons.html">Марафоны</a>
+          <span id="user-email" style="color: white; margin-right: 10px"></span>
+          <button id="auth-button" class="filter-btn">Войти</button>
+        </nav>
+      </header>
+    </div>
+
+    <main class="catalog-page collections-directory">
+      <div class="catalog-heading">
+        <h1>Все коллекции</h1>
+        <a class="theme-button" href="index.html#catalog-title">К каталогу фильмов</a>
+      </div>
+      <p class="catalog-status" id="collections-status" role="status">Загружаем коллекции…</p>
+      <div id="collections-loading" aria-hidden="true">
+        <div class="skeleton-line skeleton-title collections-loading-title"></div>
+        <div class="films-grid catalog-grid"></div>
+      </div>
+      <section id="franchise-collections" aria-labelledby="franchise-collections-title" hidden>
+        <h2 id="franchise-collections-title">Франшизы</h2>
+        <ul class="collections-grid catalog-grid"></ul>
+        <p class="catalog-status" hidden>Франшиз пока нет.</p>
+      </section>
+      <section id="theme-collections" aria-labelledby="theme-collections-title" hidden>
+        <h2 id="theme-collections-title">Тематические подборки</h2>
+        <ul class="collections-grid catalog-grid"></ul>
+        <p class="catalog-status" hidden>Тематических подборок пока нет.</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Сделано с ❤️ для друзей</p>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-database-compat.js"></script>
+
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyCJ1zwkcRLh52PCgJKy0gs5h5AcX2ymN40",
+        authDomain: "smotrelki-apupenki.firebaseapp.com",
+        databaseURL: "https://smotrelki-apupenki-default-rtdb.firebaseio.com",
+        projectId: "smotrelki-apupenki",
+        storageBucket: "smotrelki-apupenki.firebasestorage.app",
+        messagingSenderId: "818647276094",
+        appId: "1:818647276094:web:510004f72df788c6e68f6f",
+      };
+      firebase.initializeApp(firebaseConfig);
+    </script>
+
+    <script src="shared/shared.js"></script>
+    <script src="shared/auth.js"></script>
+    <script src="features/catalog/collection-card.js"></script>
+    <script src="features/catalog/collections-directory.js"></script>
+  </body>
+</html>

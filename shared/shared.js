@@ -185,10 +185,48 @@ function saveExcluded(excludedSet) {
 const CLOUDINARY_CLOUD_NAME = "fuwoznkt";
 const CLOUDINARY_UPLOAD_PRESET = "marathon_covers";
 
-function collectionIconUrl(value) {
+function collectionImageUrl(value) {
   if (typeof value !== "string") return "";
   const prefix = `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/`;
   return value.startsWith(prefix) ? value : "";
+}
+
+function collectionShowsOnHome(collection) {
+  return collection.showOnHome ?? (Number.isInteger(collection.homePosition) && collection.homePosition > 0);
+}
+
+function collectionYearRange(films) {
+  const years = films.map((film) => Number(film.year)).filter((year) => Number.isInteger(year) && year > 0);
+  if (!years.length) return "";
+  const first = Math.min(...years);
+  const last = Math.max(...years);
+  return first === last ? String(first) : `${first}–${last}`;
+}
+
+function renderSkeletons(container, count = 12) {
+  if (!container) return;
+  const skeletonHtml = Array.from({ length: count })
+    .map(
+      () => `
+      <div class="skeleton-card">
+        <div class="skeleton-poster"></div>
+        <div class="skeleton-info">
+          <div class="skeleton-line skeleton-title"></div>
+          <div class="skeleton-line skeleton-year"></div>
+          <div class="skeleton-line skeleton-genres"></div>
+          <div class="skeleton-line skeleton-meta"></div>
+        </div>
+      </div>
+    `,
+    )
+    .join("");
+  container.innerHTML = skeletonHtml;
+}
+
+function formatCollectionFilmCount(membership) {
+  const count = Object.keys(membership || {}).length;
+  const word = { one: "фильм", few: "фильма", many: "фильмов", other: "фильма" };
+  return `${count} ${word[new Intl.PluralRules("ru").select(count)]}`;
 }
 
 function orderCollectionFilms(films, membership = {}) {

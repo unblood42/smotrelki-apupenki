@@ -3,7 +3,9 @@
 let container;
 let collectionEmptyMessage = "";
 let isCollectionPage;
+let catalogFilmsReady = false;
 const filmCollections = new Map();
+const catalogCollections = [];
 let catalogRatingSummaries = new Map();
 const catalogScoreFormat = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 });
 
@@ -16,6 +18,12 @@ document.addEventListener("DOMContentLoaded", function () {
   setupCatalogQuickSearch();
   setupBackToTop();
   isCollectionPage = document.body.hasAttribute("data-collection-page");
+  document.addEventListener("error", (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.matches(".catalog-collection-logo")) return;
+    image.parentElement?.classList.remove("catalog-collection-logo-only");
+    image.remove();
+  }, true);
   observeSignedInQuery(firebase.database().ref("filmRatings"), {
     onSession: () => updateCatalogRatings(),
     onValue: (snapshot) => updateCatalogRatings(snapshot.val()),
@@ -67,6 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       updateSortArrows();
 
+      catalogFilmsReady = true;
       refreshCatalog();
 
       // Обогащаем в фоне, перерисовываем по мере готовности
@@ -142,7 +151,7 @@ document.addEventListener("DOMContentLoaded", function () {
         genreFilterBtn.setAttribute("aria-expanded", "false");
       }
     });
-    genreDropdown.addEventListener("change", () => updateFilteredFilms(renderFilmCards));
+    genreDropdown.addEventListener("change", refreshCatalog);
     genreDropdown.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -240,9 +249,12 @@ async function loadCatalogFilms() {
   const collection = snapshot.val();
   const heading = document.getElementById("catalog-title");
   heading.textContent = collection.name;
-  const iconUrl = collectionIconUrl(collection.iconUrl);
+  const iconUrl = collectionImageUrl(collection.iconUrl);
   if (iconUrl) heading.insertAdjacentHTML("afterbegin", renderCollectionIcon(iconUrl));
   document.title = `${collection.name} · Смотрелки-апупенки`;
+  const description = document.getElementById("collection-description");
+  description.textContent = collection.description || "";
+  description.hidden = !description.textContent;
   const membership = collection.films || {};
   const hasMembers = Object.keys(membership).length > 0;
   collectionEmptyMessage = hasMembers
@@ -254,6 +266,15 @@ async function loadCatalogFilms() {
   films.forEach((film) => {
     if (Object.hasOwn(membership, film.key)) members.push({ id: Number(film.key), ...film.val() });
   });
+  if (collection.type === "franchise") {
+    const range = collectionYearRange(members);
+    if (range) {
+      const years = document.createElement("span");
+      years.className = "collection-years";
+      years.textContent = ` (${range})`;
+      heading.append(years);
+    }
+  }
   return orderCollectionFilms(members, membership);
 }
 
@@ -261,15 +282,21 @@ async function loadCatalogCollectionLabels() {
   try {
     const snapshot = await firebase.database().ref("collections").once("value");
     snapshot.forEach((entry) => {
-      const { name, iconUrl, films } = entry.val();
+      const record = entry.val();
+      const { name, type, iconUrl, coverUrl, description, films, standaloneFilms } = record;
+      const collection = { id: entry.key, name, type, iconUrl: collectionImageUrl(iconUrl) };
+      catalogCollections.push({
+        ...collection, coverUrl: collectionImageUrl(coverUrl), description, films, standaloneFilms,
+        showOnHome: collectionShowsOnHome(record),
+      });
       for (const id of Object.keys(films || {})) {
         if (!filmCollections.has(id)) filmCollections.set(id, []);
-        filmCollections.get(id).push({ id: entry.key, name, iconUrl: collectionIconUrl(iconUrl) });
+        filmCollections.get(id).push(collection);
       }
     });
-    if (allFilms.length) refreshCatalog();
+    if (catalogFilmsReady) refreshCatalog();
   } catch (error) {
-    console.warn("Не удалось загрузить метки коллекций:", error);
+    console.warn("Не удалось загрузить коллекции каталога:", error);
   }
 }
 
@@ -350,31 +377,11 @@ function setupCatalogQuickSearch() {
   updateTrigger();
 }
 
-// ---------- Скелетоны загрузки ----------
-function renderSkeletons(container, count = 12) {
-  if (!container) return;
-  const skeletonHtml = Array.from({ length: count })
-    .map(
-      () => `
-      <div class="skeleton-card">
-        <div class="skeleton-poster"></div>
-        <div class="skeleton-info">
-          <div class="skeleton-line skeleton-title"></div>
-          <div class="skeleton-line skeleton-year"></div>
-          <div class="skeleton-line skeleton-genres"></div>
-          <div class="skeleton-line skeleton-meta"></div>
-        </div>
-      </div>
-    `,
-    )
-    .join("");
-  container.innerHTML = skeletonHtml;
-}
-
 // ---------- Рендер карточек ----------
 function renderFilmCards() {
   container.innerHTML = "";
-  if (filteredFilms.length === 0) {
+  const cards = getCatalogCards();
+  if (!cards.length) {
     container.innerHTML = '<p class="catalog-status" role="status">Фильмы не найдены.</p>';
     if (allFilms.length === 0 && collectionEmptyMessage) {
       container.firstElementChild.textContent = collectionEmptyMessage;
@@ -383,10 +390,12 @@ function renderFilmCards() {
   }
   const favorites = getFavorites();
 
-  filteredFilms.forEach((film) => {
-    const cardHtml = createFilmCard(film, favorites.includes(film.id));
+  for (const { film, collection, members } of cards) {
+    const cardHtml = collection
+      ? createCatalogCollectionCard(collection, members)
+      : createFilmCard(film, favorites.includes(film.id));
     container.insertAdjacentHTML("beforeend", cardHtml);
-  });
+  }
 
   document.querySelectorAll(".favorite-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -397,6 +406,44 @@ function renderFilmCards() {
       refreshCatalog();
     });
   });
+}
+
+function getCatalogCards() {
+  const films = filteredFilms.map((film) => ({ id: film.id, year: film.year, title: film.title, film }));
+  if (isCollectionPage || activeGenres.length || yearFrom || yearTo || showOnlyFavorites || durationFilter) return films;
+
+  const query = searchQuery.trim();
+  const collections = catalogCollections.filter((collection) => query
+    ? collection.type === "franchise" && matchesSearch({ title: collection.name }, query)
+    : (currentSortType === "default" || currentSortType === "year") && collection.showOnHome);
+  if (!collections.length) return films;
+
+  const hidden = new Set();
+  const visible = new Set();
+  const filmsById = new Map(allFilms.map((film) => [String(film.id), film]));
+  const collectionCards = collections.map((collection) => {
+    const members = getCollectionCardMembers(collection, filmsById);
+    if (!query) {
+      for (const [id, standalone] of Object.entries(collection.standaloneFilms || {})) {
+        if (!Object.hasOwn(collection.films || {}, id)) continue;
+        if (standalone) visible.add(id);
+        else hidden.add(id);
+      }
+    }
+    return {
+      id: members[0]?.id ?? Number.MAX_SAFE_INTEGER,
+      year: members[0]?.year, title: collection.name, collection, members,
+    };
+  });
+  const cards = [...films.filter(({ id }) => !hidden.has(String(id)) || visible.has(String(id))), ...collectionCards];
+  if (currentSortType === "title") return sortFilms(cards);
+
+  const direction = currentSortType === "year" && sortDirection === "asc" ? 1 : -1;
+  return cards.sort((a, b) =>
+    direction * ((Number(a.year) || 0) - (Number(b.year) || 0)) ||
+    a.id - b.id ||
+    direction * (Number(Boolean(a.collection)) - Number(Boolean(b.collection))),
+  );
 }
 
 function createFilmCard(film, isFavorite) {
@@ -428,35 +475,38 @@ function createFilmCard(film, isFavorite) {
                 </div>
                 <div class="film-director">${safeDirector}</div>
                 <div class="film-genres">${genresHtml}</div>
-                <div class="film-actions">
-                    <div class="catalog-film-scores" data-catalog-rating-id="${filmId}">
-                        ${renderCatalogUserScore(film.id)}
-                        ${Number.isFinite(tmdbRating) && tmdbRating > 0
-                          ? renderCatalogScore(tmdbRating, "Оценка с TMDB", "tmdb")
-                          : ""}
-                    </div>
-                </div>
             </div>
         </a>
-        ${renderFilmCollectionLabels(film.id)}
-        <button type="button" class="favorite-btn${favoriteActiveClass}" data-film-id="${film.id}"
-          aria-label="Избранное: ${safeTitle}" aria-pressed="${isFavorite}">
-          <i class="${heartIcon}" aria-hidden="true"></i>
-        </button>
+        <div class="catalog-film-footer">
+          <div class="catalog-film-scores" data-catalog-rating-id="${filmId}">
+            ${renderCatalogUserScore(film.id)}
+            ${Number.isFinite(tmdbRating) && tmdbRating > 0
+              ? renderCatalogScore(tmdbRating, "Оценка с TMDB", "tmdb")
+              : ""}
+          </div>
+          ${renderFilmCollectionLabels(film.id)}
+          <button type="button" class="favorite-btn${favoriteActiveClass}" data-film-id="${film.id}"
+            aria-label="Избранное: ${safeTitle}" aria-pressed="${isFavorite}">
+            <i class="${heartIcon}" aria-hidden="true"></i>
+          </button>
+        </div>
     </article>
     `;
 }
 
 function renderCollectionIcon(url) {
-  return url ? `<img class="collection-icon" src="${escapeHtml(url)}" alt="">` : "";
+  return url ? `<img class="collection-icon catalog-collection-logo" src="${escapeHtml(url)}" alt="">` : "";
 }
 
 function renderFilmCollectionLabels(filmId) {
   const collections = filmCollections.get(String(filmId));
   if (!collections?.length) return "";
   const [first, ...others] = collections;
-  const link = ({ id, name, iconUrl }) =>
-    `<a class="film-genre" href="collection.html?id=${encodeURIComponent(id)}">${renderCollectionIcon(iconUrl)}${escapeHtml(name)}</a>`;
+  const link = ({ id, name, type, iconUrl }) => {
+    const safeName = escapeHtml(name);
+    const logoOnly = type === "franchise" && iconUrl;
+    return `<a class="film-genre${logoOnly ? " catalog-collection-logo-only" : ""}" href="collection.html?id=${encodeURIComponent(id)}"${logoOnly ? ` aria-label="${safeName}"` : ` title="${safeName}"`}>${renderCollectionIcon(iconUrl)}<span class="catalog-collection-name">${safeName}</span></a>`;
+  };
   return `<div class="catalog-collection-labels">${link(first)}${others.length ? `
     <details>
       <summary class="film-genre" aria-label="Ещё коллекций: ${others.length}">+${others.length}</summary>

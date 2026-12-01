@@ -83,7 +83,10 @@
       <section class="catalog-section" aria-labelledby="catalog-title">
         <div class="catalog-heading">
           <h2 id="catalog-title">Каталог фильмов</h2>
-          <div id="suggest-slot"></div>
+          <div class="catalog-heading-actions">
+            <a class="theme-button" href="collections.html">Все коллекции</a>
+            <div id="suggest-slot"></div>
+          </div>
         </div>
 
         <div id="catalog-search-slot">
@@ -91,8 +94,8 @@
             <div class="catalog-search-row" role="search" aria-label="Поиск по каталогу">
               <div class="search-wrapper">
                 <i class="fas fa-search search-icon" aria-hidden="true"></i>
-                <input type="search" id="search-input" aria-label="Поиск фильмов"
-                  placeholder="Название фильма или режиссёр" />
+                <input type="search" id="search-input" aria-label="Поиск фильмов и франшиз"
+                  placeholder="Фильм, франшиза или режиссёр" />
                 <button type="button" class="search-clear" id="search-clear" aria-label="Очистить поиск">×</button>
               </div>
               <button type="button" class="theme-button" id="favorites-filter" aria-pressed="false">
@@ -117,7 +120,8 @@
                 <button type="button" class="theme-button" id="apply-year-filter">Применить</button>
               </div>
 
-              <div class="catalog-sort" role="group" aria-label="Сортировка">
+              <div class="catalog-sort" role="group" aria-labelledby="catalog-sort-label">
+                <span class="catalog-sort-label" id="catalog-sort-label">Сортировка</span>
                 <button type="button" class="theme-button" data-sort="default" aria-pressed="false">
                   По умолчанию
                 </button>
@@ -169,6 +173,7 @@
     <script src="shared/auth.js"></script>
     <script src="features/catalog/suggest.js"></script>
     <script src="features/activity/recent-reviews.js"></script>
+    <script src="features/catalog/collection-card.js"></script>
     <script src="features/catalog/script.js"></script>
   </body>
 </html>

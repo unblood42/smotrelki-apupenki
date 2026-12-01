@@ -136,8 +136,12 @@
   display: none;
 }
 
-.admin-collection-field > .admin-collection-icon {
+.admin-collection-field > .admin-collection-compact {
   max-width: 16rem;
+}
+
+.admin-collection-field textarea {
+  resize: vertical;
 }
 
 .admin-collection-order-list {
@@ -152,6 +156,7 @@
 
 .admin-collection-order-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding-block: 4px;
@@ -162,9 +167,22 @@
 }
 
 .admin-collection-order-title {
-  flex: 1;
+  flex: 1 1 7rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.admin-collection-standalone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--theme-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.admin-collection-standalone input {
+  accent-color: var(--theme-accent);
 }
 
 .admin-collection-order-list .theme-button {
@@ -195,6 +213,13 @@
 #admin-collection-icon-preview .collection-icon {
   width: 3rem;
   height: 3rem;
+}
+
+.admin-collection-cover-preview {
+  width: 4rem;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 6px;
 }
 
 .admin-collection-fields {

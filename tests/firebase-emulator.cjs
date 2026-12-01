@@ -68,6 +68,33 @@ test("collections are public, writable by the administrator and validate film me
   await database("PATCH", franchise, admin, { iconUrl: "https://example.test/logo.png" }, 401);
   await database("PATCH", franchise, admin, { iconUrl: null });
   assert.equal(await database("GET", `${franchise}/iconUrl`, null), null);
+  const description = "First line\nSecond line";
+  await database("PATCH", franchise, viewer, { description }, 401);
+  await database("PATCH", franchise, admin, { description });
+  assert.equal(await database("GET", `${franchise}/description`, null), description);
+  await database("PATCH", franchise, admin, { description: 123 }, 401);
+  await database("PATCH", franchise, admin, { description: "x".repeat(1601) }, 401);
+  await database("PATCH", franchise, admin, { description: null });
+  await database("PATCH", franchise, viewer, { homePosition: 1 }, 401);
+  await database("PATCH", franchise, admin, { homePosition: 2 });
+  assert.equal(await database("GET", `${franchise}/homePosition`, null), 2);
+  await database("PATCH", franchise, admin, { homePosition: 0 }, 401);
+  await database("PATCH", franchise, admin, { homePosition: 1.5 }, 401);
+  await database("PATCH", franchise, admin, { homePosition: null });
+  const coverUrl = "https://res.cloudinary.com/demo/image/upload/collections/cover.webp";
+  await database("PATCH", franchise, viewer, { coverUrl, showOnHome: true }, 401);
+  await database("PATCH", franchise, admin, { coverUrl, showOnHome: true });
+  assert.equal(await database("GET", `${franchise}/coverUrl`, null), coverUrl);
+  assert.equal(await database("GET", `${franchise}/showOnHome`, null), true);
+  await database("PATCH", franchise, admin, { coverUrl: "https://example.test/cover.webp" }, 401);
+  await database("PATCH", franchise, admin, { showOnHome: "true" }, 401);
+  await database("PATCH", franchise, admin, { coverUrl: null, showOnHome: false });
+  await database("PATCH", franchise, viewer, { "standaloneFilms/501": true }, 401);
+  await database("PATCH", franchise, admin, { "standaloneFilms/999": true }, 401);
+  await database("PATCH", franchise, admin, { "standaloneFilms/501": "yes" }, 401);
+  await database("PATCH", franchise, admin, { "standaloneFilms/501": false });
+  assert.equal(await database("GET", `${franchise}/standaloneFilms/501`, null), false);
+  await database("PATCH", theme, admin, { "standaloneFilms/501": true });
   await database("PATCH", franchise, admin, { "films/501": -1 }, 401);
   await database("PATCH", franchise, admin, { "films/501": 0.5 }, 401);
   await database("PATCH", franchise, admin, { name: "" }, 401);
@@ -80,10 +107,13 @@ test("collections are public, writable by the administrator and validate film me
     "films/501": null,
     [`${franchise}/films/501`]: null,
     [`${theme}/films/501`]: null,
+    [`${franchise}/standaloneFilms/501`]: null,
+    [`${theme}/standaloneFilms/501`]: null,
   });
   await database("PUT", "films/501", admin, { id: 501, title: "Different film", year: 2020 });
   assert.equal(await database("GET", `${franchise}/films`, null), null);
   assert.equal(await database("GET", `${theme}/films`, null), null);
+  assert.equal(await database("GET", `${theme}/standaloneFilms`, null), null);
 });
 
 test("marathon roles, version conflicts and preservation of viewing marks", async () => {
