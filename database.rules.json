@@ -34,6 +34,28 @@
         }
       }
     },
+    "collections": {
+      ".read": true,
+      "$collectionId": {
+        ".write": "auth != null && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13'",
+        ".validate": "newData.hasChildren(['name', 'type'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+        },
+        "type": {
+          ".validate": "newData.val() === 'franchise' || newData.val() === 'theme'"
+        },
+        "films": {
+          ".validate": "newData.hasChildren()",
+          "$filmId": {
+            ".validate": "newData.val() === true && newData.parent().parent().parent().parent().child('films').child($filmId).exists()"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "filmSuggestions": {
       ".read": "auth != null",
       "$suggestionId": {

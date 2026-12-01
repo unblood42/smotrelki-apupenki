@@ -19,6 +19,7 @@ let allFilms = [];
 let filteredFilms = [];
 let currentSortType = "year";
 let sortDirection = "asc";
+let defaultSortDirection = "asc";
 let activeGenres = [];
 let showOnlyFavorites = false;
 let searchQuery = "";
@@ -72,7 +73,7 @@ const TMDB_IMAGE_BASE_URL = `${TMDB_API_URL}/img/w500`;
 const TMDB_CACHE_KEY = "tmdb_cache";
 const TMDB_GENRES_CACHE_KEY = "tmdb_genres";
 const FAVORITES_STORAGE_KEY = "filmFavorites";
-const FILTER_STATE_KEY = "filmFilterState";
+let filterStateKey = "filmFilterState";
 const EXCLUDED_STORAGE_KEY = "excludedFilmIds"; // для колеса
 
 // ---------- Функция для запроса через прокси с повторными попытками ----------
@@ -109,15 +110,15 @@ function saveFilterState() {
     yearFrom: yearFrom,
     yearTo: yearTo,
   };
-  localStorage.setItem(FILTER_STATE_KEY, JSON.stringify(state));
+  localStorage.setItem(filterStateKey, JSON.stringify(state));
 }
 
 function loadFilterState() {
-  const saved = localStorage.getItem(FILTER_STATE_KEY);
+  const saved = localStorage.getItem(filterStateKey);
   if (saved) {
     try {
       const state = JSON.parse(saved);
-      currentSortType = state.sortType || "year";
+      currentSortType = state.sortType || currentSortType;
       sortDirection = state.sortDirection || "asc";
       activeGenres = state.activeGenres || [];
       showOnlyFavorites = state.showOnlyFavorites || false;
@@ -231,7 +232,12 @@ function applyFilters() {
 
 function sortFilms(films) {
   const sorted = [...films];
-  if (currentSortType === "year") {
+  if (currentSortType === "default") {
+    sorted.sort((a, b) => {
+      const yearDifference = (Number(a.year) || 0) - (Number(b.year) || 0);
+      return (defaultSortDirection === "desc" ? -yearDifference : yearDifference) || a.id - b.id;
+    });
+  } else if (currentSortType === "year") {
     sorted.sort((a, b) =>
       sortDirection === "asc" ? a.year - b.year : b.year - a.year,
     );

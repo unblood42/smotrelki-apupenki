@@ -63,6 +63,42 @@
           </div>
         </section>
 
+        <section class="admin-panel" aria-labelledby="admin-collections-title">
+          <h2 id="admin-collections-title">Коллекции</h2>
+          <div id="admin-collections-list" class="admin-list"></div>
+          <form id="admin-collection-form" class="admin-collection-form">
+            <fieldset id="admin-collection-fields" class="admin-collection-fields" disabled>
+              <legend id="admin-collection-legend">Новая коллекция</legend>
+              <div class="admin-collection-details">
+                <div class="admin-collection-field">
+                  <label for="admin-collection-name">Название</label>
+                  <input id="admin-collection-name" class="theme-field" placeholder="Например, Джеймс Бонд" required maxlength="120" />
+                </div>
+                <div class="admin-collection-field">
+                  <label for="admin-collection-type">Тип</label>
+                  <select id="admin-collection-type" class="theme-field">
+                    <option value="franchise">Франшиза</option>
+                    <option value="theme">Тематическая подборка</option>
+                  </select>
+                </div>
+              </div>
+              <div class="admin-collection-field">
+                <div class="admin-collection-picker-heading">
+                  <label for="admin-collection-search">Фильмы коллекции</label>
+                  <output id="admin-collection-count" class="admin-count">Выбрано 0</output>
+                </div>
+                <input type="search" id="admin-collection-search" class="theme-field" placeholder="Найти фильм или режиссёра" />
+                <div id="admin-collection-films" class="admin-collection-films"></div>
+              </div>
+              <div class="admin-actions">
+                <button class="theme-button theme-button--primary">Сохранить</button>
+                <button type="button" class="theme-button" id="admin-collection-new" hidden>Новая коллекция</button>
+              </div>
+            </fieldset>
+          </form>
+          <p id="admin-collections-status" class="admin-collections-status" role="status"></p>
+        </section>
+
         <section class="admin-panel" aria-labelledby="admin-films-title">
           <h2 id="admin-films-title">Все фильмы <span class="admin-count" id="admin-count">0</span></h2>
           <div id="admin-films-list" class="admin-list"></div>
@@ -93,6 +129,7 @@
 
     <script src="shared/shared.js"></script>
     <script src="shared/auth.js"></script>
+    <script src="features/admin/collections.js"></script>
     <script src="features/admin/admin.js"></script>
   </body>
 </html>

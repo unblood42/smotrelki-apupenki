@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru" class="site-theme">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Коллекция · Смотрелки-апупенки</title>
+    <script src="shared/theme.js"></script>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link rel="stylesheet" href="styles/pages/catalog.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <link
+      rel="preconnect"
+      href="https://tmdb-proxy.agreeniaev17.workers.dev"
+      crossorigin
+    />
+  </head>
+
+  <body data-collection-page>
+    <div class="catalog-top">
+      <header class="header" id="main-header">
+        <h1>🍿 Апупенные смотрелки</h1>
+        <nav>
+          <a href="index.html">Главная</a>
+          <a href="music.html">Плейлист</a>
+          <a href="wheel.html">Колесо</a>
+          <a href="marathons.html">Марафоны</a>
+          <span id="user-email" style="color: white; margin-right: 10px"></span>
+          <button id="auth-button" class="filter-btn">Войти</button>
+        </nav>
+      </header>
+      <div class="catalog-search-flyout">
+        <button type="button" id="catalog-quick-search" class="catalog-quick-search"
+          aria-controls="catalog-filter-panel" aria-expanded="false" hidden>
+          <span class="quick-search-icon" aria-hidden="true"></span>
+          Поиск
+        </button>
+        <div id="catalog-search-dock" class="catalog-search-dock"></div>
+      </div>
+    </div>
+
+    <main class="catalog-page">
+      <section class="catalog-section" aria-labelledby="catalog-title">
+        <div class="catalog-heading">
+          <h2 id="catalog-title">Коллекция</h2>
+        </div>
+
+        <div id="catalog-search-slot">
+          <div class="catalog-filters" id="catalog-filter-panel">
+            <div class="catalog-search-row" role="search" aria-label="Поиск по каталогу">
+              <div class="search-wrapper">
+                <i class="fas fa-search search-icon" aria-hidden="true"></i>
+                <input type="search" id="search-input" aria-label="Поиск фильмов"
+                  placeholder="Название фильма или режиссёр" />
+                <button type="button" class="search-clear" id="search-clear" aria-label="Очистить поиск">×</button>
+              </div>
+              <button type="button" class="theme-button" id="favorites-filter" aria-pressed="false">
+                <i class="far fa-heart" aria-hidden="true"></i> Избранное
+              </button>
+            </div>
+            <div class="catalog-facets">
+              <div class="genre-filter">
+                <button type="button" class="theme-button genre-filter-btn" aria-controls="catalog-genres" aria-expanded="false">
+                  Жанры <i class="fa-solid fa-angle-down" aria-hidden="true"></i>
+                </button>
+                <div class="genre-dropdown hidden" id="catalog-genres">
+                  <input type="search" class="theme-field genre-search" aria-label="Поиск жанра" placeholder="Поиск жанра" />
+                  <div class="genre-list"></div>
+                  <button type="button" class="theme-button genre-clear">Сбросить жанры</button>
+                </div>
+              </div>
+
+              <div class="catalog-year" role="group" aria-label="Годы выпуска">
+                <input type="number" id="year-from" class="theme-field" aria-label="Год выпуска от" placeholder="Год от" min="1900" max="2030" />
+                <input type="number" id="year-to" class="theme-field" aria-label="Год выпуска до" placeholder="Год до" min="1900" max="2030" />
+                <button type="button" class="theme-button" id="apply-year-filter">Применить</button>
+              </div>
+
+              <div class="catalog-sort" role="group" aria-label="Сортировка">
+                <button type="button" class="theme-button" data-sort="default" aria-pressed="false">
+                  По умолчанию
+                </button>
+                <button type="button" class="theme-button" data-sort="title" aria-pressed="false">
+                  Название <span class="sort-arrow" data-sort="title" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="theme-button" data-sort="year" aria-pressed="false">
+                  Год <span class="sort-arrow" data-sort="year" aria-hidden="true"></span>
+                </button>
+              </div>
+              <button type="button" class="theme-button catalog-reset" id="reset-filters">
+                Сбросить всё
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="films-grid catalog-grid" id="films-container"></div>
+      </section>
+    </main>
+
+    <button type="button" class="catalog-back-top" id="catalog-back-top"
+      aria-label="В начало страницы" title="В начало" hidden>
+      <span aria-hidden="true">↑</span>
+    </button>
+
+    <footer class="footer">
+      <p>Сделано с ❤️ для друзей</p>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-database-compat.js"></script>
+
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyCJ1zwkcRLh52PCgJKy0gs5h5AcX2ymN40",
+        authDomain: "smotrelki-apupenki.firebaseapp.com",
+        databaseURL: "https://smotrelki-apupenki-default-rtdb.firebaseio.com",
+        projectId: "smotrelki-apupenki",
+        storageBucket: "smotrelki-apupenki.firebasestorage.app",
+        messagingSenderId: "818647276094",
+        appId: "1:818647276094:web:510004f72df788c6e68f6f",
+      };
+      firebase.initializeApp(firebaseConfig);
+    </script>
+
+    <script src="shared/shared.js"></script>
+    <script src="shared/auth.js"></script>
+    <script src="features/catalog/script.js"></script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 // script.js
 
 let container;
+let collectionEmptyMessage = "";
 let catalogRatingSummaries = new Map();
 const catalogScoreFormat = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 });
 
@@ -24,8 +25,9 @@ document.addEventListener("DOMContentLoaded", function () {
   // Сразу рисуем скелетоны — пока грузим данные
   renderSkeletons(container, 12);
 
-  loadAllFilmsFromFirebase()
+  loadCatalogFilms()
     .then(async (films) => {
+      if (!films) return;
       allFilms = films;
       allFilms.forEach((film, index) => {
         if (film.id === undefined) film.id = index;
@@ -40,6 +42,8 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       populateGenreList();
+      defaultSortDirection = "desc";
+      currentSortType = "default";
       loadFilterState();
 
       syncGenreCheckboxes();
@@ -73,7 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
     .catch((error) => {
       console.error("Не удалось загрузить фильмы:", error);
       container.innerHTML =
-        '<p class="catalog-status catalog-error" role="status">Не удалось загрузить список фильмов. Попробуйте позже.</p>';
+        '<p class="catalog-status catalog-error" role="status">Не удалось загрузить каталог. Попробуйте позже.</p>';
     });
 
   // ---------- Обработчики событий ----------
@@ -82,7 +86,7 @@ document.addEventListener("DOMContentLoaded", function () {
   sortButtons.forEach((btn) => {
     btn.addEventListener("click", (e) => {
       const newSort = e.currentTarget.dataset.sort;
-      if (newSort === currentSortType) {
+      if (newSort === currentSortType && newSort !== "default") {
         sortDirection = sortDirection === "asc" ? "desc" : "asc";
       } else {
         currentSortType = newSort;
@@ -205,7 +209,7 @@ document.addEventListener("DOMContentLoaded", function () {
       showOnlyFavorites = false;
       if (favoritesBtn) favoritesBtn.setAttribute("aria-pressed", "false");
 
-      currentSortType = "year";
+      currentSortType = "default";
       sortDirection = "asc";
       updateSortArrows();
 
@@ -214,6 +218,36 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
+async function loadCatalogFilms() {
+  if (!document.body.hasAttribute("data-collection-page")) return loadAllFilmsFromFirebase();
+
+  const id = new URLSearchParams(location.search).get("id");
+  filterStateKey = `collectionFilterState:${id || ""}`;
+  const db = firebase.database();
+  const snapshot = id && /^[A-Za-z0-9_-]+$/.test(id)
+    ? await db.ref(`collections/${id}`).once("value")
+    : null;
+  if (!snapshot?.exists()) {
+    container.innerHTML = '<p class="catalog-status" role="status">Коллекция не найдена.</p>';
+    return null;
+  }
+
+  const collection = snapshot.val();
+  document.getElementById("catalog-title").textContent = collection.name;
+  document.title = `${collection.name} · Смотрелки-апупенки`;
+  const ids = new Set(Object.keys(collection.films || {}));
+  collectionEmptyMessage = ids.size
+    ? "Фильмы этой коллекции больше недоступны."
+    : "В коллекцию пока не добавили фильмы.";
+  if (!ids.size) return [];
+  const films = await db.ref("films").once("value");
+  const members = [];
+  films.forEach((film) => {
+    if (ids.has(film.key)) members.push({ id: Number(film.key), ...film.val() });
+  });
+  return members;
+}
 
 function setupBackToTop() {
   const button = document.getElementById("catalog-back-top");
@@ -278,7 +312,8 @@ function setupCatalogQuickSearch() {
   window.addEventListener("resize", updateTrigger);
   const layoutObserver = new ResizeObserver(updateTrigger);
   layoutObserver.observe(header);
-  layoutObserver.observe(document.getElementById("recent-reviews"));
+  const recentReviews = document.getElementById("recent-reviews");
+  if (recentReviews) layoutObserver.observe(recentReviews);
   updateTrigger();
 }
 
@@ -308,6 +343,9 @@ function renderFilmCards() {
   container.innerHTML = "";
   if (filteredFilms.length === 0) {
     container.innerHTML = '<p class="catalog-status" role="status">Фильмы не найдены.</p>';
+    if (allFilms.length === 0 && collectionEmptyMessage) {
+      container.firstElementChild.textContent = collectionEmptyMessage;
+    }
     return;
   }
   const favorites = getFavorites();

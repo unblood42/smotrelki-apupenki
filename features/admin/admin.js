@@ -39,6 +39,7 @@ function renderAdminStatus() {
     Вы вошли как <strong>${escapeHtml(adminCurrentUser.email || "")}</strong>
   `;
   contentEl.style.display = "block";
+  loadAdminCollections();
   loadFilmsList();
   loadSuggestions();
 }
@@ -308,6 +309,7 @@ async function loadFilmsList() {
       .sort((a, b) => a.id - b.id);
 
     countEl.textContent = allFilmsFromDb.length;
+    renderAdminCollectionFilms(allFilmsFromDb);
 
     container.innerHTML = allFilmsFromDb
       .map(
@@ -349,8 +351,17 @@ async function loadFilmsList() {
 async function deleteFilm(filmId) {
   if (!confirm(`Удалить фильм #${filmId}? Это действие необратимо.`)) return;
   try {
-    await firebase.database().ref(`films/${filmId}`).remove();
+    const db = firebase.database();
+    const collections = await db.ref("collections").once("value");
+    const updates = { [`films/${filmId}`]: null };
+    collections.forEach((collection) => {
+      if (collection.child(`films/${filmId}`).exists()) {
+        updates[`collections/${collection.key}/films/${filmId}`] = null;
+      }
+    });
+    await db.ref().update(updates);
     loadFilmsList();
+    loadAdminCollections();
   } catch (e) {
     alert("Ошибка удаления: " + e.message);
   }

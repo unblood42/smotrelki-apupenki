@@ -35,6 +35,48 @@ async function database(method, location, user, value, expectedStatus = 200) {
   return body;
 }
 
+test("collections are public, writable by the administrator and validate film membership", async () => {
+  const rules = require("../database.rules.json").rules;
+  const uid = rules.films[".write"].match(/auth\.uid === '([^']+)'/)[1];
+  // The local Auth emulator accepts a JSON payload as a fake custom token.
+  const token = JSON.stringify({ uid });
+  const response = await fetch(
+    "http://127.0.0.1:19099/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=demo",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, returnSecureToken: true }),
+    },
+  );
+  assert.ok(response.ok, "Cannot sign in as the configured administrator in the Auth emulator");
+  const { idToken } = await response.json();
+  const admin = { idToken };
+  const viewer = await createUser();
+  const franchise = "collections/test-franchise";
+  const theme = "collections/test-theme";
+  const record = { name: "Test franchise", type: "franchise", films: { 501: true } };
+  await database("PUT", "films/501", admin, { id: 501, title: "Test film", year: 2000 });
+  await database("PUT", franchise, null, record, 401);
+  await database("PUT", franchise, viewer, record, 401);
+  await database("PUT", franchise, admin, record);
+  await database("PUT", theme, admin, { ...record, name: "Test theme", type: "theme" });
+  assert.deepEqual(await database("GET", franchise, null), record);
+  await database("PATCH", franchise, admin, { name: "" }, 401);
+  await database("PATCH", franchise, admin, { type: "unknown" }, 401);
+  await database("PATCH", franchise, admin, { "films/999": true }, 401);
+  await database("PATCH", franchise, admin, { "films/501": false }, 401);
+  await database("PATCH", franchise, admin, { films: true }, 401);
+  await database("PATCH", franchise, admin, { extra: true }, 401);
+  await database("PATCH", "", admin, {
+    "films/501": null,
+    [`${franchise}/films/501`]: null,
+    [`${theme}/films/501`]: null,
+  });
+  await database("PUT", "films/501", admin, { id: 501, title: "Different film", year: 2020 });
+  assert.equal(await database("GET", `${franchise}/films`, null), null);
+  assert.equal(await database("GET", `${theme}/films`, null), null);
+});
+
 test("marathon roles, version conflicts and preservation of viewing marks", async () => {
   const [owner, editor, viewer] = await Promise.all([createUser(), createUser(), createUser()]);
   const location = "marathons/test-order";
