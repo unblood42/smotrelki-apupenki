@@ -458,13 +458,24 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .catalog-facets {
+  --facets-width: min(calc(var(--facets-viewport, 100vw) - 16px), 36.125rem);
+  position: fixed;
+  inset: auto;
+  right: clamp(8px, var(--facets-right, 8px), calc(var(--facets-viewport, 100vw) - var(--facets-width) - 8px));
+  margin: 0;
+  border: 0;
+  padding: 2px;
+  background: transparent;
+  color: var(--theme-text);
+  box-sizing: border-box;
+  max-height: var(--facets-height, calc(100dvh - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
   display: grid;
   grid-template-columns: minmax(0, 14.5rem) minmax(0, 21rem);
   align-items: start;
   gap: 10px;
-  width: min(100%, 36.125rem);
-  margin-inline-start: auto;
-  margin-top: 10px;
+  width: var(--facets-width);
 }
 
 .catalog-facets > div {
@@ -480,7 +491,7 @@ body:has(> #admin-link) .catalog-back-top {
 @media (max-width: 650px) {
   .catalog-facets {
     grid-template-columns: minmax(0, 1fr);
-    width: min(100%, 22rem);
+    --facets-width: min(calc(var(--facets-viewport, 100vw) - 16px), 22rem);
   }
 }
 
@@ -500,7 +511,7 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .catalog-applied[hidden],
-.catalog-facets[hidden],
+.catalog-facets:not(:popover-open),
 .catalog-applied-list:empty {
   display: none;
 }

@@ -125,20 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  const filtersToggle = document.getElementById("catalog-filters-toggle");
-  const facets = document.getElementById("catalog-facets");
-  function setFiltersOpen(open) {
-    facets.hidden = !open;
-    filtersToggle.setAttribute("aria-expanded", String(open));
-  }
-  filtersToggle.addEventListener("click", () => setFiltersOpen(facets.hidden));
-  document.getElementById("catalog-filter-panel").addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || facets.hidden) return;
-    if (event.target !== filtersToggle && !facets.contains(event.target)) return;
-    event.preventDefault();
-    setFiltersOpen(false);
-    filtersToggle.focus();
-  });
+  setupCatalogFiltersPopover();
   document.querySelector(".catalog-genre").addEventListener("change", refreshCatalog);
 
   const genreSearch = document.querySelector(".genre-search");
@@ -211,6 +198,44 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
+function setupCatalogFiltersPopover() {
+  const trigger = document.getElementById("catalog-filters-toggle");
+  const popover = document.getElementById("catalog-facets");
+  const gutter = 8;
+
+  function positionPopover() {
+    const anchor = trigger.getBoundingClientRect();
+    const viewportHeight = window.innerHeight;
+    const below = viewportHeight - anchor.bottom - 2 * gutter;
+    const above = anchor.top - 2 * gutter;
+    const showAbove = below < 220 && above > below;
+    popover.style.setProperty("--facets-height", `${Math.max(0, showAbove ? above : below)}px`);
+    popover.style.top = showAbove ? "auto" : `${Math.max(gutter, anchor.bottom + gutter)}px`;
+    popover.style.bottom = showAbove ? `${viewportHeight - anchor.top + gutter}px` : "auto";
+    const viewportWidth = document.documentElement.clientWidth;
+    popover.style.setProperty("--facets-viewport", `${viewportWidth}px`);
+    popover.style.setProperty("--facets-right", `${viewportWidth - anchor.right}px`);
+  }
+
+  function repositionIfOpen() {
+    if (!popover.matches(":popover-open")) return;
+    const anchor = trigger.getBoundingClientRect();
+    if (anchor.bottom <= 0 || anchor.top >= window.innerHeight) {
+      popover.hidePopover();
+      return;
+    }
+    positionPopover();
+  }
+
+  popover.addEventListener("beforetoggle", (event) => {
+    const opening = event.newState === "open";
+    trigger.setAttribute("aria-expanded", String(opening));
+    if (opening) positionPopover();
+  });
+  window.addEventListener("resize", repositionIfOpen);
+  window.addEventListener("scroll", repositionIfOpen, { passive: true, capture: true });
+}
 
 async function loadCatalogFilms() {
   if (!isCollectionPage) return loadAllFilmsFromFirebase();
@@ -316,9 +341,11 @@ function setupCatalogQuickSearch() {
   const dock = document.getElementById("catalog-search-dock");
   const trigger = document.getElementById("catalog-quick-search");
   const search = document.getElementById("search-input");
+  const facets = document.getElementById("catalog-facets");
 
   function closeSearch(restoreFocus = false) {
     if (panel.parentElement !== dock) return;
+    if (facets.matches(":popover-open")) facets.hidePopover();
     slot.appendChild(panel);
     slot.style.removeProperty("min-height");
     trigger.setAttribute("aria-expanded", "false");
@@ -347,7 +374,9 @@ function setupCatalogQuickSearch() {
     if (!panel.contains(event.target) && !trigger.contains(event.target)) closeSearch();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !event.defaultPrevented) closeSearch(true);
+    if (event.key === "Escape" && !event.defaultPrevented && !facets.matches(":popover-open")) {
+      closeSearch(true);
+    }
   });
   window.addEventListener("scroll", updateTrigger, { passive: true });
   window.addEventListener("resize", updateTrigger);
