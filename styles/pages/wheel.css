@@ -272,6 +272,61 @@
   object-fit: contain;
 }
 
+.wheel-stage .wheel-reel-card {
+  position: relative;
+}
+
+.wheel-entry-badge {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 3px 4px;
+  overflow: hidden;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font-size: 0.7rem;
+  font-weight: 650;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wheel-collection-type,
+.wheel-collection-members {
+  color: var(--theme-muted);
+  font-size: 0.8rem;
+}
+
+.wheel-collection-members {
+  margin-top: 6px;
+}
+
+.wheel-collection-members summary {
+  cursor: pointer;
+}
+
+.wheel-collection-members .wheel-exclude-franchise {
+  width: 100%;
+  margin-top: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.wheel-collection-members ul {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wheel-collection-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
 .wheel-stage .wheel-ring-loading {
   background: var(--glass-panel-background);
   backdrop-filter: var(--glass-panel-blur);
@@ -473,6 +528,17 @@
 .wheel-page .excluded-title {
   color: var(--theme-text);
   overflow-wrap: anywhere;
+}
+
+.wheel-page .excluded-franchise {
+  border-color: var(--theme-control-border);
+}
+
+.excluded-franchise-action {
+  display: block;
+  margin-top: 2px;
+  color: var(--theme-muted);
+  font-size: 0.8rem;
 }
 
 .wheel-page .return-icon {

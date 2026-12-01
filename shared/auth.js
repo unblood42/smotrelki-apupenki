@@ -177,6 +177,7 @@ async function loadUserData(uid) {
   if (typeof excludedFilmIds !== "undefined") {
     excludedFilmIds = window.userExcluded;
   }
+  window.dispatchEvent(new Event("user-filters-updated"));
 }
 
 function saveFavoritesToFirebase(favoritesArray) {
@@ -287,6 +288,7 @@ function clearUserData() {
   if (typeof excludedFilmIds !== "undefined") {
     excludedFilmIds = new Set();
   }
+  window.dispatchEvent(new Event("user-filters-updated"));
 }
 
 document.addEventListener("click", (e) => {

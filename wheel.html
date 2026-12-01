@@ -34,13 +34,13 @@
       </nav>
     </header>
 
-    <!-- Модалка «Собрать пул фильмов» -->
+    <!-- Модалка «Собрать пул» -->
     <div id="pool-modal" class="pool-modal" role="dialog" aria-labelledby="pool-modal-title" style="display: none">
       <div class="pool-modal-window">
         <div class="pool-modal-header">
-          <h3 id="pool-modal-title">Собрать пул фильмов</h3>
+          <h3 id="pool-modal-title">Собрать пул</h3>
           <p>
-            Выберите до 50 фильмов для колеса. Можно искать и добавить случайно.
+            Выберите до 50 позиций. Фильм и коллекция считаются отдельными участниками.
           </p>
         </div>
 
@@ -50,8 +50,8 @@
             <input
               type="text"
               id="pool-search-input"
-              aria-label="Поиск фильма для пула"
-              placeholder="Поиск фильма..."
+              aria-label="Поиск фильма или коллекции для пула"
+              placeholder="Фильм или коллекция"
             />
           </div>
           <label
@@ -169,7 +169,7 @@
             <div class="wheel-pool-controls">
               <div class="wheel-pool-tabs">
                 <button class="wheel-pool-tab active" data-mode="all" aria-pressed="true">
-                  Все фильмы
+                  Фильмы и франшизы
                 </button>
                 <button class="wheel-pool-tab" data-mode="custom" aria-pressed="false">
                   Свой пул<span
@@ -208,7 +208,7 @@
                 </div>
                 <div class="wheel-ring-loading" id="wheel-ring-loading">
                   <i class="fas fa-spinner fa-spin" style="font-size: 2rem"></i>
-                  <span>Загрузка фильмов...</span>
+                  <span>Загрузка колеса…</span>
                 </div>
               </div>
 
@@ -272,17 +272,17 @@
             </div>
           </div>
 
-          <!-- Сетка доступных фильмов (с кнопками исключения) -->
+          <!-- Участники колеса с кнопками исключения фильмов -->
           <div class="available-films">
             <div class="available-films-header">
-              <h3>Доступные фильмы</h3>
+              <h3>Доступно в колесе</h3>
               <div class="available-films-search">
                 <i class="fas fa-search"></i>
                 <input
                   type="text"
                   id="available-search-input"
-                  aria-label="Поиск по доступным фильмам"
-                  placeholder="Название или режиссёр"
+                  aria-label="Поиск по участникам колеса"
+                  placeholder="Фильм, коллекция или режиссёр"
                 />
                 <button
                   class="available-search-clear"
@@ -303,7 +303,7 @@
           <div class="excluded-list" id="excluded-list">
             <!-- Сюда будут добавляться карточки исключённых фильмов -->
           </div>
-          <p class="excluded-info">Нажмите на фильм, чтобы вернуть его в колесо</p>
+          <p class="excluded-info">Можно вернуть отдельный фильм или всю франшизу.</p>
         </div>
       </div>
     </main>

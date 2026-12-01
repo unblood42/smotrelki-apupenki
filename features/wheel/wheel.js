@@ -8,38 +8,95 @@ function toggleExcluded(filmId) {
   } else {
     set.add(filmId);
   }
+  updateWheelExclusions(set);
+}
+
+function updateWheelExclusions(set) {
   saveExcluded(set);
   excludedFilmIds = set;
-  renderAvailableFilms();
   renderExcludedList();
   refreshWheel();
 }
 
+function getFranchiseFilmIds(collection, filmsById) {
+  return collection.films.map((id) => filmsById.get(id)).filter((id) => id !== undefined);
+}
+
+function setFranchiseExcluded(collectionId, excluded) {
+  const collection = wheelCollections?.find((entry) => entry.id === collectionId && entry.type === "franchise");
+  if (!collection) return;
+  const filmsById = new Map(allFilms.map((film) => [String(film.id), film.id]));
+  const set = getExcluded();
+  for (const id of getFranchiseFilmIds(collection, filmsById)) {
+    if (excluded) set.add(id);
+    else set.delete(id);
+  }
+  updateWheelExclusions(set);
+
+  const targets = document.querySelectorAll(excluded
+    ? "#excluded-list [data-restore-franchise]"
+    : "#films-container details[data-collection-id] > summary");
+  const next = Array.from(targets).find((target) =>
+    (excluded ? target.dataset.restoreFranchise : target.parentElement.dataset.collectionId) === collectionId);
+  next?.focus();
+}
+
 // ---------- Рендер доступных фильмов ----------
-function renderAvailableFilms() {
+function renderAvailableFilms(pool = getActivePool()) {
   const container = document.getElementById("films-container");
   if (!container) return;
 
-  let available = filteredFilms.filter((f) => !excludedFilmIds.has(f.id));
+  let available = pool;
 
   // Текстовый поиск
   if (availableSearchQuery.trim()) {
-    available = available.filter((f) => matchesSearch(f, availableSearchQuery));
+    available = available.filter((entry) => matchesSearch(entry, availableSearchQuery) ||
+      entry.members?.some((film) => matchesSearch(film, availableSearchQuery)));
   }
 
   if (available.length === 0) {
     const msg = availableSearchQuery.trim()
       ? "По вашему запросу ничего не найдено"
-      : "Нет доступных фильмов";
+      : "Нет доступных участников";
     container.innerHTML = `<p class="empty-message">${msg}</p>`;
     return;
   }
 
-  container.innerHTML = available.map((film) => createFilmCard(film)).join("");
+  const openCollections = new Set(Array.from(container.querySelectorAll("details[open][data-collection-id]"),
+    (details) => details.dataset.collectionId));
+  container.innerHTML = available.map((entry) => entry.collectionId
+    ? createWheelCollectionCard(entry, openCollections.has(entry.collectionId))
+    : createFilmCard(entry)).join("");
+}
+
+function createWheelCollectionCard(entry, expanded) {
+  const title = escapeHtml(entry.title);
+  const href = `collection.html?id=${encodeURIComponent(entry.collectionId)}`;
+  return `
+    <article class="film-card wheel-collection-card">
+      <a class="film-poster" href="${href}" aria-label="${title}">
+        ${entry.poster ? `<img src="${escapeHtml(entry.poster)}" alt="" loading="lazy">`
+          : '<div class="poster-placeholder"><i class="fas fa-layer-group" aria-hidden="true"></i></div>'}
+      </a>
+      <div class="film-info">
+        <span class="wheel-collection-type">${entry.collectionTypeLabel}</span>
+        <h3 class="film-title"><a href="${href}">${title}</a></h3>
+        <details class="wheel-collection-members" data-collection-id="${escapeHtml(entry.collectionId)}"${expanded ? " open" : ""}>
+          <summary>${entry.memberCountLabel} в колесе</summary>
+          ${entry.collectionType === "franchise" ? `
+            <button type="button" class="theme-button wheel-exclude-franchise"
+              data-exclude-franchise="${escapeHtml(entry.collectionId)}">Исключить франшизу целиком</button>` : ""}
+          <ul>${entry.members.map((film) => `
+            <li><span>${escapeHtml(film.title)}</span>
+              <button type="button" class="exclude-btn theme-button" data-film-id="${film.id}"
+                aria-label="Исключить из колеса: ${escapeHtml(film.title)}">×</button></li>`).join("")}</ul>
+        </details>
+      </div>
+    </article>`;
 }
 
 function createFilmCard(film) {
-  const genresHtml = film.genres
+  const genresHtml = (film.genres || [])
     .map((genre) => `<span class="film-genre">${escapeHtml(genre)}</span>`)
     .join("");
   const durationText = film.duration || "—";
@@ -73,15 +130,26 @@ function renderExcludedList() {
   const container = document.getElementById("excluded-list");
   if (!container) return;
 
-  const excludedArray = Array.from(excludedFilmIds);
-  if (excludedArray.length === 0) {
+  if (excludedFilmIds.size === 0) {
     container.innerHTML =
       '<p class="empty-excluded">Нет исключённых фильмов</p>';
     return;
   }
 
-  const films = allFilms.filter((f) => excludedFilmIds.has(f.id));
-  container.innerHTML = films
+  const filmsById = new Map(allFilms.map((film) => [String(film.id), film.id]));
+  const franchiseButtons = (wheelCollections || []).map((collection) => {
+    if (collection.type !== "franchise") return "";
+    const ids = getFranchiseFilmIds(collection, filmsById);
+    if (!ids.length || !ids.every((id) => excludedFilmIds.has(id))) return "";
+    return `
+      <button type="button" class="excluded-item excluded-franchise" data-restore-franchise="${escapeHtml(collection.id)}">
+        <span><span class="excluded-title">${escapeHtml(collection.name)}</span>
+          <span class="excluded-franchise-action">Вернуть франшизу целиком</span></span>
+        <span class="return-icon" aria-hidden="true">↶</span>
+      </button>`;
+  }).join("");
+
+  const filmButtons = allFilms.filter((film) => excludedFilmIds.has(film.id))
     .map(
       (film) => `
         <button type="button" class="excluded-item" data-id="${film.id}" title="Вернуть в колесо">
@@ -91,13 +159,7 @@ function renderExcludedList() {
     `,
     )
     .join("");
-
-  document.querySelectorAll(".excluded-item").forEach((item) => {
-    item.addEventListener("click", () => {
-      const id = Number(item.dataset.id);
-      toggleExcluded(id);
-    });
-  });
+  container.innerHTML = franchiseButtons + filmButtons;
 }
 
 // ---------- Утилита: перемешивание ----------
@@ -120,7 +182,26 @@ let availableSearchQuery = "";
 let poolState = {
   mode: "all", // "all" | "custom"
   customIds: [],
+  customCollectionIds: [],
 };
+let wheelCollections = null;
+let wheelInitialized = false;
+
+async function loadWheelCollections() {
+  try {
+    const snapshot = await firebase.database().ref("collections").once("value");
+    const collections = [];
+    snapshot.forEach((entry) => {
+      const { name, type, films, iconUrl, coverUrl } = entry.val();
+      if (type !== "franchise" && type !== "theme") return;
+      collections.push({ id: entry.key, name, type, films: Object.keys(films || {}), coverUrl, iconUrl });
+    });
+    return collections;
+  } catch (error) {
+    console.warn("Не удалось загрузить коллекции для колеса:", error);
+    return null;
+  }
+}
 
 function loadPoolState() {
   try {
@@ -131,6 +212,9 @@ function loadPoolState() {
       poolState.mode = parsed.mode;
       poolState.customIds = Array.isArray(parsed.customIds)
         ? parsed.customIds
+        : [];
+      poolState.customCollectionIds = Array.isArray(parsed.customCollectionIds)
+        ? parsed.customCollectionIds
         : [];
     }
   } catch (e) {
@@ -146,32 +230,60 @@ function savePoolState() {
   }
 }
 
-function getActivePool() {
-  const available = filteredFilms.filter((f) => !excludedFilmIds.has(f.id));
-
-  if (poolState.mode === "custom") {
-    const idSet = new Set(poolState.customIds);
-    return available.filter((f) => idSet.has(f.id));
-  }
-
-  return available;
+function getAvailableWheelFilms() {
+  return filteredFilms.filter((film) => !excludedFilmIds.has(film.id));
 }
 
-function getPoolStats() {
-  const available = filteredFilms.filter((f) => !excludedFilmIds.has(f.id));
+function getWheelCollectionEntries(available, franchisesOnly = false) {
+  const filmsById = new Map(available.map((film) => [String(film.id), film]));
+  return (wheelCollections || []).flatMap((collection) => {
+    if (franchisesOnly && collection.type !== "franchise") return [];
+    const members = collection.films.map((id) => filmsById.get(id)).filter(Boolean);
+    if (!members.length) return [];
+    const candidates = [...members].sort((a, b) => ((Number(b.year) || 0) - (Number(a.year) || 0)) || a.id - b.id);
+    return [{
+      collectionId: collection.id,
+      collectionType: collection.type,
+      collectionTypeLabel: collection.type === "franchise" ? "Франшиза" : "Тематическая подборка",
+      title: collection.name,
+      members,
+      poster: collectionImageUrl(collection.coverUrl) ||
+        normalizePosterUrl(candidates.find((film) => film.poster)?.poster) ||
+        collectionImageUrl(collection.iconUrl),
+      memberCountLabel: formatCollectionFilmCount(members),
+    }];
+  });
+}
+
+function poolEntryKey(entry) {
+  return entry.collectionId ? `collection:${entry.collectionId}` : `film:${entry.id}`;
+}
+
+function storedPoolEntryKeys() {
+  return [...poolState.customIds.map((id) => `film:${id}`),
+    ...poolState.customCollectionIds.map((id) => `collection:${id}`)];
+}
+
+function getPoolChoices() {
+  const available = getAvailableWheelFilms();
+  return [...available, ...getWheelCollectionEntries(available)];
+}
+
+function getActivePool() {
   if (poolState.mode === "custom") {
-    const idSet = new Set(poolState.customIds);
-    const matched = available.filter((f) => idSet.has(f.id));
-    return {
-      total: matched.length,
-      storedTotal: poolState.customIds.length,
-    };
+    const selected = new Set(storedPoolEntryKeys());
+    return getPoolChoices().filter((entry) => selected.has(poolEntryKey(entry)));
   }
-  return { total: available.length, storedTotal: available.length };
+  if (!wheelCollections) return [];
+  const available = getAvailableWheelFilms();
+  const franchises = getWheelCollectionEntries(available, true);
+  const represented = new Set(franchises.flatMap((entry) => entry.members.map((film) => film.id)));
+  return [...available.filter((film) => !represented.has(film.id)), ...franchises];
 }
 
 // ---------- Обновление UI пула ----------
-function renderPoolControls() {
+function renderPoolControls(pool = getActivePool()) {
+  const selectedCount = storedPoolEntryKeys().length;
   const tabs = document.querySelectorAll(".wheel-pool-tab");
   tabs.forEach((tab) => {
     const selected = tab.dataset.mode === poolState.mode;
@@ -181,8 +293,8 @@ function renderPoolControls() {
 
   const countEl = document.getElementById("wheel-pool-count");
   if (countEl) {
-    if (poolState.mode === "custom" && poolState.customIds.length > 0) {
-      countEl.textContent = ` (${poolState.customIds.length})`;
+    if (poolState.mode === "custom" && selectedCount > 0) {
+      countEl.textContent = ` (${selectedCount})`;
       countEl.style.display = "inline";
     } else {
       countEl.textContent = "";
@@ -198,19 +310,20 @@ function renderPoolControls() {
 
   const statusEl = document.getElementById("wheel-pool-status");
   if (statusEl) {
-    const stats = getPoolStats();
-    const viz = stats.total <= MAX_RING_CARDS ? "колесо" : "рулетка";
+    if (!wheelCollections && poolState.mode === "all") {
+      statusEl.textContent = "Не удалось загрузить франшизы. Обновите страницу или соберите свой пул.";
+      return;
+    }
+    const total = pool.length;
+    const viz = total <= MAX_RING_CARDS ? "колесо" : "рулетка";
 
     if (poolState.mode === "custom") {
-      const lost =
-        poolState.customIds.length - stats.total > 0
-          ? ` · недоступно: ${poolState.customIds.length - stats.total}`
-          : "";
-      statusEl.textContent = `Пул: ${stats.total} · источник: свой список · визуализация: ${viz}${lost}`;
+      const lost = selectedCount > total ? ` · недоступно: ${selectedCount - total}` : "";
+      statusEl.textContent = `Пул: ${total} · источник: свой список · визуализация: ${viz}${lost}`;
     } else {
-      const excludedCount = filteredFilms.length - stats.total;
+      const excludedCount = filteredFilms.length - getAvailableWheelFilms().length;
       const ex = excludedCount > 0 ? ` · исключено: ${excludedCount}` : "";
-      statusEl.textContent = `Пул: ${stats.total} · источник: все отфильтрованные · визуализация: ${viz}${ex}`;
+      statusEl.textContent = `Пул: ${total} · источник: фильмы и франшизы · визуализация: ${viz}${ex}`;
     }
   }
 }
@@ -222,7 +335,7 @@ function openPoolModal() {
   const modal = document.getElementById("pool-modal");
   if (!modal) return;
 
-  poolModalSelection = new Set(poolState.customIds);
+  poolModalSelection = new Set(storedPoolEntryKeys());
 
   const searchInput = document.getElementById("pool-search-input");
   if (searchInput) searchInput.value = "";
@@ -253,10 +366,10 @@ function renderPoolModalList() {
   const query = (searchInput?.value || "").trim().toLowerCase();
   const onlySelected = !!onlySelectedCb?.checked;
 
-  let available = filteredFilms.filter((f) => !excludedFilmIds.has(f.id));
+  let available = getPoolChoices();
 
   if (onlySelected) {
-    available = available.filter((f) => poolModalSelection.has(f.id));
+    available = available.filter((entry) => poolModalSelection.has(poolEntryKey(entry)));
   }
 
   if (query) {
@@ -273,21 +386,25 @@ function renderPoolModalList() {
   }
 
   container.innerHTML = available
-    .map((film) => {
-      const checked = poolModalSelection.has(film.id);
+    .map((entry) => {
+      const key = poolEntryKey(entry);
+      const checked = poolModalSelection.has(key);
       const isMaxed = !checked && poolModalSelection.size >= POOL_MAX_SIZE;
       const disabled = isMaxed ? "disabled" : "";
-      const posterUrl = film.poster
-        ? `<img src="${film.poster}" alt="">`
-        : `<div class="pool-modal-poster-ph"><i class="fas fa-film"></i></div>`;
+      const posterUrl = entry.poster
+        ? `<img src="${escapeHtml(entry.poster)}" alt="" loading="lazy">`
+        : `<div class="pool-modal-poster-ph"><i class="fas ${entry.collectionId ? "fa-layer-group" : "fa-film"}" aria-hidden="true"></i></div>`;
+      const detail = entry.collectionId
+        ? `${entry.collectionTypeLabel} · ${entry.memberCountLabel}`
+        : String(entry.year || "—");
 
       return `
         <label class="pool-modal-item ${checked ? "checked" : ""} ${isMaxed ? "disabled" : ""}">
-          <input type="checkbox" data-film-id="${film.id}" ${checked ? "checked" : ""} ${disabled}>
+          <input type="checkbox" data-entry-key="${escapeHtml(key)}" ${checked ? "checked" : ""} ${disabled}>
           <div class="pool-modal-poster">${posterUrl}</div>
           <div class="pool-modal-info">
-            <div class="pool-modal-title">${escapeHtml(film.title)}</div>
-            <div class="pool-modal-year">${film.year || "—"}</div>
+            <div class="pool-modal-title">${escapeHtml(entry.title)}</div>
+            <div class="pool-modal-year">${escapeHtml(detail)}</div>
           </div>
         </label>
       `;
@@ -296,19 +413,20 @@ function renderPoolModalList() {
 
   container.querySelectorAll("input[type='checkbox']").forEach((cb) => {
     cb.addEventListener("change", (e) => {
-      const id = Number(e.target.dataset.filmId);
+      const key = e.currentTarget.dataset.entryKey;
       if (e.target.checked) {
         if (poolModalSelection.size >= POOL_MAX_SIZE) {
           e.target.checked = false;
-          alert(`Максимум ${POOL_MAX_SIZE} фильмов в пуле`);
+          alert(`Максимум ${POOL_MAX_SIZE} позиций в пуле`);
           return;
         }
-        poolModalSelection.add(id);
+        poolModalSelection.add(key);
       } else {
-        poolModalSelection.delete(id);
+        poolModalSelection.delete(key);
       }
       updatePoolModalCounter();
       renderPoolModalList();
+      Array.from(container.querySelectorAll("input")).find((input) => input.dataset.entryKey === key)?.focus();
     });
   });
 }
@@ -320,42 +438,43 @@ function updatePoolModalCounter() {
 
 function poolModalSave() {
   if (poolModalSelection.size === 0) {
-    if (confirm("Пул пустой. Переключиться на режим «Все фильмы»?")) {
+    if (confirm("Пул пустой. Переключиться на режим «Фильмы и франшизы»?")) {
       poolState.mode = "all";
       poolState.customIds = [];
+      poolState.customCollectionIds = [];
       savePoolState();
       closePoolModal();
       refreshWheel();
-      renderPoolControls();
     }
     return;
   }
 
   poolState.mode = "custom";
-  poolState.customIds = Array.from(poolModalSelection);
+  const keys = [...poolModalSelection];
+  poolState.customIds = keys.filter((key) => key.startsWith("film:")).map((key) => Number(key.slice(5)));
+  poolState.customCollectionIds = keys.filter((key) => key.startsWith("collection:")).map((key) => key.slice(11));
   savePoolState();
   closePoolModal();
   refreshWheel();
-  renderPoolControls();
 }
 
 function poolModalClear() {
   if (poolModalSelection.size === 0) return;
-  if (!confirm("Снять выделение со всех фильмов?")) return;
+  if (!confirm("Снять выделение со всех позиций?")) return;
   poolModalSelection.clear();
   updatePoolModalCounter();
   renderPoolModalList();
 }
 
 function poolModalRandom() {
-  const maxAvailable = filteredFilms.filter((f) => !excludedFilmIds.has(f.id));
+  const maxAvailable = getPoolChoices();
   if (maxAvailable.length === 0) {
-    alert("Нет доступных фильмов");
+    alert("Нет доступных участников");
     return;
   }
 
   const input = prompt(
-    `Сколько фильмов случайно выбрать? (1-${POOL_MAX_SIZE})`,
+    `Сколько позиций случайно выбрать? (1–${POOL_MAX_SIZE})`,
     "12",
   );
   if (input === null) return;
@@ -368,7 +487,7 @@ function poolModalRandom() {
   const shuffled = shuffleArray(maxAvailable);
   const picked = shuffled.slice(0, Math.min(n, maxAvailable.length));
 
-  poolModalSelection = new Set(picked.map((f) => f.id));
+  poolModalSelection = new Set(picked.map(poolEntryKey));
   updatePoolModalCounter();
   renderPoolModalList();
 }
@@ -380,6 +499,12 @@ let wheelMode = null; // "ring" | "reel"
 let isSpinning = false;
 let spinTimeouts = []; // активные setTimeout от спина — чтобы отменить их при прерывании
 const MAX_RING_CARDS = 12;
+
+function renderWheelEntryBadge(entry) {
+  return entry.collectionId
+    ? `<span class="wheel-entry-badge" title="${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</span>`
+    : "";
+}
 
 // ==================== КОЛЬЦО ====================
 function renderRingInto(container, pool) {
@@ -399,7 +524,7 @@ function renderRingInto(container, pool) {
       loading.style.display = "flex";
       loading.innerHTML = `
         <i class="fas fa-exclamation-circle" style="font-size:2rem;"></i>
-        <span>Нет доступных фильмов</span>
+        <span>Нет доступных участников</span>
       `;
     }
     return;
@@ -438,7 +563,7 @@ function renderRingInto(container, pool) {
     if (film.poster) {
       const img = document.createElement("img");
       img.src = film.poster;
-      img.alt = "";
+      img.alt = film.title;
       img.style.width = cardW + "px";
       img.style.height = cardH + "px";
       card.appendChild(img);
@@ -447,10 +572,11 @@ function renderRingInto(container, pool) {
       ph.className = "wheel-ring-card-placeholder";
       ph.style.width = cardW + "px";
       ph.style.height = cardH + "px";
-      ph.innerHTML = '<i class="fas fa-film"></i>';
+      ph.innerHTML = `<i class="fas ${film.collectionId ? "fa-layer-group" : "fa-film"}" aria-hidden="true"></i>`;
       card.appendChild(ph);
     }
 
+    card.insertAdjacentHTML("beforeend", renderWheelEntryBadge(film));
     ring.appendChild(card);
   });
 }
@@ -526,9 +652,9 @@ function renderReelInto(container, pool) {
   reel.innerHTML = fullArray
     .map((film) => {
       const posterHtml = film.poster
-        ? `<img src="${film.poster}" alt="">`
-        : `<div class="wheel-reel-poster-ph"><i class="fas fa-film"></i></div>`;
-      return `<div class="wheel-reel-card" style="width:${cardW}px;height:${cardH}px;">${posterHtml}</div>`;
+        ? `<img src="${escapeHtml(film.poster)}" alt="${escapeHtml(film.title)}">`
+        : `<div class="wheel-reel-poster-ph"><i class="fas ${film.collectionId ? "fa-layer-group" : "fa-film"}" aria-hidden="true"></i></div>`;
+      return `<div class="wheel-reel-card" style="width:${cardW}px;height:${cardH}px;">${posterHtml}${renderWheelEntryBadge(film)}</div>`;
     })
     .join("");
 
@@ -571,11 +697,10 @@ function spinReel() {
 }
 
 // ==================== ОБЩЕЕ ====================
-function renderWheelStage() {
+function renderWheelStage(pool = getActivePool()) {
   const stage = document.getElementById("wheel-stage");
   if (!stage) return;
 
-  const pool = getActivePool();
   if (pool.length === 0) {
     wheelMode = null;
     wheelPool = [];
@@ -598,10 +723,16 @@ function finishSpin(winner) {
 
   const resultEl = document.getElementById("wheel-result");
   if (resultEl) {
-    const film = allFilms.find((item) => item.id === winner.id) || winner;
+    const film = winner.collectionId ? winner : allFilms.find((item) => item.id === winner.id) || winner;
+    const href = winner.collectionId
+      ? `collection.html?id=${encodeURIComponent(winner.collectionId)}`
+      : `film.html?id=${encodeURIComponent(film.id)}`;
+    const caption = winner.collectionId
+      ? (winner.collectionType === "franchise" ? "Выпала франшиза" : "Выпала подборка")
+      : "Выпал фильм";
     const posterHtml = film.poster
       ? `<img src="${escapeHtml(film.poster)}" alt="">`
-      : `<div class="wheel-result-poster-ph"><i class="fas fa-film"></i></div>`;
+      : `<div class="wheel-result-poster-ph"><i class="fas ${winner.collectionId ? "fa-layer-group" : "fa-film"}" aria-hidden="true"></i></div>`;
     const runtime = Number(film.durationMinutes);
     const savedDuration = String(film.duration || "").trim();
     const duration = savedDuration && savedDuration !== "—"
@@ -612,13 +743,13 @@ function finishSpin(winner) {
 
     resultEl.inert = false;
     resultEl.innerHTML = `
-      <a class="wheel-result-card" href="film.html?id=${encodeURIComponent(film.id)}" draggable="false">
-        <div class="wheel-result-caption">Выпал фильм</div>
+      <a class="wheel-result-card" href="${href}" draggable="false">
+        <div class="wheel-result-caption">${caption}</div>
         <div class="wheel-result-poster">${posterHtml}</div>
         <div class="wheel-result-text">
           <div class="wheel-result-name">${escapeHtml(film.title)}</div>
           <div class="wheel-result-meta">
-            <span class="wheel-result-year">${escapeHtml(String(film.year || "—"))}</span>
+            <span class="wheel-result-year">${escapeHtml(winner.memberCountLabel || String(film.year || "—"))}</span>
             ${duration ? `<span class="wheel-result-duration">${escapeHtml(duration)}</span>` : ""}
           </div>
         </div>
@@ -722,15 +853,17 @@ function cancelSpin() {
 function setWheelReady() {
   const spinBtn = document.getElementById("spin-button");
   if (!spinBtn) return;
-  spinBtn.disabled = false;
-  spinBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Крутить!';
+  spinBtn.disabled = wheelPool.length === 0;
+  spinBtn.innerHTML = wheelPool.length ? '<i class="fas fa-sync-alt"></i> Крутить!' : "Нет участников";
 }
 
 function refreshWheel() {
   cancelSpin();
   resetWheelResult();
-  renderWheelStage();
-  renderPoolControls();
+  const pool = getActivePool();
+  renderWheelStage(pool);
+  renderPoolControls(pool);
+  renderAvailableFilms(pool);
   setWheelReady();
 }
 
@@ -813,14 +946,19 @@ function getSpinDurationSeconds() {
 
 // ---------- Инициализация ----------
 document.addEventListener("DOMContentLoaded", function () {
-  loadAllFilmsFromFirebase()
-    .then((films) => {
+  window.addEventListener("user-filters-updated", () => {
+    if (!wheelInitialized) return;
+    renderExcludedList();
+    updateFilteredFilms(refreshWheel);
+  });
+  Promise.all([loadAllFilmsFromFirebase(), loadWheelCollections()])
+    .then(([films, collections]) => {
       allFilms = films;
+      wheelCollections = collections;
       allFilms.forEach((film, index) => {
         if (film.id === undefined) film.id = index;
       });
 
-      filteredFilms = [...allFilms];
       excludedFilmIds = getExcluded();
 
       if (typeof window.onFilmsLoaded === "function") {
@@ -836,15 +974,12 @@ document.addEventListener("DOMContentLoaded", function () {
       if (yearFromInput) yearFromInput.value = yearFrom;
       if (yearToInput) yearToInput.value = yearTo;
 
-      renderAvailableFilms();
       renderExcludedList();
 
       // Пул
       loadPoolState();
-      renderPoolControls();
-
-      renderWheelStage();
-      setWheelReady();
+      wheelInitialized = true;
+      updateFilteredFilms(refreshWheel);
 
       // Настройка длительности
       loadSpinDuration();
@@ -861,17 +996,24 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       document.addEventListener("click", (e) => {
-        if (e.target.closest(".exclude-btn")) {
-          const btn = e.target.closest(".exclude-btn");
-          const filmId = Number(btn.dataset.filmId);
-          toggleExcluded(filmId);
-        }
+        const exclude = e.target.closest("#films-container [data-exclude-franchise]");
+        const restore = e.target.closest("#excluded-list [data-restore-franchise]");
+        const film = e.target.closest("#films-container .exclude-btn, #excluded-list .excluded-item[data-id]");
+        if (exclude) setFranchiseExcluded(exclude.dataset.excludeFranchise, true);
+        else if (restore) setFranchiseExcluded(restore.dataset.restoreFranchise, false);
+        else if (film) toggleExcluded(Number(film.dataset.filmId ?? film.dataset.id));
       });
 
       enrichFilmsProgressively(films, (updated) => {
         allFilms = updated;
         updateFilteredFilms(() => {
-          renderAvailableFilms();
+          const pool = getActivePool();
+          renderAvailableFilms(pool);
+          if (!isSpinning && !document.getElementById("wheel-result")?.classList.contains("is-visible")) {
+            renderWheelStage(pool);
+            renderPoolControls(pool);
+            setWheelReady();
+          }
         });
         renderExcludedList();
       });
@@ -893,10 +1035,7 @@ document.addEventListener("DOMContentLoaded", function () {
       yearFrom = yearFromInput ? yearFromInput.value : "";
       yearTo = yearToInput ? yearToInput.value : "";
       saveFilterState();
-      updateFilteredFilms(() => {
-        renderAvailableFilms();
-        refreshWheel();
-      });
+      updateFilteredFilms(refreshWheel);
     });
   }
   [yearFromInput, yearToInput].forEach((input) => {
@@ -919,10 +1058,7 @@ document.addEventListener("DOMContentLoaded", function () {
       } else {
         durationFilter = null;
       }
-      updateFilteredFilms(() => {
-        renderAvailableFilms();
-        refreshWheel();
-      });
+      updateFilteredFilms(refreshWheel);
     });
   }
 
@@ -954,20 +1090,14 @@ document.addEventListener("DOMContentLoaded", function () {
   if (genreClear) {
     genreClear.addEventListener("click", () => {
       clearGenreFilter();
-      updateFilteredFilms(() => {
-        renderAvailableFilms();
-        refreshWheel();
-      });
+      updateFilteredFilms(refreshWheel);
     });
   }
 
   document.addEventListener("change", (e) => {
     if (e.target.closest(".genre-item input")) {
       setTimeout(() => {
-        updateFilteredFilms(() => {
-          renderAvailableFilms();
-          refreshWheel();
-        });
+        updateFilteredFilms(refreshWheel);
       }, 0);
     }
   });
@@ -985,10 +1115,7 @@ document.addEventListener("DOMContentLoaded", function () {
       activeGenres = [];
       syncGenreCheckboxes();
       saveFilterState();
-      updateFilteredFilms(() => {
-        renderAvailableFilms();
-        refreshWheel();
-      });
+      updateFilteredFilms(refreshWheel);
     });
   }
 
@@ -1023,6 +1150,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (mode === "all") {
         poolState.mode = "all";
         poolState.customIds = [];
+        poolState.customCollectionIds = [];
         savePoolState();
         refreshWheel();
       } else if (mode === "custom") {
