@@ -140,6 +140,24 @@
         <section class="admin-panel" aria-labelledby="admin-films-title">
           <h2 id="admin-films-title">Все фильмы <span class="admin-count" id="admin-count">0</span></h2>
           <div id="admin-films-list" class="admin-list"></div>
+          <dialog id="admin-film-links" class="film-links-dialog" aria-labelledby="admin-film-links-title">
+            <form id="admin-film-links-form" class="admin-film-links-form">
+              <h3 id="admin-film-links-title">Ссылки фильма</h3>
+              <input type="hidden" name="filmId">
+              <label>Запись нашего просмотра в Telegram
+                <input class="theme-field" name="recording" type="url" placeholder="https://t.me/канал/123">
+              </label>
+              <label>Где смотреть фильм
+                <textarea class="theme-field" name="sources" rows="4" placeholder="https://…"></textarea>
+              </label>
+              <p class="admin-meta">Одна HTTPS-ссылка на строку. Пустое поле удаляет сохранённые ссылки.</p>
+              <p class="admin-error" id="admin-film-links-error" role="status" hidden></p>
+              <div class="film-links-header">
+                <button type="button" class="theme-button" id="admin-film-links-cancel">Закрыть</button>
+                <button type="submit" class="theme-button theme-button--primary">Сохранить</button>
+              </div>
+            </form>
+          </dialog>
         </section>
       </div>
     </main>

@@ -330,9 +330,14 @@ async function loadFilmsList() {
               ${f.tmdbId ? `· <span class="admin-muted">TMDB ${f.tmdbId}</span>` : '· <span class="admin-warning">нет tmdbId</span>'}
             </div>
           </div>
-          <button class="admin-delete-btn theme-button theme-button--danger" data-id="${f.id}" aria-label="Удалить фильм: ${escapeHtml(f.title)}">
-            <i class="fas fa-trash" aria-hidden="true"></i> Удалить
-          </button>
+          <div class="admin-film-actions">
+            <button type="button" class="admin-film-links-btn theme-button" data-id="${f.id}" aria-label="Ссылки фильма: ${escapeHtml(f.title)}">
+              <i class="fas fa-link" aria-hidden="true"></i> Ссылки
+            </button>
+            <button class="admin-delete-btn theme-button theme-button--danger" data-id="${f.id}" aria-label="Удалить фильм: ${escapeHtml(f.title)}">
+              <i class="fas fa-trash" aria-hidden="true"></i> Удалить
+            </button>
+          </div>
         </div>
       `,
       )
@@ -341,11 +346,80 @@ async function loadFilmsList() {
     container.querySelectorAll(".admin-delete-btn").forEach((btn) => {
       btn.addEventListener("click", () => deleteFilm(Number(btn.dataset.id)));
     });
+    container.querySelectorAll(".admin-film-links-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openAdminFilmLinks(Number(btn.dataset.id)));
+    });
   } catch (e) {
     console.error(e);
     container.innerHTML = `<p class="admin-error">Ошибка загрузки: ${e.message}</p>`;
   }
 }
+
+function openAdminFilmLinks(id) {
+  const film = allFilmsFromDb.find((item) => item.id === id);
+  if (!film) return;
+  const dialog = document.getElementById("admin-film-links");
+  const form = document.getElementById("admin-film-links-form");
+  form.elements.filmId.value = id;
+  form.elements.recording.value = filmRecordingUrl(film.watchRecordingUrl) || filmRecordingUrl(film.videoUrl);
+  form.elements.sources.value = Object.values(film.watchSources || {}).join("\n");
+  document.getElementById("admin-film-links-title").textContent = `Ссылки · ${film.title}`;
+  document.getElementById("admin-film-links-error").hidden = true;
+  dialog.showModal();
+}
+
+const adminFilmLinksDialog = document.getElementById("admin-film-links");
+const adminFilmLinksForm = document.getElementById("admin-film-links-form");
+const adminFilmLinksSubmit = adminFilmLinksForm.querySelector('[type="submit"]');
+const adminFilmLinksCancel = document.getElementById("admin-film-links-cancel");
+adminFilmLinksCancel.addEventListener("click", () => {
+  adminFilmLinksDialog.close();
+});
+adminFilmLinksDialog.addEventListener("cancel", (event) => {
+  if (adminFilmLinksSubmit.disabled) event.preventDefault();
+});
+
+adminFilmLinksForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const error = document.getElementById("admin-film-links-error");
+  const submit = adminFilmLinksSubmit;
+  if (submit.disabled) return;
+  error.hidden = true;
+  const id = Number(form.elements.filmId.value);
+  const film = allFilmsFromDb.find((item) => item.id === id);
+  const recordingInput = form.elements.recording.value.trim();
+  const recording = filmRecordingUrl(recordingInput);
+  const sources = form.elements.sources.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const normalized = sources.map(filmHttpsUrl);
+  if (!film || firebase.auth().currentUser?.uid !== ADMIN_UID ||
+      (recordingInput && !recording) || normalized.some((url) => !url)) {
+    error.textContent = !film || firebase.auth().currentUser?.uid !== ADMIN_UID
+      ? "Фильм недоступен или нет прав на изменение."
+      : recordingInput && !recording
+        ? "Добавьте HTTPS-ссылку на конкретный пост в канале Telegram."
+        : "Укажите по одной действительной HTTPS-ссылке на строку.";
+    error.hidden = false;
+    return;
+  }
+  const unique = [...new Set(normalized.map((url) => url.href))];
+  const updates = { watchRecordingUrl: recording || null, watchSources: unique.length ? unique : null };
+  if (filmRecordingUrl(film.videoUrl)) updates.videoUrl = null;
+  submit.disabled = true;
+  adminFilmLinksCancel.disabled = true;
+  try {
+    await firebase.database().ref(`films/${id}`).update(updates);
+    adminFilmLinksDialog.close();
+    loadFilmsList();
+  } catch (e) {
+    console.error(e);
+    error.textContent = "Не удалось сохранить ссылки. Попробуйте ещё раз.";
+    error.hidden = false;
+  } finally {
+    submit.disabled = false;
+    adminFilmLinksCancel.disabled = false;
+  }
+});
 
 // ---------- Удаление ----------
 async function deleteFilm(filmId) {

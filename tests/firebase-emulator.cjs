@@ -35,7 +35,7 @@ async function database(method, location, user, value, expectedStatus = 200) {
   return body;
 }
 
-test("collections are public, writable by the administrator and validate film membership", async () => {
+test("catalog and collections are public, with administrator-only writes", async () => {
   const rules = require("../database.rules.json").rules;
   const uid = rules.films[".write"].match(/auth\.uid === '([^']+)'/)[1];
   // The local Auth emulator accepts a JSON payload as a fake custom token.
@@ -56,6 +56,20 @@ test("collections are public, writable by the administrator and validate film me
   const theme = "collections/test-theme";
   const record = { name: "Test franchise", type: "franchise", films: { 501: true } };
   await database("PUT", "films/501", admin, { id: 501, title: "Test film", year: 2000 });
+  const links = {
+    watchRecordingUrl: "https://t.me/demo_channel/123",
+    watchSources: ["https://www.kinopoisk.ru/film/1/", "https://vkvideo.ru/video-1_1"],
+  };
+  await database("PATCH", "films/501", viewer, links, 401);
+  await database("PATCH", "films/501", admin, links);
+  const linkedFilm = await database("GET", "films/501", null);
+  assert.equal(linkedFilm.title, "Test film");
+  assert.equal(linkedFilm.watchRecordingUrl, links.watchRecordingUrl);
+  assert.deepEqual(linkedFilm.watchSources, links.watchSources);
+  await database("PATCH", "films/501", admin, { watchSources: null });
+  const recordingOnly = await database("GET", "films/501", null);
+  assert.equal(recordingOnly.watchSources, undefined);
+  assert.equal(recordingOnly.watchRecordingUrl, links.watchRecordingUrl);
   await database("PUT", franchise, null, record, 401);
   await database("PUT", franchise, viewer, record, 401);
   await database("PUT", franchise, admin, record);

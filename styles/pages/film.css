@@ -114,9 +114,42 @@
   font-weight: 600;
 }
 
-.film-watch-link {
-  margin-top: 6px;
+.film-viewing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
 }
+
+.film-sources-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.film-source-link {
+  justify-content: start;
+  overflow-wrap: anywhere;
+}
+
+.film-source-link > i {
+  margin-inline-start: auto;
+}
+
+.film-source-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--theme-inset);
+  font-weight: 700;
+}
+
+.film-source-icon--kinopoisk { background: #d54208; color: white; }
+.film-source-icon--vk { background: #0664d3; color: white; }
+.film-source-icon--rutube { background: #161e37; color: white; }
 
 .film-detail :is(.review-section, .friends-ratings-section, .comments-section) h3 {
   margin: 0 0 12px;
@@ -223,7 +256,7 @@
 }
 
 .film-detail .scale-item input[type="range"]:focus-visible,
-.film-detail :is(.review-auth-hint a, .film-watch-link):focus-visible {
+.film-detail .review-auth-hint a:focus-visible {
   outline: 2px solid var(--theme-focus);
   outline-offset: 3px;
 }

@@ -337,6 +337,26 @@
   color: var(--theme-text);
 }
 
+.admin-film-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-film-links-form {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-film-links-form label {
+  display: grid;
+  gap: 5px;
+}
+
+.admin-film-links-form :is(input, textarea) {
+  width: 100%;
+}
+
 button.candidate-item {
   width: 100%;
   font: inherit;

@@ -631,6 +631,42 @@ function escapeHtml(unsafe) {
     .replace(/'/g, "&#039;");
 }
 
+function filmHttpsUrl(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && !url.username && !url.password ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function filmRecordingUrl(value) {
+  const url = filmHttpsUrl(value);
+  return url?.hostname === "t.me" &&
+    /^\/(?:c\/\d+|(?:s\/)?[a-z\d_]+)\/\d+\/?$/i.test(url.pathname)
+    ? url.href : "";
+}
+
+function filmSourceInfo(value) {
+  const url = filmHttpsUrl(value);
+  if (!url) return null;
+  const domainMatches = (domain) =>
+    url.hostname === domain || url.hostname.endsWith(`.${domain}`);
+  const platform = [
+    { domain: "kinopoisk.ru", name: "Кинопоиск", icon: "К", className: "kinopoisk" },
+    { domain: "vkvideo.ru", name: "VK Видео", icon: "VK", className: "vk" },
+    { domain: "rutube.ru", name: "RUTUBE", icon: "R", className: "rutube" },
+  ].find((site) => domainMatches(site.domain));
+  const vkVideo = domainMatches("vk.com") && /^\/(?:video|clip)/i.test(url.pathname);
+  return {
+    href: url.href,
+    ...(platform || (vkVideo
+      ? { name: "VK Видео", icon: "VK", className: "vk" }
+      : { name: url.hostname, icon: "↗", className: "other" })),
+  };
+}
+
 function slugify(text) {
   return text.toLowerCase().replace(/[^a-zа-яё0-9]/gi, "-");
 }
@@ -1065,7 +1101,7 @@ function renderRatingBreakdown(snapshot) {
     <div class="rating-breakdown">
       <div class="rating-breakdown-header">
         <span class="rating-breakdown-total"
-          style="background-color: ${pair.bg}; border-color: ${pair.border}; color: ${pair.text};"
+          style="--breakdown-score-color: ${pair.bg};"
         >${snapshot.total}</span>
         <span class="rating-breakdown-title">оценка по критериям</span>
       </div>

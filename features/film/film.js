@@ -284,13 +284,41 @@ function friendsRatingsInitials(name) {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
+function renderFilmViewingLinks(film) {
+  const recording = filmRecordingUrl(film.watchRecordingUrl) || filmRecordingUrl(film.videoUrl);
+  const legacyVideo = !filmRecordingUrl(film.videoUrl) && filmHttpsUrl(film.videoUrl);
+  const sources = Object.values(film.watchSources || {}).map(filmSourceInfo).filter(Boolean);
+  const sourceLinks = sources.map(({ href, name, icon, className }) => `
+    <a class="theme-button film-source-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+      <span class="film-source-icon film-source-icon--${className}" aria-hidden="true">${icon}</span>
+      <span>${escapeHtml(name)}</span>
+      <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+    </a>
+  `).join("");
+  return `
+    <div class="film-viewing-actions">
+      ${sources.length
+        ? '<button type="button" class="theme-button theme-button--primary" id="film-show-sources"><i class="fas fa-play" aria-hidden="true"></i> Смотреть фильм</button>'
+        : '<p class="film-state">Источники для просмотра фильма пока не добавлены.</p>'}
+      ${recording ? `<a class="theme-button" href="${escapeHtml(recording)}" target="_blank" rel="noopener noreferrer"><i class="fab fa-telegram" aria-hidden="true"></i> Запись нашего просмотра</a>` : ""}
+      ${legacyVideo ? `<a class="theme-button" href="${escapeHtml(legacyVideo.href)}" target="_blank" rel="noopener noreferrer">Видео</a>` : ""}
+    </div>
+    ${sources.length ? `
+      <dialog class="film-links-dialog" id="film-sources" aria-labelledby="film-sources-title">
+        <form method="dialog" class="film-links-header">
+          <h3 id="film-sources-title">Где смотреть</h3>
+          <button type="submit" class="theme-button" aria-label="Закрыть" autofocus>×</button>
+        </form>
+        <div class="film-sources-list">${sourceLinks}</div>
+      </dialog>
+    ` : ""}
+  `;
+}
+
 function renderFilmDetail(film, container) {
   const genresHtml = film.genres
     .map((genre) => `<span class="film-genre">${escapeHtml(genre)}</span>`)
     .join("");
-  const videoLink = film.videoUrl
-    ? `<a class="theme-button theme-button--primary film-watch-link" href="${escapeHtml(film.videoUrl)}" target="_blank" rel="noopener">Смотреть фильм <span aria-hidden="true">↗</span></a>`
-    : '<p class="film-state">Ссылка на видео пока не добавлена</p>';
   const descriptionHtml = film.description
     ? `<p class="film-description">${escapeHtml(film.description)}</p>`
     : "";
@@ -316,7 +344,7 @@ function renderFilmDetail(film, container) {
         }
         <div id="film-friends-rating-inline" class="film-friends-rating-inline" style="display: none;"></div>
         ${descriptionHtml}
-        ${videoLink}
+        ${renderFilmViewingLinks(film)}
       </div>
     </div>
     <div class="review-section">
@@ -403,6 +431,9 @@ function renderFilmDetail(film, container) {
     </div>
   `;
   container.innerHTML = html;
+  container.querySelector("#film-show-sources")?.addEventListener("click", () => {
+    container.querySelector("#film-sources").showModal();
+  });
 }
 
 function createScale(id, name, variant = "base") {

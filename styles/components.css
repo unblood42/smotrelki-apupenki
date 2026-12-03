@@ -81,6 +81,33 @@
   outline: 2px solid var(--theme-focus);
   outline-offset: 2px;
 }
+
+.film-links-dialog {
+  width: min(29rem, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--theme-border);
+  border-radius: 16px;
+  background: var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+  box-shadow: var(--theme-shadow);
+  color: var(--theme-text);
+}
+
+.film-links-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.film-links-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.film-links-header h3 {
+  margin: 0;
+}
 .collection-icon {
   width: 1.3em;
   height: 1.3em;
