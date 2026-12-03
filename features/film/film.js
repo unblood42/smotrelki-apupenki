@@ -288,13 +288,27 @@ function renderFilmViewingLinks(film) {
   const recording = filmRecordingUrl(film.watchRecordingUrl) || filmRecordingUrl(film.videoUrl);
   const legacyVideo = !filmRecordingUrl(film.videoUrl) && filmHttpsUrl(film.videoUrl);
   const sources = Object.values(film.watchSources || {}).map(filmSourceInfo).filter(Boolean);
-  const sourceLinks = sources.map(({ href, name, icon, className }) => `
-    <a class="theme-button film-source-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+  const sourceLinks = sources.map(({ href, embedUrl, name, icon, className }) => {
+    const label = `
       <span class="film-source-icon film-source-icon--${className}" aria-hidden="true">${icon}</span>
       <span>${escapeHtml(name)}</span>
-      <i class="fas fa-external-link-alt" aria-hidden="true"></i>
-    </a>
-  `).join("");
+    `;
+    const external = `href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"`;
+    return embedUrl ? `
+      <div class="film-source-row">
+        <button type="button" class="theme-button film-source-link" data-film-embed="${escapeHtml(embedUrl)}"
+          data-platform="${escapeHtml(name)}" aria-controls="film-embed-player" aria-pressed="false"
+          aria-label="Смотреть здесь · ${escapeHtml(name)}">
+          ${label}<i class="fas fa-play" aria-hidden="true"></i>
+        </button>
+        <a class="theme-button" ${external} aria-label="Открыть на площадке · ${escapeHtml(name)}" title="Открыть на площадке">
+          <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+        </a>
+      </div>
+    ` : `<a class="theme-button film-source-link" ${external}>
+      ${label}<i class="fas fa-external-link-alt" aria-hidden="true"></i>
+    </a>`;
+  }).join("");
   return `
     <div class="film-viewing-actions">
       ${sources.length
@@ -310,6 +324,7 @@ function renderFilmViewingLinks(film) {
           <button type="submit" class="theme-button" aria-label="Закрыть" autofocus>×</button>
         </form>
         <div class="film-sources-list">${sourceLinks}</div>
+        <div class="film-embed-player" id="film-embed-player" hidden></div>
       </dialog>
     ` : ""}
   `;
@@ -431,9 +446,32 @@ function renderFilmDetail(film, container) {
     </div>
   `;
   container.innerHTML = html;
-  container.querySelector("#film-show-sources")?.addEventListener("click", () => {
-    container.querySelector("#film-sources").showModal();
-  });
+  const sourcesDialog = container.querySelector("#film-sources");
+  if (sourcesDialog) {
+    container.querySelector("#film-show-sources").addEventListener("click", () => sourcesDialog.showModal());
+    const player = sourcesDialog.querySelector("#film-embed-player");
+    const playButtons = sourcesDialog.querySelectorAll("[data-film-embed]");
+    for (const button of playButtons) {
+      button.addEventListener("click", () => {
+        if (button.getAttribute("aria-pressed") === "true") return;
+        const embed = filmEmbedInfo(button.dataset.filmEmbed);
+        if (!embed) return;
+        const frame = document.createElement("iframe");
+        frame.src = embed.embedUrl;
+        frame.title = `Плеер · ${button.dataset.platform}`;
+        frame.allow = "encrypted-media; fullscreen; picture-in-picture";
+        frame.allowFullscreen = true;
+        player.replaceChildren(frame);
+        player.hidden = false;
+        for (const item of playButtons) item.setAttribute("aria-pressed", String(item === button));
+      });
+    }
+    sourcesDialog.addEventListener("close", () => {
+      player.replaceChildren();
+      player.hidden = true;
+      for (const button of playButtons) button.setAttribute("aria-pressed", "false");
+    });
+  }
 }
 
 function createScale(id, name, variant = "base") {

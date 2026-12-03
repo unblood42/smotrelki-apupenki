@@ -362,7 +362,9 @@ function openAdminFilmLinks(id) {
   const form = document.getElementById("admin-film-links-form");
   form.elements.filmId.value = id;
   form.elements.recording.value = filmRecordingUrl(film.watchRecordingUrl) || filmRecordingUrl(film.videoUrl);
-  form.elements.sources.value = Object.values(film.watchSources || {}).join("\n");
+  form.elements.sources.value = Object.values(film.watchSources || {})
+    .map((source) => typeof source === "string" ? source : source?.embedUrl || source?.url || "")
+    .join("\n");
   document.getElementById("admin-film-links-title").textContent = `Ссылки · ${film.title}`;
   document.getElementById("admin-film-links-error").hidden = true;
   dialog.showModal();
@@ -379,6 +381,16 @@ adminFilmLinksDialog.addEventListener("cancel", (event) => {
   if (adminFilmLinksSubmit.disabled) event.preventDefault();
 });
 
+function parseAdminFilmSource(line) {
+  if (!line.startsWith("<")) return filmSourceInfo(line);
+  const template = document.createElement("template");
+  template.innerHTML = line;
+  const frame = template.content.firstChild;
+  if (template.content.childNodes.length !== 1 || frame?.nodeName !== "IFRAME") return null;
+  const embed = filmEmbedInfo(frame.getAttribute("src"));
+  return embed ? filmSourceInfo(embed.embedUrl) : null;
+}
+
 adminFilmLinksForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -390,19 +402,27 @@ adminFilmLinksForm.addEventListener("submit", async (event) => {
   const film = allFilmsFromDb.find((item) => item.id === id);
   const recordingInput = form.elements.recording.value.trim();
   const recording = filmRecordingUrl(recordingInput);
-  const sources = form.elements.sources.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const normalized = sources.map(filmHttpsUrl);
+  const sources = form.elements.sources.value
+    .replace(/<iframe\b[\s\S]*?<\/iframe\s*>/gi, (code) => code.replace(/\r?\n/g, " "))
+    .split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const normalized = sources.map(parseAdminFilmSource);
   if (!film || firebase.auth().currentUser?.uid !== ADMIN_UID ||
       (recordingInput && !recording) || normalized.some((url) => !url)) {
     error.textContent = !film || firebase.auth().currentUser?.uid !== ADMIN_UID
       ? "Фильм недоступен или нет прав на изменение."
       : recordingInput && !recording
         ? "Добавьте HTTPS-ссылку на конкретный пост в канале Telegram."
-        : "Укажите по одной действительной HTTPS-ссылке на строку.";
+        : "Укажите HTTPS-ссылку или официальный код встраивания VK Видео или RUTUBE.";
     error.hidden = false;
     return;
   }
-  const unique = [...new Set(normalized.map((url) => url.href))];
+  const uniqueSources = new Map();
+  for (const { href, embedUrl } of normalized) {
+    if (embedUrl || !uniqueSources.has(href)) {
+      uniqueSources.set(href, embedUrl ? { url: href, embedUrl } : href);
+    }
+  }
+  const unique = [...uniqueSources.values()];
   const updates = { watchRecordingUrl: recording || null, watchSources: unique.length ? unique : null };
   if (filmRecordingUrl(film.videoUrl)) updates.videoUrl = null;
   submit.disabled = true;

@@ -58,7 +58,10 @@ test("catalog and collections are public, with administrator-only writes", async
   await database("PUT", "films/501", admin, { id: 501, title: "Test film", year: 2000 });
   const links = {
     watchRecordingUrl: "https://t.me/demo_channel/123",
-    watchSources: ["https://www.kinopoisk.ru/film/1/", "https://vkvideo.ru/video-1_1"],
+    watchSources: [
+      "https://www.kinopoisk.ru/film/1/",
+      { url: "https://vkvideo.ru/video-1_1", embedUrl: "https://vk.ru/video_ext.php?oid=-1&id=1" },
+    ],
   };
   await database("PATCH", "films/501", viewer, links, 401);
   await database("PATCH", "films/501", admin, links);

@@ -648,8 +648,38 @@ function filmRecordingUrl(value) {
     ? url.href : "";
 }
 
-function filmSourceInfo(value) {
+function filmEmbedInfo(value) {
   const url = filmHttpsUrl(value);
+  if (!url || url.port) return null;
+
+  if (["vk.ru", "vk.com", "vkvideo.ru", "www.vk.ru", "www.vk.com", "www.vkvideo.ru"].includes(url.hostname) &&
+      url.pathname === "/video_ext.php") {
+    const oid = url.searchParams.get("oid");
+    const id = url.searchParams.get("id");
+    const hash = url.searchParams.get("hash");
+    if (!/^-?\d+$/.test(oid || "") || !/^\d+$/.test(id || "") ||
+        (hash && !/^[a-z\d_-]+$/i.test(hash))) return null;
+    const query = new URLSearchParams({ oid, id });
+    if (hash !== null) query.set("hash", hash);
+    return {
+      href: `https://vkvideo.ru/video${oid}_${id}`,
+      embedUrl: `${url.origin}/video_ext.php?${query}`,
+    };
+  }
+
+  const rutubeId = url.pathname.match(/^\/play\/embed\/([a-f\d]{31,32})\/?$/i)?.[1];
+  if (["rutube.ru", "www.rutube.ru"].includes(url.hostname) && rutubeId) {
+    return {
+      href: `https://rutube.ru/video/${rutubeId}/`,
+      embedUrl: `https://rutube.ru/play/embed/${rutubeId}`,
+    };
+  }
+  return null;
+}
+
+function filmSourceInfo(value) {
+  const embed = filmEmbedInfo(typeof value === "string" ? value : value?.embedUrl);
+  const url = filmHttpsUrl(embed?.href || (typeof value === "string" ? value : value?.url));
   if (!url) return null;
   const domainMatches = (domain) =>
     url.hostname === domain || url.hostname.endsWith(`.${domain}`);
@@ -658,12 +688,14 @@ function filmSourceInfo(value) {
     { domain: "vkvideo.ru", name: "VK Видео", icon: "VK", className: "vk" },
     { domain: "rutube.ru", name: "RUTUBE", icon: "R", className: "rutube" },
   ].find((site) => domainMatches(site.domain));
-  const vkVideo = domainMatches("vk.com") && /^\/(?:video|clip)/i.test(url.pathname);
+  const vkVideo = (domainMatches("vk.com") || domainMatches("vk.ru")) &&
+    /^\/(?:video|clip)/i.test(url.pathname);
   return {
-    href: url.href,
     ...(platform || (vkVideo
       ? { name: "VK Видео", icon: "VK", className: "vk" }
       : { name: url.hostname, icon: "↗", className: "other" })),
+    href: url.href,
+    embedUrl: embed?.embedUrl || "",
   };
 }
 

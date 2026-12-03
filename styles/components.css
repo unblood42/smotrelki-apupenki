@@ -83,8 +83,13 @@
 }
 
 .film-links-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(29rem, calc(100% - 24px));
+  height: fit-content;
   max-height: calc(100dvh - 24px);
+  overflow: auto;
   padding: clamp(14px, 3vw, 22px);
   border: 1px solid var(--theme-border);
   border-radius: 16px;
