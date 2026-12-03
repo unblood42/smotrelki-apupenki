@@ -1,9 +1,11 @@
 .film-detail {
+  width: 100%;
   max-width: 1180px;
+  margin-inline: auto;
   padding: 0 clamp(14px, 4vw, 24px) 36px;
 }
 
-.film-detail :is(.film-detail-card, .review-section, .friends-ratings-section, .comments-section) {
+.film-detail :is(.film-detail-card, .film-sources, .review-section, .friends-ratings-section, .comments-section) {
   min-width: 0;
   margin-top: 16px;
   padding: clamp(14px, 3vw, 26px);
@@ -124,7 +126,8 @@
 
 .film-sources-list {
   display: grid;
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 8px;
   margin-top: 12px;
 }
 
@@ -139,23 +142,36 @@
   color: var(--theme-accent);
 }
 
-#film-sources:has(.film-embed-player:not([hidden])) {
-  width: min(52rem, calc(100% - 24px));
+.film-detail .film-sources {
+  scroll-margin-top: 7rem;
+  background:
+    radial-gradient(ellipse at top, color-mix(in srgb, var(--theme-accent) 9%, transparent), transparent 68%),
+    var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+}
+
+.film-sources-content {
+  width: min(100%, 960px);
+  margin-inline: auto;
 }
 
 .film-embed-player:not([hidden]) {
   margin-top: 12px;
-  overflow: hidden;
-  border-radius: 12px;
-  background: #101015;
-  aspect-ratio: 16 / 9;
+  padding: clamp(4px, 0.6vw, 8px);
+  border: 1px solid color-mix(in srgb, var(--theme-border) 65%, var(--theme-accent));
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--theme-inset), var(--theme-surface));
+  box-shadow: var(--theme-shadow);
 }
 
 .film-embed-player iframe {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   border: 0;
+  border-radius: 10px;
+  background: #101015;
+  aspect-ratio: 16 / 9;
 }
 
 .film-source-link {

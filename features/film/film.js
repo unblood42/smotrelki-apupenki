@@ -284,10 +284,22 @@ function friendsRatingsInitials(name) {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
-function renderFilmViewingLinks(film) {
+function renderFilmViewingLinks(film, hasSources) {
   const recording = filmRecordingUrl(film.watchRecordingUrl) || filmRecordingUrl(film.videoUrl);
   const legacyVideo = !filmRecordingUrl(film.videoUrl) && filmHttpsUrl(film.videoUrl);
-  const sources = Object.values(film.watchSources || {}).map(filmSourceInfo).filter(Boolean);
+  return `
+    <div class="film-viewing-actions">
+      ${hasSources
+        ? '<button type="button" class="theme-button theme-button--primary" id="film-show-sources" aria-controls="film-sources" aria-expanded="false"><i class="fas fa-play" aria-hidden="true"></i> Смотреть фильм</button>'
+        : '<p class="film-state">Источники для просмотра фильма пока не добавлены.</p>'}
+      ${recording ? `<a class="theme-button" href="${escapeHtml(recording)}" target="_blank" rel="noopener noreferrer"><i class="fab fa-telegram" aria-hidden="true"></i> Запись нашего просмотра</a>` : ""}
+      ${legacyVideo ? `<a class="theme-button" href="${escapeHtml(legacyVideo.href)}" target="_blank" rel="noopener noreferrer">Видео</a>` : ""}
+    </div>
+  `;
+}
+
+function renderFilmSources(sources) {
+  if (!sources.length) return "";
   const sourceLinks = sources.map(({ href, embedUrl, name, icon, className }) => {
     const label = `
       <span class="film-source-icon film-source-icon--${className}" aria-hidden="true">${icon}</span>
@@ -310,27 +322,21 @@ function renderFilmViewingLinks(film) {
     </a>`;
   }).join("");
   return `
-    <div class="film-viewing-actions">
-      ${sources.length
-        ? '<button type="button" class="theme-button theme-button--primary" id="film-show-sources"><i class="fas fa-play" aria-hidden="true"></i> Смотреть фильм</button>'
-        : '<p class="film-state">Источники для просмотра фильма пока не добавлены.</p>'}
-      ${recording ? `<a class="theme-button" href="${escapeHtml(recording)}" target="_blank" rel="noopener noreferrer"><i class="fab fa-telegram" aria-hidden="true"></i> Запись нашего просмотра</a>` : ""}
-      ${legacyVideo ? `<a class="theme-button" href="${escapeHtml(legacyVideo.href)}" target="_blank" rel="noopener noreferrer">Видео</a>` : ""}
-    </div>
-    ${sources.length ? `
-      <dialog class="film-links-dialog" id="film-sources" aria-labelledby="film-sources-title">
-        <form method="dialog" class="film-links-header">
-          <h3 id="film-sources-title">Где смотреть</h3>
-          <button type="submit" class="theme-button" aria-label="Закрыть" autofocus>×</button>
-        </form>
-        <div class="film-sources-list">${sourceLinks}</div>
+    <section class="film-sources" id="film-sources" aria-labelledby="film-sources-title" hidden>
+      <div class="film-sources-content">
+        <div class="film-links-header">
+          <h3 id="film-sources-title" tabindex="-1">Где смотреть</h3>
+          <button type="button" class="theme-button" id="film-hide-sources">Свернуть</button>
+        </div>
         <div class="film-embed-player" id="film-embed-player" hidden></div>
-      </dialog>
-    ` : ""}
+        <div class="film-sources-list">${sourceLinks}</div>
+      </div>
+    </section>
   `;
 }
 
 function renderFilmDetail(film, container) {
+  const sources = Object.values(film.watchSources || {}).map(filmSourceInfo).filter(Boolean);
   const genresHtml = film.genres
     .map((genre) => `<span class="film-genre">${escapeHtml(genre)}</span>`)
     .join("");
@@ -359,9 +365,10 @@ function renderFilmDetail(film, container) {
         }
         <div id="film-friends-rating-inline" class="film-friends-rating-inline" style="display: none;"></div>
         ${descriptionHtml}
-        ${renderFilmViewingLinks(film)}
+        ${renderFilmViewingLinks(film, sources.length > 0)}
       </div>
     </div>
+    ${renderFilmSources(sources)}
     <div class="review-section">
       <h3>Ваш отзыв</h3>
       <div class="review-hint">
@@ -446,30 +453,52 @@ function renderFilmDetail(film, container) {
     </div>
   `;
   container.innerHTML = html;
-  const sourcesDialog = container.querySelector("#film-sources");
-  if (sourcesDialog) {
-    container.querySelector("#film-show-sources").addEventListener("click", () => sourcesDialog.showModal());
-    const player = sourcesDialog.querySelector("#film-embed-player");
-    const playButtons = sourcesDialog.querySelectorAll("[data-film-embed]");
-    for (const button of playButtons) {
-      button.addEventListener("click", () => {
-        if (button.getAttribute("aria-pressed") === "true") return;
-        const embed = filmEmbedInfo(button.dataset.filmEmbed);
-        if (!embed) return;
-        const frame = document.createElement("iframe");
-        frame.src = embed.embedUrl;
-        frame.title = `Плеер · ${button.dataset.platform}`;
-        frame.allow = "encrypted-media; fullscreen; picture-in-picture";
-        frame.allowFullscreen = true;
-        player.replaceChildren(frame);
-        player.hidden = false;
-        for (const item of playButtons) item.setAttribute("aria-pressed", String(item === button));
-      });
+  setupFilmSources(container);
+}
+
+function setupFilmSources(container) {
+  const panel = container.querySelector("#film-sources");
+  if (!panel) return;
+  const trigger = container.querySelector("#film-show-sources");
+  const heading = panel.querySelector("#film-sources-title");
+  const player = panel.querySelector("#film-embed-player");
+  const playButtons = panel.querySelectorAll("[data-film-embed]");
+
+  function closeSources() {
+    player.replaceChildren();
+    player.hidden = true;
+    for (const button of playButtons) button.setAttribute("aria-pressed", "false");
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.focus();
+  }
+
+  trigger.addEventListener("click", () => {
+    if (!panel.hidden) {
+      closeSources();
+      return;
     }
-    sourcesDialog.addEventListener("close", () => {
-      player.replaceChildren();
-      player.hidden = true;
-      for (const button of playButtons) button.setAttribute("aria-pressed", "false");
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    playButtons[0]?.click();
+    heading.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  });
+  panel.querySelector("#film-hide-sources").addEventListener("click", closeSources);
+
+  for (const button of playButtons) {
+    button.addEventListener("click", () => {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      const embed = filmEmbedInfo(button.dataset.filmEmbed);
+      if (!embed) return;
+      const frame = document.createElement("iframe");
+      frame.src = embed.embedUrl;
+      frame.title = `Плеер · ${button.dataset.platform}`;
+      frame.allow = "encrypted-media; fullscreen; picture-in-picture";
+      frame.allowFullscreen = true;
+      player.replaceChildren(frame);
+      player.hidden = false;
+      for (const item of playButtons) item.setAttribute("aria-pressed", String(item === button));
     });
   }
 }
