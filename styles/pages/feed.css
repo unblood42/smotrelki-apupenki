@@ -201,8 +201,6 @@ a.feed-item:focus-visible {
 
 .feed-item .rating-breakdown {
   padding: 10px;
-  border: 1px solid var(--theme-border);
-  background: var(--theme-inset);
 }
 
 .feed-item .rating-breakdown-grid {
@@ -211,27 +209,13 @@ a.feed-item:focus-visible {
 }
 
 .feed-item .rating-breakdown-cell {
-  --criterion-color: var(--theme-criterion-base);
   padding: 5px 7px;
-  border: 1px solid color-mix(in srgb, var(--criterion-color) 58%, var(--theme-border));
   border-radius: 9px;
-  background: color-mix(in srgb, var(--criterion-color) 10%, var(--theme-surface));
-}
-
-.feed-item .rating-breakdown-cell-subj {
-  --criterion-color: var(--theme-criterion-subjective);
-}
-
-.feed-item :is(.rating-breakdown-label, .rating-breakdown-cell-subj .rating-breakdown-value) {
-  color: var(--theme-text);
 }
 
 .feed-item .rating-breakdown-cell .rating-breakdown-value {
   padding-inline: 4px;
   min-width: 26px;
-  border-color: var(--theme-border);
-  background: var(--theme-surface);
-  color: var(--theme-text);
 }
 
 .feed-item-skeleton :is(.skeleton-avatar, .skeleton-line, .skeleton-poster) {
