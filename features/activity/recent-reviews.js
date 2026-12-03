@@ -1,8 +1,8 @@
 // recent-reviews.js
 // Блок «Свежие отзывы» на главной странице.
-// Показывает 5 последних записей из comments/.
+// Показывает последние записи из comments/.
 
-const RECENT_LIMIT = 5;
+const RECENT_LIMIT = 12;
 
 let recentReviewsAll = [];
 let recentReviewsStatus = null;
@@ -82,9 +82,7 @@ function renderRecentCard(item) {
   // Текст (если есть)
   let textHtml = "";
   if (item.text) {
-    const text =
-      item.text.length > 120 ? item.text.slice(0, 120).trim() + "…" : item.text;
-    textHtml = `<div class="recent-card-text">${escapeHtml(text)}</div>`;
+    textHtml = `<div class="recent-card-text">${escapeHtml(item.text)}</div>`;
   } else if (item.ratingSnapshot) {
     textHtml = `<div class="recent-card-text recent-card-text-muted">поставил оценку</div>`;
   }
@@ -96,13 +94,13 @@ function renderRecentCard(item) {
         <div class="recent-card-film">
           <span class="recent-card-film-title">${escapeHtml(filmTitle)}</span>
           ${filmYear ? `<span class="recent-card-film-year">${escapeHtml(String(filmYear))}</span>` : ""}
+          ${ratingHtml}
         </div>
         <div class="recent-card-author">
           <div class="recent-card-avatar">${escapeHtml(initials)}</div>
           <span>${escapeHtml(author)}</span>
+          <span class="recent-card-date">${escapeHtml(dateStr)}</span>
         </div>
-        <div class="recent-card-date">${escapeHtml(dateStr)}</div>
-        ${ratingHtml}
         ${textHtml}
       </div>
     </a>
@@ -162,8 +160,73 @@ function recentFormatDate(ts) {
   return `${day} ${month} ${d.getFullYear()}`;
 }
 
+function setupRecentReviewTrack(track) {
+  const controls = document.querySelector(".recent-reviews-controls");
+  const previous = controls.querySelector('[data-review-step="-1"]');
+  const next = controls.querySelector('[data-review-step="1"]');
+  let drag = null;
+  let suppressClick = false;
+
+  function updateControls() {
+    const remaining = track.scrollWidth - track.clientWidth;
+    controls.hidden = !track.querySelector("a.recent-card") || remaining <= 1;
+    previous.disabled = track.scrollLeft <= 1;
+    next.disabled = track.scrollLeft >= remaining - 1;
+  }
+
+  controls.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-review-step]");
+    const card = track.querySelector("a.recent-card");
+    if (!button || !card) return;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    track.scrollBy({
+      left: (card.offsetWidth + gap) * Number(button.dataset.reviewStep),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  });
+  track.addEventListener("scroll", updateControls, { passive: true });
+  new ResizeObserver(updateControls).observe(track);
+  new MutationObserver(updateControls).observe(track, { childList: true });
+  updateControls();
+
+  track.addEventListener("pointerdown", (event) => {
+    suppressClick = false;
+    if (event.pointerType !== "mouse" || event.button !== 0 || controls.hidden) return;
+    drag = { id: event.pointerId, x: event.clientX, left: track.scrollLeft };
+  });
+  track.addEventListener("dragstart", (event) => event.preventDefault());
+  track.addEventListener("pointermove", (event) => {
+    if (drag?.id !== event.pointerId || !(event.buttons & 1)) return;
+    const distance = event.clientX - drag.x;
+    if (!suppressClick && Math.abs(distance) < 6) return;
+    if (!suppressClick) {
+      suppressClick = true;
+      track.setPointerCapture(event.pointerId);
+      track.classList.add("is-dragging");
+    }
+    track.scrollLeft = drag.left - distance;
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture", "pointerleave"]) {
+    track.addEventListener(type, (event) => {
+      if (drag?.id !== event.pointerId) return;
+      if (type === "pointerleave" && track.hasPointerCapture(event.pointerId)) return;
+      drag = null;
+      track.classList.remove("is-dragging");
+    });
+  }
+  track.addEventListener("click", (event) => {
+    if (!suppressClick || !event.detail) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  recentReviewSkeletons = document.getElementById("recent-reviews-track")?.innerHTML || "";
+  const track = document.getElementById("recent-reviews-track");
+  if (!track) return;
+  recentReviewSkeletons = track.innerHTML;
+  setupRecentReviewTrack(track);
   observeSignedInQuery(firebase.database().ref("comments"), {
     onSession(user) {
       recentReviewsAll = [];

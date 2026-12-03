@@ -45,41 +45,6 @@
     </div>
 
     <main class="catalog-page">
-      <section class="recent-reviews" id="recent-reviews" aria-labelledby="recent-title" aria-busy="true">
-        <div class="recent-reviews-header">
-          <h2 id="recent-title">Свежие отзывы</h2>
-          <a href="feed.html" class="theme-button">
-            Все отзывы <span aria-hidden="true">→</span>
-          </a>
-        </div>
-        <div class="recent-reviews-track" id="recent-reviews-track">
-          <div class="recent-card recent-card-skeleton" aria-hidden="true">
-            <div class="recent-card-poster skeleton-poster"></div>
-            <div class="recent-card-body">
-              <div class="skeleton-line skeleton-title"></div>
-              <div class="skeleton-line skeleton-year"></div>
-              <div class="skeleton-line skeleton-genres"></div>
-            </div>
-          </div>
-          <div class="recent-card recent-card-skeleton" aria-hidden="true">
-            <div class="recent-card-poster skeleton-poster"></div>
-            <div class="recent-card-body">
-              <div class="skeleton-line skeleton-title"></div>
-              <div class="skeleton-line skeleton-year"></div>
-              <div class="skeleton-line skeleton-genres"></div>
-            </div>
-          </div>
-          <div class="recent-card recent-card-skeleton" aria-hidden="true">
-            <div class="recent-card-poster skeleton-poster"></div>
-            <div class="recent-card-body">
-              <div class="skeleton-line skeleton-title"></div>
-              <div class="skeleton-line skeleton-year"></div>
-              <div class="skeleton-line skeleton-genres"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section class="catalog-section" aria-labelledby="catalog-title">
         <div class="catalog-heading">
           <h2 id="catalog-title">Каталог фильмов</h2>
@@ -142,6 +107,45 @@
             </div>
           </div>
         </div>
+
+        <section class="recent-reviews" id="recent-reviews" aria-labelledby="recent-title" aria-busy="true">
+          <div class="recent-reviews-header">
+            <h2 id="recent-title">Свежие отзывы</h2>
+            <div class="recent-reviews-actions">
+              <div class="recent-reviews-controls" hidden>
+                <button type="button" class="theme-button" data-review-step="-1" aria-label="Предыдущий отзыв" aria-controls="recent-reviews-track"><span aria-hidden="true">‹</span></button>
+                <button type="button" class="theme-button" data-review-step="1" aria-label="Следующий отзыв" aria-controls="recent-reviews-track"><span aria-hidden="true">›</span></button>
+              </div>
+              <a href="feed.html" class="theme-button recent-reviews-link">Все отзывы</a>
+            </div>
+          </div>
+          <div class="recent-reviews-track" id="recent-reviews-track">
+            <div class="recent-card recent-card-skeleton" aria-hidden="true">
+              <div class="recent-card-poster skeleton-poster"></div>
+              <div class="recent-card-body">
+                <div class="skeleton-line skeleton-title"></div>
+                <div class="skeleton-line skeleton-year"></div>
+                <div class="skeleton-line skeleton-genres"></div>
+              </div>
+            </div>
+            <div class="recent-card recent-card-skeleton" aria-hidden="true">
+              <div class="recent-card-poster skeleton-poster"></div>
+              <div class="recent-card-body">
+                <div class="skeleton-line skeleton-title"></div>
+                <div class="skeleton-line skeleton-year"></div>
+                <div class="skeleton-line skeleton-genres"></div>
+              </div>
+            </div>
+            <div class="recent-card recent-card-skeleton" aria-hidden="true">
+              <div class="recent-card-poster skeleton-poster"></div>
+              <div class="recent-card-body">
+                <div class="skeleton-line skeleton-title"></div>
+                <div class="skeleton-line skeleton-year"></div>
+                <div class="skeleton-line skeleton-genres"></div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <div class="films-grid catalog-grid" id="films-container"></div>
       </section>

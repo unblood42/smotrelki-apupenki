@@ -170,9 +170,55 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .catalog-heading h1,
-.catalog-heading h2,
-.recent-reviews-header h2 {
+.catalog-heading h2 {
   font-size: clamp(1.3rem, 3vw, 1.65rem);
+}
+
+.catalog-section > .recent-reviews {
+  margin-top: 16px;
+}
+
+.recent-reviews-header {
+  gap: 4px 12px;
+  margin-bottom: 4px;
+}
+
+.recent-reviews-header h2 {
+  font-size: clamp(1rem, 2.4vw, 1.2rem);
+}
+
+.recent-reviews-link {
+  min-height: 34px;
+  padding: 5px 10px;
+  color: var(--theme-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.recent-reviews-actions,
+.recent-reviews-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.recent-reviews-controls[hidden] {
+  display: none;
+}
+
+.recent-reviews-controls button {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.recent-reviews-link:focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .catalog-heading-actions {
@@ -230,8 +276,21 @@ body:has(> #admin-link) .catalog-back-top {
   scroll-snap-type: x proximity;
   scroll-padding-inline: 4px;
   padding: 4px 4px 10px;
-  scrollbar-color: var(--theme-control-border) transparent;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.recent-reviews-track::-webkit-scrollbar {
+  display: none;
+}
+
+.recent-reviews-track.is-dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.recent-reviews-track.is-dragging a {
+  cursor: inherit;
 }
 
 .recent-card,
@@ -246,10 +305,11 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .recent-card {
+  --review-poster-width: clamp(76px, 7vw, 94px);
   display: grid;
-  grid-template-columns: clamp(82px, 9vw, 112px) minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
+  grid-template-columns: var(--review-poster-width) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 9px;
   min-width: 0;
   padding: 8px;
   color: var(--theme-text);
@@ -257,10 +317,11 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .recent-card-poster {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 2 / 3;
+  min-height: calc(var(--review-poster-width) * 1.5);
   overflow: hidden;
   border-radius: 8px;
   background: var(--theme-inset);
@@ -268,12 +329,14 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .recent-card-poster img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .recent-card.recent-card-skeleton {
@@ -296,8 +359,9 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .recent-card-body {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 4px 4px 4px 0;
   overflow-wrap: anywhere;
 }
@@ -323,6 +387,7 @@ body:has(> #admin-link) .catalog-back-top {
 
 .recent-card-author {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   color: var(--theme-card-meta);
@@ -342,9 +407,18 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 .recent-card-text {
+  margin-top: auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   color: var(--theme-card-meta);
   font-size: 0.88rem;
   line-height: 1.4;
+}
+
+.recent-card-film .comment-rating-badge {
+  margin-inline-start: auto;
 }
 
 .recent-card .comment-rating-score {
@@ -365,6 +439,12 @@ body:has(> #admin-link) .catalog-back-top {
 
 .catalog-error {
   color: var(--theme-error);
+}
+
+.recent-reviews-track.recent-reviews-status {
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  box-shadow: none;
 }
 
 .catalog-filters {
