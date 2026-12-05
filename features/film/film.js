@@ -477,8 +477,6 @@ function renderFilmPosterGallery() {
             <i class="fas fa-times" aria-hidden="true"></i>
           </button>
         </form>
-      </div>
-      <div class="film-poster-gallery-overview">
         <details class="film-poster-language-filter" hidden>
           <summary>Язык постеров <span class="film-poster-language-selection">Все языки</span></summary>
           <div class="film-poster-language-menu">
@@ -486,6 +484,8 @@ function renderFilmPosterGallery() {
             <button type="button" class="theme-button film-poster-language-reset" hidden>Сбросить выбор</button>
           </div>
         </details>
+      </div>
+      <div class="film-poster-gallery-overview">
         <p class="film-state film-poster-gallery-status" role="status" hidden></p>
         <div class="film-poster-gallery-grid"></div>
       </div>
@@ -516,7 +516,7 @@ function setupFilmPosterGallery(container, film) {
   const back = viewer.querySelector(".film-poster-gallery-back");
   const position = viewer.querySelector(".film-poster-gallery-position");
   const nav = viewer.querySelector(".film-poster-gallery-nav");
-  const filter = overview.querySelector(".film-poster-language-filter");
+  const filter = dialog.querySelector(".film-poster-language-filter");
   const options = filter.querySelector(".film-poster-language-options");
   const selection = filter.querySelector(".film-poster-language-selection");
   const reset = filter.querySelector(".film-poster-language-reset");
@@ -597,6 +597,7 @@ function setupFilmPosterGallery(container, film) {
     const button = event.target.closest("[data-poster-index]");
     if (!button) return;
     showPoster(Number(button.dataset.posterIndex));
+    filter.open = false;
     overview.hidden = true;
     viewer.hidden = false;
     back.focus();

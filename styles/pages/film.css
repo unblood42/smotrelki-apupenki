@@ -56,6 +56,23 @@
   backdrop-filter: var(--glass-panel-blur);
 }
 
+.film-poster-gallery[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.film-poster-gallery:has(.film-poster-language-filter[open]) {
+  min-height: min(28rem, calc(100dvh - 24px));
+}
+
+.film-poster-gallery-overview {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
 .film-poster-gallery::backdrop {
   background: rgb(0 0 0 / 24%);
 }
@@ -75,9 +92,14 @@
   margin-bottom: 12px;
 }
 
+.film-poster-gallery-header {
+  z-index: 1;
+  flex-shrink: 0;
+}
+
 .film-poster-language-filter {
   position: relative;
-  margin-bottom: 12px;
+  flex: 0 0 100%;
   padding: 8px 12px;
   border: 1px solid var(--theme-border);
   border-radius: 10px;
@@ -191,6 +213,10 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.film-poster-gallery:has(.film-poster-gallery-viewer:not([hidden])) .film-poster-language-filter {
+  display: none;
 }
 
 .film-poster-gallery .film-poster-gallery-close {
