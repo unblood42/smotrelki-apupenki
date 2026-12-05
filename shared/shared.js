@@ -453,6 +453,41 @@ async function searchMoviesInTMDB(query, year) {
   }
 }
 
+const tmdbPosterRequests = new Map();
+
+function getMoviePostersFromTMDB(tmdbId) {
+  const id = Number(tmdbId);
+  if (!Number.isSafeInteger(id) || id < 1) return Promise.resolve([]);
+  if (!tmdbPosterRequests.has(id)) {
+    const request = fetchWithProxy(`${TMDB_API_URL}/movie/${id}?append_to_response=images`)
+      .then((data) => {
+        if (!Array.isArray(data?.images?.posters)) throw new Error("TMDB не вернул постеры");
+        const posters = new Map();
+        for (const image of data.images.posters) {
+          const path = image?.file_path;
+          if (typeof path !== "string" || !/^\/[a-z\d_-]+\.(?:jpg|jpeg|png|webp)$/i.test(path)) continue;
+          posters.set(path, {
+            path,
+            url: `${TMDB_IMAGE_BASE_URL}${path}`,
+            thumbnailUrl: `${TMDB_IMAGE_BASE_URL.replace(/\/w500$/, "/w185")}${path}`,
+            language: image.iso_639_1 || null,
+          });
+        }
+        return [...posters.values()];
+      })
+      .catch((error) => {
+        tmdbPosterRequests.delete(id);
+        throw error;
+      });
+    tmdbPosterRequests.set(id, request);
+  }
+  return tmdbPosterRequests.get(id);
+}
+
+function resolveFilmPoster(film, automaticPoster) {
+  return (film.tmdbPosterPath && film.poster) || automaticPoster || film.poster;
+}
+
 // ---------- Детали фильма по TMDB id ----------
 // Возвращает обогащённый объект с tmdbId, готовый для сохранения в Firebase.
 async function getMovieDetailsFromTMDB(tmdbId) {
@@ -517,7 +552,7 @@ async function enrichFilmsProgressively(films, onUpdate) {
         if (!tmdbData) return;
         enriched[index] = {
           ...film,
-          poster: tmdbData.poster || film.poster,
+          poster: resolveFilmPoster(film, tmdbData.poster),
           genres:
             film.genres && film.genres.length > 0
               ? film.genres

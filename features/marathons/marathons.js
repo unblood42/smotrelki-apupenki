@@ -23,7 +23,7 @@ async function fetchAndSetFilms() {
       if (tmdbData) {
         return {
           ...film,
-          poster: tmdbData.poster || film.poster,
+          poster: resolveFilmPoster(film, tmdbData.poster),
           genres:
             film.genres && film.genres.length > 0
               ? film.genres

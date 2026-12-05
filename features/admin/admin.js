@@ -204,6 +204,7 @@ async function loadCandidateDetails(tmdbId) {
 // ---------- Превью выбранного фильма ----------
 function renderPreview(film) {
   const previewEl = document.getElementById("admin-preview");
+  const poster = film.tmdbPosterPath ? `${TMDB_IMAGE_BASE_URL}${film.tmdbPosterPath}` : film.poster;
   const genresHtml = (film.genres || [])
     .map((g) => `<span class="film-genre">${escapeHtml(g)}</span>`)
     .join("");
@@ -212,8 +213,8 @@ function renderPreview(film) {
     <div class="admin-preview-card">
       <div class="admin-poster admin-poster-large">
         ${
-          film.poster
-            ? `<img src="${film.poster}" alt="">`
+          poster
+            ? `<img src="${escapeHtml(poster)}" alt="">`
             : '<div class="poster-placeholder"><i class="fas fa-film"></i></div>'
         }
       </div>
@@ -226,6 +227,9 @@ function renderPreview(film) {
         <div>${genresHtml}</div>
         <p class="admin-preview-description">${escapeHtml(film.description || "")}</p>
         <div class="admin-actions">
+          <button type="button" id="admin-poster-choose" class="theme-button" aria-haspopup="dialog">
+            ${film.tmdbPosterPath ? "Сменить постер" : "Выбрать постер"}
+          </button>
           <button id="admin-save-btn" class="theme-button theme-button--primary">
             <i class="fas fa-save"></i> Сохранить в Firebase
           </button>
@@ -240,6 +244,12 @@ function renderPreview(film) {
   document
     .getElementById("admin-save-btn")
     .addEventListener("click", savePendingFilm);
+  document.getElementById("admin-poster-choose").addEventListener("click", () =>
+    openAdminPosterPicker(film, (path) => { film.tmdbPosterPath = path; }, () => {
+      renderPreview(film);
+      document.getElementById("admin-poster-choose").focus();
+    }),
+  );
   document.getElementById("admin-cancel-btn").addEventListener("click", () => {
     pendingFilm = null;
     if (searchCandidates.length > 0) renderCandidates(searchCandidates);
@@ -247,11 +257,103 @@ function renderPreview(film) {
   });
 }
 
+const adminPosterPicker = document.getElementById("admin-poster-picker");
+const adminPosterLanguage = document.getElementById("admin-poster-language");
+const adminPosterOptions = document.getElementById("admin-poster-options");
+const adminPosterStatus = document.getElementById("admin-poster-status");
+const adminPosterAuto = document.getElementById("admin-poster-auto");
+const adminPosterClose = document.getElementById("admin-poster-close");
+adminPosterPicker.addEventListener("cancel", (event) => {
+  if (adminPosterClose.disabled) event.preventDefault();
+});
+const posterLanguageNames = new Intl.DisplayNames(["ru"], { type: "language", fallback: "code" });
+
+function posterLanguageLabel(language) {
+  return language ? posterLanguageNames.of(language) : "Без языка";
+}
+
+async function openAdminPosterPicker(film, applyPoster, onApplied) {
+  const selectPoster = async (path) => {
+    if (adminPosterClose.disabled) return;
+    adminPosterClose.disabled = true;
+    adminPosterAuto.disabled = true;
+    adminPosterOptions.inert = true;
+    const languageWasDisabled = adminPosterLanguage.disabled;
+    adminPosterLanguage.disabled = true;
+    adminPosterStatus.textContent = "Сохраняем выбор…";
+    try {
+      await applyPoster(path);
+      adminPosterPicker.close();
+      onApplied();
+    } catch (error) {
+      console.error(error);
+      adminPosterStatus.textContent = "Не удалось изменить постер. Попробуйте ещё раз.";
+    } finally {
+      adminPosterClose.disabled = false;
+      adminPosterAuto.disabled = !film.tmdbPosterPath;
+      adminPosterOptions.inert = false;
+      adminPosterLanguage.disabled = languageWasDisabled;
+    }
+  };
+  adminPosterAuto.disabled = true;
+  const resetPoster = () => selectPoster("");
+  adminPosterAuto.onclick = resetPoster;
+  const pickerIsCurrent = () => adminPosterPicker.open && adminPosterAuto.onclick === resetPoster;
+  adminPosterLanguage.disabled = true;
+  adminPosterLanguage.replaceChildren(new Option("Все языки", "all"));
+  adminPosterOptions.replaceChildren();
+  adminPosterStatus.textContent = "Загружаем постеры…";
+  document.getElementById("admin-poster-picker-title").textContent = `Постер · ${film.title}`;
+  adminPosterPicker.showModal();
+  try {
+    const posters = await getMoviePostersFromTMDB(film.tmdbId);
+    if (!pickerIsCurrent() || adminPosterClose.disabled) return;
+    const languages = new Set(posters.map(({ language }) => language));
+    const hasRussian = languages.delete("ru");
+    adminPosterLanguage.replaceChildren(
+      new Option("Все языки", "all"),
+      ...(hasRussian ? [new Option(posterLanguageLabel("ru"), "ru")] : []),
+      ...[...languages].map((language) => new Option(posterLanguageLabel(language), language || "none")),
+    );
+    adminPosterLanguage.disabled = adminPosterLanguage.options.length < 3;
+    const renderOptions = () => {
+      const filter = adminPosterLanguage.value;
+      const visiblePosters = filter === "all" ? posters : posters.filter(({ language }) => (language || "none") === filter);
+      adminPosterStatus.textContent = visiblePosters.length ? `Постеров: ${visiblePosters.length}` : "У TMDB пока нет постеров для этого фильма.";
+      adminPosterOptions.replaceChildren(...visiblePosters.map(({ path, thumbnailUrl, language }, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "admin-poster-option";
+        button.setAttribute("aria-label", `Постер ${index + 1} · ${posterLanguageLabel(language)}`);
+        button.setAttribute("aria-pressed", String(path === film.tmdbPosterPath || (!film.tmdbPosterPath && film.poster?.endsWith(path))));
+        const image = new Image();
+        image.src = thumbnailUrl;
+        image.loading = "lazy";
+        image.alt = "";
+        button.append(image, posterLanguageLabel(language));
+        button.addEventListener("click", () => selectPoster(path));
+        return button;
+      }));
+    };
+    adminPosterLanguage.onchange = renderOptions;
+    renderOptions();
+  } catch (error) {
+    if (pickerIsCurrent() && !adminPosterClose.disabled) {
+      adminPosterStatus.textContent = "Не удалось загрузить варианты. Закройте окно и попробуйте ещё раз.";
+    }
+  } finally {
+    if (pickerIsCurrent()) adminPosterAuto.disabled = !film.tmdbPosterPath;
+  }
+}
+
 // ---------- Сохранение в Firebase ----------
 async function savePendingFilm() {
   if (!pendingFilm) return;
+  const film = pendingFilm;
   const btn = document.getElementById("admin-save-btn");
+  const posterButton = document.getElementById("admin-poster-choose");
   btn.disabled = true;
+  posterButton.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Сохраняю...';
 
   try {
@@ -264,17 +366,18 @@ async function savePendingFilm() {
 
     const filmData = {
       id: newId,
-      tmdbId: pendingFilm.tmdbId || null,
-      title: pendingFilm.title,
-      originalTitle: pendingFilm.originalTitle || "",
-      year: pendingFilm.year,
-      poster: pendingFilm.poster || "",
-      director: pendingFilm.director || "",
-      genres: pendingFilm.genres || [],
-      duration: pendingFilm.duration || "",
-      rating: pendingFilm.rating || "",
-      description: pendingFilm.description || "",
-      durationMinutes: pendingFilm.durationMinutes || null,
+      tmdbId: film.tmdbId || null,
+      title: film.title,
+      originalTitle: film.originalTitle || "",
+      year: film.year,
+      poster: film.tmdbPosterPath ? `${TMDB_IMAGE_BASE_URL}${film.tmdbPosterPath}` : film.poster || "",
+      ...(film.tmdbPosterPath ? { tmdbPosterPath: film.tmdbPosterPath } : {}),
+      director: film.director || "",
+      genres: film.genres || [],
+      duration: film.duration || "",
+      rating: film.rating || "",
+      description: film.description || "",
+      durationMinutes: film.durationMinutes || null,
     };
 
     await firebase.database().ref(`films/${newId}`).set(filmData);
@@ -290,6 +393,7 @@ async function savePendingFilm() {
   } catch (e) {
     console.error(e);
     btn.disabled = false;
+    posterButton.disabled = false;
     btn.innerHTML = '<i class="fas fa-save"></i> Сохранить в Firebase';
     alert("Ошибка сохранения: " + e.message);
   }
@@ -304,8 +408,28 @@ adminFilmsList.addEventListener("click", (event) => {
   if (!button) return;
   const id = Number(button.dataset.id);
   if (button.classList.contains("admin-film-links-btn")) openAdminFilmLinks(id);
+  if (button.classList.contains("admin-film-poster-btn")) openExistingAdminFilmPoster(id);
   if (button.classList.contains("admin-delete-btn")) deleteFilm(id);
 });
+
+function openExistingAdminFilmPoster(id) {
+  const film = allFilmsFromDb.find((item) => item.id === id);
+  if (!film?.tmdbId) return;
+  openAdminPosterPicker(film, async (path) => {
+    let poster = path ? `${TMDB_IMAGE_BASE_URL}${path}` : "";
+    if (!path) {
+      const details = await getMovieDetailsFromTMDB(film.tmdbId);
+      if (!details) throw new Error("Не удалось получить стандартный постер TMDB");
+      poster = details.poster;
+    }
+    await firebase.database().ref(`films/${id}`).update({ poster, tmdbPosterPath: path || null });
+    Object.assign(film, { poster, tmdbPosterPath: path || null });
+  }, () => {
+    renderAdminFilms();
+    renderAdminCollectionFilms(allFilmsFromDb);
+    adminFilmsList.querySelector(`.admin-film-poster-btn[data-id="${id}"]`)?.focus();
+  });
+}
 
 async function loadFilmsList() {
   try {
@@ -379,6 +503,11 @@ function renderAdminFilmRow(film) {
             </div>
           </div>
           <div class="admin-film-actions">
+            ${film.tmdbId ? `<button type="button" class="admin-film-poster-btn theme-button"
+              data-id="${film.id}" aria-haspopup="dialog"
+              aria-label="${escapeHtml(`Сменить постер фильма «${film.title}»`)}">
+              <i class="fas fa-image" aria-hidden="true"></i> Постер
+            </button>` : ""}
             <button type="button" class="admin-film-links-btn theme-button${hasLinks ? " has-links" : ""}"
               data-id="${film.id}" aria-haspopup="dialog"
               aria-label="${escapeHtml(`Ссылки фильма «${film.title}». ${summary || "Ссылок нет"}`)}"

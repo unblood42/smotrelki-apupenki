@@ -58,7 +58,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const enrichedFilm = {
         ...film,
-        poster: filmData?.poster || film.poster,
+        poster: resolveFilmPoster(film, filmData?.poster),
         genres: film.genres,
         rating: filmData?.rating || film.rating,
         description: filmData?.description || film.description || "",

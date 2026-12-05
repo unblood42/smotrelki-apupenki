@@ -179,6 +179,71 @@
   gap: 12px;
 }
 
+.admin-poster-picker {
+  width: min(94vw, 48rem);
+  max-height: 85dvh;
+  overflow: auto;
+}
+
+.admin-poster-picker .admin-meta {
+  margin-block: 10px;
+}
+
+.admin-poster-language-field {
+  position: relative;
+  display: inline-flex;
+}
+
+.admin-poster-language-field .theme-field {
+  appearance: none;
+  padding-inline-end: 2rem;
+}
+
+.admin-poster-language-field::after {
+  position: absolute;
+  inset-inline-end: 0.9rem;
+  top: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  border: solid var(--theme-muted);
+  border-width: 0 2px 2px 0;
+  content: "";
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.admin-poster-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+}
+
+.admin-poster-option {
+  display: grid;
+  gap: 5px;
+  padding: 5px;
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 9px;
+  background: var(--theme-inset);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.admin-poster-option img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.admin-poster-option:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: -2px;
+}
+
 .admin-actions {
   margin-top: 6px;
 }

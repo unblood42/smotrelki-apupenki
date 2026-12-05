@@ -55,6 +55,18 @@
           </div>
           <div id="admin-preview"></div>
         </details>
+          <dialog id="admin-poster-picker" class="film-links-dialog admin-poster-picker" aria-labelledby="admin-poster-picker-title">
+            <h3 id="admin-poster-picker-title">Выбрать постер</h3>
+            <div class="admin-actions">
+              <span class="admin-poster-language-field">
+                <select id="admin-poster-language" class="theme-field" aria-label="Язык постера"></select>
+              </span>
+              <button type="button" class="theme-button" id="admin-poster-auto">Автоматический выбор</button>
+              <form method="dialog"><button class="theme-button" id="admin-poster-close">Закрыть</button></form>
+            </div>
+            <p class="admin-meta" id="admin-poster-status" role="status"></p>
+            <div id="admin-poster-options" class="admin-poster-options"></div>
+          </dialog>
 
         <details id="admin-suggestions-block" class="admin-panel admin-disclosure">
           <summary>Предложения друзей <span class="admin-count" id="admin-suggestions-count">0</span></summary>
