@@ -674,6 +674,17 @@ body:has(> #admin-link) .catalog-back-top {
   padding: 0;
 }
 
+@media (min-width: 1600px) {
+  .catalog-page:not(.collections-directory) {
+    width: min(100%, 3200px);
+    padding-inline: clamp(24px, 3vw, 96px);
+  }
+
+  .catalog-page:not(.collections-directory) .catalog-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+}
+
 .catalog-grid .catalog-film-card,
 .catalog-grid .skeleton-card {
   position: relative;
