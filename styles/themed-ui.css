@@ -46,6 +46,7 @@
   border-radius: 12px;
   background: linear-gradient(155deg, rgb(255 255 255 / 17%), rgb(255 255 255 / 5%));
   color: white;
+  font-size: var(--header-control-font);
   list-style: none;
   cursor: pointer;
 }
@@ -90,7 +91,7 @@
 @media (max-width: 600px) {
   .header-inner,
   .header-account {
-    gap: 7px;
+    column-gap: 7px;
   }
 }
 

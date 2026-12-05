@@ -39,8 +39,10 @@ img {
 :root {
   --glass-panel-background: color-mix(in srgb, var(--theme-surface, #fff) 84%, transparent);
   --glass-panel-blur: blur(16px);
-  --floating-button-offset: 24px;
-  --floating-button-size: 52px;
+  --floating-button-offset: clamp(12px, 1.6vw, 36px);
+  --floating-button-size: clamp(44px, calc(39px + 0.9vw), 64px);
+  --floating-button-icon-size: clamp(1.05rem, calc(0.9rem + 0.45vw), 1.6rem);
+  --site-header-gutter: clamp(8px, 1.8vw, 40px);
 }
 
 .genre-dropdown,
@@ -90,13 +92,14 @@ html {
 }
 
 .header {
-  --header-control-height: 48px;
+  --header-control-height: clamp(44px, calc(32px + 1.15vw), 64px);
+  --header-control-font: clamp(0.84rem, calc(0.72rem + 0.23vw), 1.125rem);
   --header-control-border: 1px solid rgb(255 255 255 / 32%);
   --header-background: linear-gradient(135deg, #3498db 0%, #9b59b6 100%);
   color: white;
-  padding: 16px 30px;
+  padding: clamp(10px, 1vw, 24px) clamp(14px, 1.7vw, 48px);
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  margin: 0 clamp(8px, 2vw, 28px) 22px;
+  margin: 0 var(--site-header-gutter) 22px;
   border: 1px solid rgb(255 255 255 / 30%);
   border-radius: clamp(14px, 2vw, 22px);
   position: sticky;
@@ -117,17 +120,17 @@ html {
 }
 
 .header-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
+  column-gap: clamp(8px, 1vw, 24px);
   position: relative;
   z-index: 1;
 }
 
 .header-logo {
-  font-size: clamp(1.45rem, 2.1vw, 1.75rem);
+  justify-self: start;
+  font-size: clamp(1.25rem, calc(0.75rem + 0.85vw), 2.5rem);
   font-weight: 550;
   line-height: 1.15;
   color: white;
@@ -156,13 +159,13 @@ html {
   min-height: var(--header-control-height);
   color: white;
   text-decoration: none;
-  padding: 8px 18px;
+  padding: 6px clamp(8px, 1vw, 24px);
   border-radius: 30px;
   background-color: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(5px);
   border: var(--header-control-border);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--header-control-font);
   line-height: 1.2;
   white-space: nowrap;
   transition: background-color 0.2s;
@@ -179,9 +182,10 @@ html {
 }
 
 .header-account {
+  justify-self: end;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: clamp(6px, 0.65vw, 16px);
   flex-shrink: 0;
 }
 
@@ -194,12 +198,12 @@ html {
   background-color: rgba(255, 255, 255, 0.15);
   padding: 5px 14px 5px 7px;
   border-radius: 30px;
-  font-size: 0.85rem;
+  font-size: var(--header-control-font);
   font-weight: 600;
   white-space: nowrap;
   border: var(--header-control-border);
   box-sizing: border-box;
-  width: clamp(100px, 12vw, 208px);
+  width: clamp(106px, 10.5vw, 260px);
 }
 
 .header-profile #user-email {
@@ -213,8 +217,8 @@ html {
 }
 
 .header-avatar {
-  flex: 0 0 32px;
-  height: 32px;
+  flex: 0 0 calc(var(--header-control-height) * 0.65);
+  height: calc(var(--header-control-height) * 0.65);
   border: var(--header-control-border);
   border-radius: 50%;
   background: linear-gradient(145deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 8%));
@@ -222,9 +226,9 @@ html {
 
 .header-account #auth-button {
   box-sizing: border-box;
-  width: 96px;
+  width: clamp(76px, 6.4vw, 140px);
   min-height: var(--header-control-height);
-  font-size: 0.88rem;
+  font-size: var(--header-control-font);
   padding: 8px 6px;
   white-space: nowrap;
   background-color: rgba(255, 255, 255, 0.2);
@@ -277,7 +281,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.3rem;
+  font-size: var(--floating-button-icon-size);
   text-decoration: none;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), 0 4px 14px rgb(0 0 0 / 18%);
   z-index: 999;
@@ -307,25 +311,20 @@ html {
 }
 
 /* Мобильный вариант */
-@media (max-width: 1050px) {
-  :root {
-    --floating-button-offset: 16px;
-    --floating-button-size: 46px;
-  }
-
+@media (max-width: 1100px) {
   .header {
-    padding: 12px 16px;
+    padding: 8px clamp(8px, 1.5vw, 16px);
   }
 
   .header-inner {
+    display: flex;
     flex-wrap: wrap;
-    gap: 12px;
   }
 
   .header-logo {
     flex: 1;
     min-width: 0;
-    font-size: clamp(1.12rem, 4vw, 1.4rem);
+    font-size: clamp(0.94rem, calc(0.72rem + 0.95vw), 1.4rem);
     white-space: normal;
   }
 
@@ -365,21 +364,16 @@ html {
   }
 
   .header-nav a {
-    padding: 10px 18px;
+    padding: 6px 12px;
     text-align: center;
     border-radius: 12px;
-  }
-
-  .music-fab,
-  #admin-link {
-    font-size: 1.15rem;
   }
 }
 
 @media (max-width: 600px) {
   .header-account #auth-button {
-    width: 80px;
-    padding: 7px 4px;
+    width: auto;
+    padding: 5px 8px;
     font-size: 0.82rem;
   }
 }

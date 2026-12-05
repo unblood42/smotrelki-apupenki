@@ -20,7 +20,7 @@
 .catalog-search-flyout {
   position: absolute;
   top: calc(100% + 8px);
-  inset-inline: clamp(8px, 2vw, 28px);
+  inset-inline: var(--site-header-gutter);
   display: grid;
   gap: 6px;
   pointer-events: none;
@@ -49,16 +49,18 @@
   justify-self: end;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 6px 11px;
-  border: 1px solid var(--theme-control-border);
+  gap: 0.6em;
+  min-height: var(--floating-button-size);
+  padding: 6px clamp(12px, 1.15vw, 28px);
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 60%, var(--theme-control-border));
   border-radius: 999px;
-  background: var(--glass-panel-background);
+  background: linear-gradient(145deg, rgb(51 150 242 / 22%), rgb(151 87 222 / 18%)),
+    var(--glass-panel-background);
   backdrop-filter: var(--glass-panel-blur);
   color: var(--theme-text);
   box-shadow: var(--theme-shadow);
-  font-size: 0.82rem;
+  font-size: clamp(0.875rem, calc(0.72rem + 0.24vw), 1.15rem);
+  font-weight: 600;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -67,7 +69,7 @@
   display: none;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1360px) {
   .catalog-quick-search[aria-expanded="true"] {
     grid-row: 2;
   }
@@ -75,18 +77,18 @@
 
 .quick-search-icon {
   position: relative;
-  width: 11px;
-  height: 11px;
-  margin-right: 2px;
+  width: 0.82em;
+  height: 0.82em;
+  margin-right: 0.15em;
   border: 1.5px solid currentColor;
   border-radius: 50%;
 }
 
 .quick-search-icon::after {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  width: 5px;
+  top: 85%;
+  left: 85%;
+  width: 0.38em;
   height: 1.5px;
   transform: rotate(45deg);
   transform-origin: left center;
@@ -104,22 +106,21 @@
 }
 
 .catalog-back-top {
-  --back-top-size: 44px;
   position: fixed;
   right: var(--floating-button-offset);
-  bottom: calc(var(--floating-button-offset) + (var(--floating-button-size) - var(--back-top-size)) / 2);
+  bottom: var(--floating-button-offset);
   z-index: 998;
   display: grid;
   place-items: center;
-  width: var(--back-top-size);
-  height: var(--back-top-size);
+  width: var(--floating-button-size);
+  height: var(--floating-button-size);
   border: 1px solid var(--theme-control-border);
   border-radius: 12px;
   background: var(--glass-panel-background);
   backdrop-filter: var(--glass-panel-blur);
   box-shadow: var(--theme-shadow);
   color: var(--theme-text);
-  font-size: 1.35rem;
+  font-size: var(--floating-button-icon-size);
   cursor: pointer;
 }
 
