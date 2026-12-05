@@ -38,8 +38,8 @@
       <div id="admin-status" class="admin-panel admin-status" role="status">Проверка доступа...</div>
 
       <div id="admin-content" style="display: none">
-        <section class="admin-panel" aria-labelledby="admin-add-title">
-          <h2 id="admin-add-title">Добавить фильм</h2>
+        <details class="admin-panel admin-disclosure">
+          <summary>Добавить фильм</summary>
           <div class="admin-search">
             <div class="admin-search-title">
               <label for="admin-title">Название</label>
@@ -54,17 +54,17 @@
             </button>
           </div>
           <div id="admin-preview"></div>
-        </section>
+        </details>
 
-        <section id="admin-suggestions-block" class="admin-panel" aria-labelledby="admin-suggestions-title">
-          <h2 id="admin-suggestions-title">Предложения друзей <span class="admin-count" id="admin-suggestions-count">0</span></h2>
+        <details id="admin-suggestions-block" class="admin-panel admin-disclosure">
+          <summary>Предложения друзей <span class="admin-count" id="admin-suggestions-count">0</span></summary>
           <div id="admin-suggestions-list" class="admin-list">
             <p class="admin-muted">Загрузка...</p>
           </div>
-        </section>
+        </details>
 
-        <section class="admin-panel" aria-labelledby="admin-collections-title">
-          <h2 id="admin-collections-title">Коллекции</h2>
+        <details class="admin-panel admin-disclosure" id="admin-collections-block">
+          <summary>Коллекции</summary>
           <div id="admin-collections-list" class="admin-list"></div>
           <form id="admin-collection-form" class="admin-collection-form">
             <fieldset id="admin-collection-fields" class="admin-collection-fields" disabled>
@@ -135,14 +135,19 @@
             </fieldset>
           </form>
           <p id="admin-collections-status" class="admin-collections-status" role="status"></p>
-        </section>
+        </details>
 
         <section class="admin-panel" aria-labelledby="admin-films-title">
-          <h2 id="admin-films-title">Все фильмы <span class="admin-count" id="admin-count">0</span></h2>
+          <div class="admin-catalog-heading">
+            <h2 id="admin-films-title">Все фильмы <span class="admin-count" id="admin-count">0</span></h2>
+            <input type="search" id="admin-films-search" class="theme-field" disabled
+              aria-label="Поиск по списку фильмов" placeholder="Название, режиссёр или #ID" />
+          </div>
           <div id="admin-films-list" class="admin-list"></div>
           <dialog id="admin-film-links" class="film-links-dialog" aria-labelledby="admin-film-links-title">
             <form id="admin-film-links-form" class="admin-film-links-form">
               <h3 id="admin-film-links-title">Ссылки фильма</h3>
+              <p id="admin-film-links-summary" class="admin-meta"></p>
               <input type="hidden" name="filmId">
               <label>Запись нашего просмотра в Telegram
                 <input class="theme-field" name="recording" type="url" placeholder="https://t.me/канал/123">

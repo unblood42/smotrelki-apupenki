@@ -42,6 +42,66 @@
   font-size: clamp(1.1rem, 3vw, 1.4rem);
 }
 
+.admin-disclosure {
+  padding-block: 0;
+}
+
+.admin-disclosure[open] {
+  padding-bottom: 14px;
+}
+
+.admin-disclosure > summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  color: var(--theme-text);
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-disclosure > summary::after {
+  width: 7px;
+  height: 7px;
+  margin-inline: auto 4px;
+  border: solid var(--theme-muted);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.admin-disclosure[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.admin-disclosure > summary:focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.admin-catalog-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.admin-catalog-heading h2 {
+  margin: 0;
+}
+
+.admin-catalog-heading .theme-field {
+  width: min(100%, 20rem);
+}
+
 .admin-status {
   background: var(--glass-panel-background);
   backdrop-filter: var(--glass-panel-blur);
@@ -343,9 +403,37 @@
   gap: 6px;
 }
 
+.admin-film-links-btn.has-links {
+  border-color: color-mix(in srgb, var(--admin-success) 55%, var(--theme-border));
+  background: color-mix(in srgb, var(--admin-success) 10%, var(--theme-inset));
+  color: var(--admin-success);
+}
+
+.admin-link-count,
+.admin-recording-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-recording-badge {
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+
 .admin-film-links-form {
   display: grid;
   gap: 12px;
+}
+
+#admin-film-links-summary {
+  overflow-wrap: anywhere;
 }
 
 .admin-film-links-form label {

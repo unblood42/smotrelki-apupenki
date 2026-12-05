@@ -296,11 +296,18 @@ async function savePendingFilm() {
 }
 
 // ---------- Список всех фильмов ----------
-async function loadFilmsList() {
-  const container = document.getElementById("admin-films-list");
-  const countEl = document.getElementById("admin-count");
-  if (!container) return;
+const adminFilmsList = document.getElementById("admin-films-list");
+const adminFilmsSearch = document.getElementById("admin-films-search");
+adminFilmsSearch.addEventListener("input", renderAdminFilms);
+adminFilmsList.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-id]");
+  if (!button) return;
+  const id = Number(button.dataset.id);
+  if (button.classList.contains("admin-film-links-btn")) openAdminFilmLinks(id);
+  if (button.classList.contains("admin-delete-btn")) deleteFilm(id);
+});
 
+async function loadFilmsList() {
   try {
     const snap = await firebase.database().ref("films").once("value");
     const data = snap.val() || {};
@@ -308,51 +315,84 @@ async function loadFilmsList() {
       .map((k) => ({ id: Number(k), ...data[k] }))
       .sort((a, b) => a.id - b.id);
 
-    countEl.textContent = allFilmsFromDb.length;
+    document.getElementById("admin-count").textContent = allFilmsFromDb.length;
     renderAdminCollectionFilms(allFilmsFromDb);
+    adminFilmsSearch.disabled = false;
+    renderAdminFilms();
+  } catch (e) {
+    console.error(e);
+    adminFilmsSearch.disabled = true;
+    adminFilmsList.innerHTML = `<p class="admin-error">Ошибка загрузки: ${escapeHtml(e.message)}</p>`;
+  }
+}
 
-    container.innerHTML = allFilmsFromDb
-      .map(
-        (f) => `
+function renderAdminFilms() {
+  const query = adminFilmsSearch.value.trim().toLowerCase();
+  const films = allFilmsFromDb.filter(({ id, title, director }) =>
+    query.startsWith("#")
+      ? String(id) === query.slice(1).trim()
+      : `${title || ""} ${director || ""}`.toLowerCase().includes(query),
+  );
+  adminFilmsList.innerHTML = films.map(renderAdminFilmRow).join("") ||
+    `<p class="admin-muted">${query ? "Фильмы по этому запросу не найдены." : "В каталоге пока нет фильмов."}</p>`;
+}
+
+function getAdminFilmLinkSummary(film) {
+  const recording = filmRecordingUrl(film.watchRecordingUrl) || filmRecordingUrl(film.videoUrl);
+  const legacySource = !filmRecordingUrl(film.videoUrl) && filmSourceInfo(film.videoUrl);
+  const sources = new Map(
+    Object.values(film.watchSources || {}).map(filmSourceInfo).filter(Boolean)
+      .map((source) => [source.href, source]),
+  );
+  if (legacySource) sources.set(legacySource.href, legacySource);
+
+  const platforms = new Map();
+  for (const { name } of sources.values()) {
+    platforms.set(name, (platforms.get(name) || 0) + 1);
+  }
+  const labels = [...platforms].map(([name, count]) => count > 1 ? `${name} ×${count}` : name);
+  const summary = [
+    labels.length ? `Источники (${sources.size}): ${labels.join(", ")}` : "",
+    recording ? "Запись нашего просмотра в Telegram" : "",
+  ].filter(Boolean).join(" · ");
+  return { sourceCount: sources.size, recording, summary };
+}
+
+function renderAdminFilmRow(film) {
+  const { sourceCount, recording, summary } = getAdminFilmLinkSummary(film);
+  const hasLinks = sourceCount > 0 || Boolean(recording);
+  return `
         <div class="admin-row">
-          <span class="admin-meta admin-film-id">#${f.id}</span>
+          <span class="admin-meta admin-film-id">#${film.id}</span>
           <div class="admin-poster">
             ${
-              f.poster
-                ? `<img src="${f.poster}" alt="" loading="lazy">`
+              film.poster
+                ? `<img src="${escapeHtml(film.poster)}" alt="" loading="lazy">`
                 : '<span aria-hidden="true">—</span>'
             }
           </div>
           <div class="admin-row-info">
-            <div class="admin-row-title">${escapeHtml(f.title)}</div>
+            <div class="admin-row-title">${escapeHtml(film.title)}</div>
             <div class="admin-meta">
-              ${f.year || "—"} · ${escapeHtml(f.director || "—")}
-              ${f.tmdbId ? `· <span class="admin-muted">TMDB ${f.tmdbId}</span>` : '· <span class="admin-warning">нет tmdbId</span>'}
+              ${film.year || "—"} · ${escapeHtml(film.director || "—")}
+              ${film.tmdbId ? `· <span class="admin-muted">TMDB ${film.tmdbId}</span>` : '· <span class="admin-warning">нет tmdbId</span>'}
             </div>
           </div>
           <div class="admin-film-actions">
-            <button type="button" class="admin-film-links-btn theme-button" data-id="${f.id}" aria-label="Ссылки фильма: ${escapeHtml(f.title)}">
+            <button type="button" class="admin-film-links-btn theme-button${hasLinks ? " has-links" : ""}"
+              data-id="${film.id}" aria-haspopup="dialog"
+              aria-label="${escapeHtml(`Ссылки фильма «${film.title}». ${summary || "Ссылок нет"}`)}"
+              title="${escapeHtml(summary || "Добавить ссылки")}">
               <i class="fas fa-link" aria-hidden="true"></i> Ссылки
+              ${sourceCount ? `<span class="admin-link-count">${sourceCount}</span>` : ""}
+              ${recording ? '<span class="admin-recording-badge"><i class="fab fa-telegram" aria-hidden="true"></i> Запись</span>' : ""}
             </button>
-            <button class="admin-delete-btn theme-button theme-button--danger" data-id="${f.id}" aria-label="Удалить фильм: ${escapeHtml(f.title)}">
+            <button type="button" class="admin-delete-btn theme-button theme-button--danger" data-id="${film.id}" aria-label="Удалить фильм: ${escapeHtml(film.title)}">
               <i class="fas fa-trash" aria-hidden="true"></i> Удалить
             </button>
           </div>
         </div>
-      `,
-      )
-      .join("");
-
-    container.querySelectorAll(".admin-delete-btn").forEach((btn) => {
-      btn.addEventListener("click", () => deleteFilm(Number(btn.dataset.id)));
-    });
-    container.querySelectorAll(".admin-film-links-btn").forEach((btn) => {
-      btn.addEventListener("click", () => openAdminFilmLinks(Number(btn.dataset.id)));
-    });
-  } catch (e) {
-    console.error(e);
-    container.innerHTML = `<p class="admin-error">Ошибка загрузки: ${e.message}</p>`;
-  }
+      `;
 }
 
 function openAdminFilmLinks(id) {
@@ -360,12 +400,14 @@ function openAdminFilmLinks(id) {
   if (!film) return;
   const dialog = document.getElementById("admin-film-links");
   const form = document.getElementById("admin-film-links-form");
+  const { recording, summary } = getAdminFilmLinkSummary(film);
   form.elements.filmId.value = id;
-  form.elements.recording.value = filmRecordingUrl(film.watchRecordingUrl) || filmRecordingUrl(film.videoUrl);
+  form.elements.recording.value = recording;
   form.elements.sources.value = Object.values(film.watchSources || {})
     .map((source) => typeof source === "string" ? source : source?.embedUrl || source?.url || "")
     .join("\n");
   document.getElementById("admin-film-links-title").textContent = `Ссылки · ${film.title}`;
+  document.getElementById("admin-film-links-summary").textContent = summary || "Ссылок пока нет.";
   document.getElementById("admin-film-links-error").hidden = true;
   dialog.showModal();
 }
