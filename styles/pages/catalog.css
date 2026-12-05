@@ -237,6 +237,10 @@ body:has(> #admin-link) .catalog-back-top {
   margin-top: 26px;
 }
 
+.catalog-section-home {
+  margin-top: 0;
+}
+
 #catalog-title {
   scroll-margin-top: 7rem;
 }
