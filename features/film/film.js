@@ -58,6 +58,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const enrichedFilm = {
         ...film,
+        tmdbId: film.tmdbId || filmData?.tmdbId,
         poster: resolveFilmPoster(film, filmData?.poster),
         genres: film.genres,
         rating: filmData?.rating || film.rating,
@@ -86,8 +87,11 @@ function renderFilmDetailSkeleton(container) {
 
   container.innerHTML = `
     <div class="film-detail-card film-detail-skeleton">
-      <div class="film-detail-poster">
-        <div class="skeleton-poster" style="aspect-ratio: 2/3; border-radius: 8px;"></div>
+      <div class="film-poster-column" aria-hidden="true">
+        <div class="film-detail-poster">
+          <div class="skeleton-poster" style="aspect-ratio: 2/3; border-radius: 8px;"></div>
+        </div>
+        <div class="skeleton-line film-poster-gallery-trigger film-poster-gallery-placeholder"></div>
       </div>
       <div class="film-detail-info">
         <div class="skeleton-line skeleton-title" style="height: 26px; width: 70%; margin-bottom: 20px;"></div>
@@ -352,7 +356,12 @@ function renderFilmDetail(film, container) {
 
   const html = `
     <div class="film-detail-card">
-      <div class="film-detail-poster">${posterHtml}</div>
+      <div class="film-poster-column">
+        <div class="film-detail-poster">${posterHtml}</div>
+        ${film.tmdbId ? `<button type="button" class="theme-button film-poster-gallery-trigger" aria-haspopup="dialog">
+          <i class="fas fa-images" aria-hidden="true"></i> Другие постеры
+        </button>` : ""}
+      </div>
       <div class="film-detail-info">
         <h2>${escapeHtml(film.title)}</h2>
         <p class="film-detail-meta">${escapeHtml(String(film.year || "Год неизвестен"))} · ${durationText}</p>
@@ -368,6 +377,7 @@ function renderFilmDetail(film, container) {
         ${renderFilmViewingLinks(film, sources.length > 0)}
       </div>
     </div>
+    ${film.tmdbId ? renderFilmPosterGallery() : ""}
     ${renderFilmSources(sources)}
     <div class="review-section">
       <h3>Ваш отзыв</h3>
@@ -453,7 +463,175 @@ function renderFilmDetail(film, container) {
     </div>
   `;
   container.innerHTML = html;
+  setupFilmPosterGallery(container, film);
   setupFilmSources(container);
+}
+
+function renderFilmPosterGallery() {
+  return `
+    <dialog class="film-links-dialog film-poster-gallery" aria-labelledby="film-poster-gallery-title">
+      <div class="film-poster-gallery-header">
+        <h3 id="film-poster-gallery-title">Постеры фильма</h3>
+        <form method="dialog">
+          <button type="submit" class="theme-button film-poster-gallery-close" aria-label="Закрыть галерею" autofocus>
+            <i class="fas fa-times" aria-hidden="true"></i>
+          </button>
+        </form>
+      </div>
+      <div class="film-poster-gallery-overview">
+        <details class="film-poster-language-filter" hidden>
+          <summary>Язык постеров <span class="film-poster-language-selection">Все языки</span></summary>
+          <div class="film-poster-language-menu">
+            <fieldset class="film-poster-language-options" aria-label="Языки постеров"></fieldset>
+            <button type="button" class="theme-button film-poster-language-reset" hidden>Сбросить выбор</button>
+          </div>
+        </details>
+        <p class="film-state film-poster-gallery-status" role="status" hidden></p>
+        <div class="film-poster-gallery-grid"></div>
+      </div>
+      <div class="film-poster-gallery-viewer" hidden>
+        <div class="film-poster-gallery-toolbar">
+          <button type="button" class="theme-button film-poster-gallery-back">К списку</button>
+          <span class="film-poster-gallery-position" role="status"></span>
+          <div class="film-poster-gallery-nav">
+            <button type="button" class="theme-button" data-poster-step="-1" aria-label="Предыдущий постер">←</button>
+            <button type="button" class="theme-button" data-poster-step="1" aria-label="Следующий постер">→</button>
+          </div>
+        </div>
+        <img class="film-poster-gallery-image" alt="">
+      </div>
+    </dialog>
+  `;
+}
+
+function setupFilmPosterGallery(container, film) {
+  const trigger = container.querySelector(".film-poster-gallery-trigger");
+  if (!trigger) return;
+  const dialog = container.querySelector(".film-poster-gallery");
+  const overview = dialog.querySelector(".film-poster-gallery-overview");
+  const grid = dialog.querySelector(".film-poster-gallery-grid");
+  const status = dialog.querySelector(".film-poster-gallery-status");
+  const viewer = dialog.querySelector(".film-poster-gallery-viewer");
+  const image = viewer.querySelector("img");
+  const back = viewer.querySelector(".film-poster-gallery-back");
+  const position = viewer.querySelector(".film-poster-gallery-position");
+  const nav = viewer.querySelector(".film-poster-gallery-nav");
+  const filter = overview.querySelector(".film-poster-language-filter");
+  const options = filter.querySelector(".film-poster-language-options");
+  const selection = filter.querySelector(".film-poster-language-selection");
+  const reset = filter.querySelector(".film-poster-language-reset");
+  let posters = null;
+  let visiblePosters = [];
+  let index = 0;
+
+  function renderPosterGrid() {
+    const checked = [...options.querySelectorAll("input:checked")];
+    const languages = new Set(checked.map((input) => input.value));
+    visiblePosters = languages.size
+      ? posters.filter(({ language }) => languages.has(language || "none"))
+      : posters;
+    selection.textContent = languages.size ? `Выбрано: ${languages.size}` : "Все языки";
+    reset.hidden = !languages.size;
+    status.hidden = visiblePosters.length > 0;
+    status.textContent = "В TMDB пока нет постеров для этого фильма.";
+    nav.hidden = visiblePosters.length < 2;
+    grid.innerHTML = visiblePosters.map(({ thumbnailUrl }, i) => `
+      <button type="button" class="film-poster-gallery-thumb" data-poster-index="${i}" aria-label="Открыть постер ${i + 1}">
+        <img src="${escapeHtml(thumbnailUrl)}" loading="lazy" alt="">
+      </button>
+    `).join("");
+  }
+
+  function setupLanguageOptions() {
+    const available = new Set(posters.map(({ language }) => language || "none"));
+    filter.hidden = available.size < 2;
+    const preferred = ["ru", "en", "none"].filter((language) => available.delete(language));
+    const names = new Intl.DisplayNames(["ru"], { type: "language", fallback: "code" });
+    for (const language of [...preferred, ...available]) {
+      const label = document.createElement("label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = language;
+      label.append(checkbox, language === "none" ? "Без языка" : names.of(language));
+      options.append(label);
+    }
+  }
+
+  function showPoster(nextIndex) {
+    index = (nextIndex + visiblePosters.length) % visiblePosters.length;
+    image.alt = `Постер ${index + 1} к фильму «${film.title}»`;
+    image.src = visiblePosters[index].url;
+    position.textContent = `${index + 1} из ${visiblePosters.length}`;
+  }
+
+  function returnToGrid() {
+    viewer.hidden = true;
+    overview.hidden = false;
+    grid.children[index]?.focus();
+  }
+
+  trigger.addEventListener("click", async () => {
+    dialog.showModal();
+    if (posters) return;
+    status.hidden = false;
+    status.textContent = "Загружаем постеры…";
+    try {
+      const loaded = await getMoviePostersFromTMDB(film.tmdbId);
+      if (posters) return;
+      posters = loaded;
+      setupLanguageOptions();
+      renderPosterGrid();
+    } catch (error) {
+      status.textContent = "Не удалось загрузить постеры. Закройте галерею и попробуйте снова.";
+    }
+  });
+
+  options.addEventListener("change", renderPosterGrid);
+  reset.addEventListener("click", () => {
+    for (const input of options.querySelectorAll("input:checked")) input.checked = false;
+    renderPosterGrid();
+    filter.querySelector("summary").focus();
+  });
+
+  grid.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-poster-index]");
+    if (!button) return;
+    showPoster(Number(button.dataset.posterIndex));
+    overview.hidden = true;
+    viewer.hidden = false;
+    back.focus();
+  });
+
+  nav.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-poster-step]");
+    if (button) showPoster(index + Number(button.dataset.posterStep));
+  });
+  back.addEventListener("click", returnToGrid);
+  dialog.addEventListener("keydown", (event) => {
+    if (viewer.hidden || visiblePosters.length < 2) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      showPoster(index + (event.key === "ArrowLeft" ? -1 : 1));
+    }
+  });
+  dialog.addEventListener("cancel", (event) => {
+    if (viewer.hidden) {
+      if (filter.open) {
+        event.preventDefault();
+        filter.open = false;
+        filter.querySelector("summary").focus();
+      }
+      return;
+    }
+    event.preventDefault();
+    returnToGrid();
+  });
+  dialog.addEventListener("close", () => {
+    filter.open = false;
+    viewer.hidden = true;
+    overview.hidden = false;
+    trigger.focus();
+  });
 }
 
 function setupFilmSources(container) {
