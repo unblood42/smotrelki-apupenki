@@ -19,7 +19,7 @@
 
 .marathons-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 16px;
 }
 
@@ -56,8 +56,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 16 / 9;
+  width: min(calc(100% - 16px), 300px);
+  aspect-ratio: 2 / 3;
   margin: 8px 8px 0;
+  margin-inline: auto;
   overflow: hidden;
   border-radius: 8px;
   background: linear-gradient(145deg, var(--theme-inset), var(--theme-secondary-hover));
@@ -117,6 +119,27 @@
   padding: 3px 7px;
   background: var(--theme-inset);
   font-variant-numeric: tabular-nums;
+}
+
+.marathon-card-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  flex-basis: 100%;
+  margin-bottom: 4px;
+}
+
+.marathon-card-progress strong {
+  color: var(--theme-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.marathon-card-progress progress,
+.marathon-card-progress .skeleton-line:last-child {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--theme-accent);
 }
 
 .marathon-card-wrapper .marathon-delete-btn {

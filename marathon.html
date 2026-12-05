@@ -9,6 +9,12 @@
     <link rel="stylesheet" href="styles/style.css" />
     <link rel="stylesheet" href="styles/components.css" />
     <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css"
+      integrity="sha384-6LFfkTKLRlzFtgx8xsWyBdKGpcMMQTkv+dB7rAbugeJAu1Ym2q1Aji1cjHBG12Xh"
+      crossorigin="anonymous"
+    />
     <link rel="stylesheet" href="styles/pages/marathon.css" />
     <link
       rel="stylesheet"
@@ -35,11 +41,62 @@
 
     <main>
       <div class="marathon-detail">
-        <!-- Контейнер для обложки -->
-        <div class="marathon-cover"></div>
+        <a class="theme-button marathon-back" href="marathons.html">
+          <span class="marathon-back-arrow" aria-hidden="true">←</span>
+          К списку марафонов
+        </a>
 
-        <div class="marathon-heading">
+        <div id="marathon-loading" class="marathon-loading" role="status" aria-label="Загрузка марафона">
+          <div class="marathon-overview marathon-overview-loading" aria-hidden="true">
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line skeleton-genres"></div>
+            <div class="marathon-cover skeleton-poster"></div>
+            <div class="marathon-progress skeleton-line"></div>
+          </div>
+          <div class="marathon-toolbar marathon-toolbar-loading" aria-hidden="true">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="films-grid marathon-films" aria-hidden="true">
+            <div class="marathon-film-card">
+              <div class="marathon-film-poster skeleton-poster"></div>
+              <div class="marathon-film-body">
+                <div class="skeleton-line skeleton-title"></div>
+              </div>
+            </div>
+            <div class="marathon-film-card">
+              <div class="marathon-film-poster skeleton-poster"></div>
+              <div class="marathon-film-body">
+                <div class="skeleton-line skeleton-title"></div>
+              </div>
+            </div>
+            <div class="marathon-film-card">
+              <div class="marathon-film-poster skeleton-poster"></div>
+              <div class="marathon-film-body">
+                <div class="skeleton-line skeleton-title"></div>
+              </div>
+            </div>
+            <div class="marathon-film-card">
+              <div class="marathon-film-poster skeleton-poster"></div>
+              <div class="marathon-film-body">
+                <div class="skeleton-line skeleton-title"></div>
+              </div>
+            </div>
+            <div class="marathon-film-card">
+              <div class="marathon-film-poster skeleton-poster"></div>
+              <div class="marathon-film-body">
+                <div class="skeleton-line skeleton-title"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p id="marathon-load-status" class="marathon-empty" role="status" hidden></p>
+
+        <div id="marathon-overview" class="marathon-overview" hidden>
           <h2 id="marathon-title">Название марафона</h2>
+          <div id="marathon-cover" class="marathon-cover"></div>
+          <p id="marathon-desc" class="marathon-description">Описание</p>
+          <div id="marathon-progress" class="marathon-progress"></div>
           <div class="marathon-actions">
             <button
               id="edit-marathon"
@@ -57,36 +114,32 @@
             </button>
           </div>
         </div>
-        <p id="marathon-desc" class="marathon-description">Описание</p>
-        <div id="marathon-members" class="marathon-members"></div>
-        <div id="marathon-progress" class="marathon-progress"></div>
 
-        <!-- Блок добавления фильма с автокомплитом -->
-        <div class="marathon-search">
-          <div class="marathon-search-row">
-            <input
-              type="text"
-              id="film-search"
-              aria-label="Поиск фильма"
-              placeholder="Поиск по названию или режиссёру..."
-              class="theme-field"
-            />
-            <button id="add-film-btn" class="theme-button theme-button--primary">
-              <i class="fas fa-plus"></i> Добавить
-            </button>
-          </div>
-          <!-- Контейнер подсказок -->
-          <div
-            id="marathon-suggestions"
-            class="marathon-suggestions"
-            style="display: none"
-          >
-            <!-- сюда будут подставляться варианты -->
+        <div id="marathon-toolbar" class="marathon-toolbar" hidden>
+          <div id="marathon-members" class="marathon-members"></div>
+          <div class="marathon-search">
+            <div class="marathon-search-row">
+              <input
+                type="text"
+                id="film-search"
+                aria-label="Поиск фильма"
+                placeholder="Название или режиссёр"
+                class="theme-field"
+              />
+              <button id="add-film-btn" class="theme-button theme-button--primary">
+                <i class="fas fa-plus"></i> Добавить
+              </button>
+            </div>
+            <div
+              id="marathon-suggestions"
+              class="marathon-suggestions"
+              style="display: none"
+            ></div>
           </div>
         </div>
 
         <!-- Список фильмов марафона -->
-        <div id="marathon-films" class="films-grid marathon-films">
+        <div id="marathon-films" class="films-grid marathon-films" hidden>
           <!-- Фильмы будут здесь -->
         </div>
       </div>
@@ -123,7 +176,10 @@
               id="edit-marathon-cover-btn"
               class="theme-button"
             >
-              <i class="fas fa-image"></i> Загрузить файл
+              <i class="fas fa-image" aria-hidden="true"></i> Выбрать файл
+            </button>
+            <button type="button" id="edit-marathon-cover-crop" class="theme-button" hidden>
+              <i class="fas fa-crop-alt" aria-hidden="true"></i> Кадрировать обложку
             </button>
             <span id="edit-marathon-cover-filename" class="cover-filename"
               >Файл не выбран</span
@@ -154,7 +210,7 @@
             </div>
           </div>
 
-          <div id="edit-marathon-error" class="marathon-edit-error"></div>
+          <div id="edit-marathon-error" class="marathon-edit-error" role="alert"></div>
 
           <div class="marathon-edit-actions">
             <button class="theme-button" id="edit-marathon-cancel">
@@ -168,6 +224,28 @@
           </div>
         </div>
       </div>
+      <dialog id="cover-editor" class="theme-dialog-panel cover-editor" aria-labelledby="cover-editor-title">
+        <h3 id="cover-editor-title">Кадрирование обложки · 2:3</h3>
+        <div class="cover-editor-workspace">
+          <div class="cover-editor-stage"><img id="cover-editor-image" alt="Исходное изображение"></div>
+          <figure>
+            <figcaption>Результат</figcaption>
+            <div id="cover-editor-preview" class="cover-editor-preview" aria-hidden="true"></div>
+          </figure>
+        </div>
+        <div class="cover-editor-controls" role="group" aria-label="Обработка изображения">
+          <button type="button" class="theme-button" data-zoom="0.15" disabled>Увеличить</button>
+          <button type="button" class="theme-button" data-zoom="-0.15" disabled>Уменьшить</button>
+          <button type="button" class="theme-button" data-rotate="-90" aria-label="Повернуть влево" disabled>↶ 90°</button>
+          <button type="button" class="theme-button" data-rotate="90" aria-label="Повернуть вправо" disabled>↷ 90°</button>
+        </div>
+        <div id="cover-editor-error" class="marathon-edit-error" role="status"></div>
+        <div class="cover-editor-controls">
+          <button type="button" class="theme-button" id="cover-editor-cancel" autofocus>Отмена</button>
+          <button type="button" class="theme-button" id="cover-editor-original" disabled>Использовать целиком</button>
+          <button type="button" class="theme-button theme-button--primary" id="cover-editor-apply" disabled>Применить кадр</button>
+        </div>
+      </dialog>
     </main>
 
     <footer class="footer">
@@ -195,6 +273,12 @@
     <script src="shared/auth.js"></script>
     <script src="shared/shared.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"
+      integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir"
+      crossorigin="anonymous"
+    ></script>
     <script src="features/marathons/marathon-detail.js"></script>
   </body>
 </html>

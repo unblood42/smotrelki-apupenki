@@ -3,6 +3,7 @@
 
 // ---------- Глобальные переменные ----------
 const marathonsList = document.getElementById("marathons-list");
+const marathonsLoading = document.getElementById("marathons-loading");
 const createBtn = document.getElementById("create-marathon-btn");
 const modal = document.getElementById("create-modal");
 
@@ -85,6 +86,7 @@ function renderSelectedFilms() {
 
 // ---------- Загрузка и отображение списка марафонов ----------
 function renderMarathons(snapshot, user) {
+  marathonsLoading.hidden = true;
   const marathons = Object.entries(snapshot.val() || {}).map(([id, data]) => ({ id, ...data }));
   if (marathons.length === 0) {
     marathonsList.innerHTML =
@@ -97,6 +99,8 @@ function renderMarathons(snapshot, user) {
       const canDelete = user && m.createdBy === user.uid;
       const creatorLabel =
         user && m.createdBy === user.uid ? "Вы" : m.createdBy || "—";
+      const { total, percent } = getMarathonWatchProgress(m.films, user?.uid);
+      const memberCount = Object.keys(m.members || {}).length;
 
       return `
         <article class="marathon-card-wrapper">
@@ -111,7 +115,13 @@ function renderMarathons(snapshot, user) {
               <h3>${escapeHtml(m.name)}</h3>
               ${m.description ? `<p class="marathon-card-description">${escapeHtml(m.description)}</p>` : ""}
               <div class="marathon-card-meta">
-                <span class="marathon-card-count">Фильмов: ${Object.keys(m.films || {}).length}</span>
+                <div class="marathon-card-progress">
+                  <span>Вы посмотрели</span>
+                  <strong>${percent}%</strong>
+                  <progress value="${percent}" max="100" aria-label="Ваш прогресс просмотра"></progress>
+                </div>
+                <span class="marathon-card-count">Фильмов: ${total}</span>
+                <span class="marathon-card-count">Участников: ${memberCount}</span>
                 <span>Создатель: ${escapeHtml(creatorLabel)}</span>
               </div>
             </div>
@@ -311,17 +321,19 @@ document.getElementById("modal-submit").addEventListener("click", async () => {
 
 observeSignedInQuery(firebase.database().ref("marathons"), {
   onSession(user) {
+    marathonsLoading.hidden = !user;
     if (!user) {
       modal.style.display = "none";
       window.onFilmsLoaded = null;
     }
     marathonsList.innerHTML = user
-      ? '<p class="marathons-status" role="status">Загрузка марафонов…</p>'
+      ? ""
       : '<p class="marathons-status" role="status">Войдите в аккаунт, чтобы увидеть марафоны.</p>';
   },
   onValue: renderMarathons,
   onError(error) {
     console.error(error);
+    marathonsLoading.hidden = true;
     marathonsList.innerHTML = '<p class="marathons-status" role="status">Не удалось загрузить марафоны.</p>';
   },
 });

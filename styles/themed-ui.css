@@ -176,6 +176,26 @@
   padding: 10px 12px;
 }
 
+.marathon-loading[hidden] {
+  display: none;
+}
+
+.marathon-loading :is(.skeleton-poster, .skeleton-line) {
+  background: var(--theme-inset);
+}
+
+.marathon-loading :is(.skeleton-poster, .skeleton-line)::after {
+  background: linear-gradient(90deg, transparent, var(--theme-control-border), transparent);
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marathon-loading :is(.skeleton-poster, .skeleton-line)::after {
+    animation: none;
+    content: none;
+  }
+}
+
 .theme-dialog {
   position: fixed;
   inset: 0;

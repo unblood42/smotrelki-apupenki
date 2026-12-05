@@ -33,22 +33,24 @@ async function compressImage(file, maxSize = 1200, quality = 0.82) {
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, width, height);
 
-      canvas.toBlob(
-        (blob) => {
-          if (blob) resolve(blob);
-          else reject(new Error("Не удалось сжать изображение"));
-        },
-        "image/jpeg",
-        quality,
-      );
+      resolve(encodeCover(canvas, quality));
     };
+  });
+}
+
+function encodeCover(canvas, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Не удалось сжать изображение"));
+    }, "image/jpeg", quality);
   });
 }
 
 // ---------- Загрузка обложки в Cloudinary ----------
 
-async function uploadMarathonCover(marathonId, file, onProgress) {
-  const blob = await compressImage(file, 1200, 0.82);
+async function uploadMarathonCover(marathonId, cover, onProgress) {
+  const blob = cover.cropped ? cover.file : await compressImage(cover.file);
 
   const formData = new FormData();
   formData.append("file", blob, "cover.jpg");
@@ -72,6 +74,9 @@ async function uploadMarathonCover(marathonId, file, onProgress) {
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           const data = JSON.parse(xhr.responseText);
+          if (typeof data.secure_url !== "string" || !data.secure_url) {
+            throw new Error("Missing cover URL");
+          }
           resolve(data.secure_url);
         } catch (e) {
           reject(new Error("Не удалось прочитать ответ Cloudinary"));
@@ -108,16 +113,18 @@ async function loadMarathon() {
     marathonData = data;
     if (!data) {
       if (!reorderingFilms) {
-        document.getElementById("marathon-films").textContent = "Марафон не найден.";
+        setMarathonView("message", "Марафон не найден.");
       }
       return;
     }
-    if (!reorderingFilms) renderMarathon(data);
+    if (!reorderingFilms) {
+      setMarathonView("content");
+      renderMarathon(data);
+    }
   } catch (e) {
     console.error(e);
     if (!reorderingFilms) {
-      document.getElementById("marathon-films").textContent =
-        "Не удалось загрузить фильмы марафона.";
+      setMarathonView("message", "Не удалось загрузить марафон.");
     }
   }
 }
@@ -163,7 +170,7 @@ function trackMarathonDragScroll() {
 function renderMarathon(data) {
   filmSortable?.destroy();
   filmSortable = null;
-  const coverContainer = document.querySelector(".marathon-cover");
+  const coverContainer = document.getElementById("marathon-cover");
   if (coverContainer) {
     if (data.coverUrl) {
       coverContainer.innerHTML = `
@@ -190,15 +197,14 @@ function renderMarathon(data) {
   const filmIds = getMarathonFilmIds(data.films || {});
   const visibleFilmIds = filmIds.filter((id) => allFilms.some((film) => String(film.id) === id));
   const canSort = canEditMarathonFilms(data, user) && visibleFilmIds.length > 1 && window.Sortable;
+  renderMarathonMembers(data.members || {});
+  renderMarathonProgress(getMarathonWatchProgress(data.films, user?.uid));
   if (filmIds.length === 0) {
     container.innerHTML =
       '<p class="marathon-empty">В этом марафоне пока нет фильмов</p>';
-    document.getElementById("marathon-progress").textContent = "0%";
     return;
   }
 
-  let watchedCount = 0;
-  const total = filmIds.length;
 
   let html = "";
   filmIds.forEach((filmId) => {
@@ -208,7 +214,6 @@ function renderMarathon(data) {
 
     const isWatched =
       user && filmData.watchedBy && filmData.watchedBy[user.uid] === true;
-    if (isWatched) watchedCount++;
 
     html += `
       <div class="marathon-film-card" data-film-id="${filmId}">
@@ -315,26 +320,6 @@ function renderMarathon(data) {
     });
   }
 
-  // --- Участники марафона ---
-  renderMarathonMembers(data.members || {});
-
-  // Прогресс: «N из M» + полоса
-  const progress = total > 0 ? Math.round((watchedCount / total) * 100) : 0;
-  const progressEl = document.getElementById("marathon-progress");
-  if (progressEl) {
-    progressEl.innerHTML = `
-      <div class="marathon-progress-wrap">
-        <div class="marathon-progress-text">
-          <span>${watchedCount} из ${total}</span>
-          <span class="marathon-progress-percent">${progress}%</span>
-        </div>
-        <div class="marathon-progress-bar" style="--marathon-progress: ${progress}%">
-          <div class="marathon-progress-fill"></div>
-        </div>
-      </div>
-    `;
-  }
-
   document.querySelectorAll(".watched-btn").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -363,7 +348,7 @@ function renderMarathon(data) {
   });
 
   // Клик по карточке → страница фильма
-  document.querySelectorAll(".marathon-film-card").forEach((card) => {
+  container.querySelectorAll(".marathon-film-card").forEach((card) => {
     card.style.cursor = "pointer";
     card.addEventListener("click", (e) => {
       // Игнорируем клики по внутренним кнопкам
@@ -511,6 +496,30 @@ document
     }
   });
 
+function renderMarathonProgress({ watched, total, percent }) {
+  document.getElementById("marathon-progress").innerHTML = `
+    <div class="marathon-progress-wrap">
+      <div class="marathon-progress-text">
+        <span>Просмотрено ${watched} из ${total}</span>
+        <span class="marathon-progress-percent">${percent}%</span>
+      </div>
+      <div class="marathon-progress-bar" aria-hidden="true" style="--marathon-progress: ${percent}%">
+        <div class="marathon-progress-fill"></div>
+      </div>
+    </div>
+  `;
+}
+
+function setMarathonView(view, message = "") {
+  document.getElementById("marathon-loading").hidden = view !== "loading";
+  for (const id of ["marathon-overview", "marathon-toolbar", "marathon-films"]) {
+    document.getElementById(id).hidden = view !== "content";
+  }
+  const status = document.getElementById("marathon-load-status");
+  status.hidden = view !== "message";
+  status.textContent = message;
+}
+
 // ---------- Инициализация ----------
 async function init() {
   // Загружаем фильмы из Firebase (с фолбэком на films.json)
@@ -531,46 +540,42 @@ async function init() {
     }
   }
 
-  const ref = firebase.database().ref(`marathons/${marathonId}`);
-  const onMarathonChanged = (snapshot) => {
-    marathonData = snapshot.val();
-    if (reorderingFilms) return;
-    if (marathonData) {
-      renderMarathon(marathonData);
-    } else {
-      document.getElementById("marathon-films").textContent = "Марафон не найден.";
-    }
-  };
-  firebase.auth().onAuthStateChanged((user) => {
-    ref.off("value", onMarathonChanged);
-    if (user) {
-      ref.on("value", onMarathonChanged, (error) => {
-        console.error(error);
-        document.getElementById("marathon-films").textContent =
-          "Не удалось загрузить фильмы марафона.";
-      });
-    } else {
+  observeSignedInQuery(firebase.database().ref(`marathons/${marathonId}`), {
+    onSession(user) {
       marathonData = null;
-      if (!reorderingFilms) {
-        renderMarathon({ name: "", films: {} });
-        renderMarathonMembers({});
-        document.getElementById("marathon-films").textContent =
-          "Войдите, чтобы открыть марафон.";
+      if (user) setMarathonView("loading");
+      else setMarathonView("message", "Войдите, чтобы открыть марафон.");
+    },
+    onValue(snapshot) {
+      marathonData = snapshot.val();
+      if (reorderingFilms) return;
+      if (!marathonData) {
+        setMarathonView("message", "Марафон не найден.");
+        return;
       }
-    }
+      setMarathonView("content");
+      renderMarathon(marathonData);
+    },
+    onError(error) {
+      console.error(error);
+      marathonData = null;
+      setMarathonView("message", "Не удалось загрузить марафон.");
+    },
   });
 }
 
 // ---------- Состояние модалки редактирования ----------
-let pendingCoverFile = null;
+let pendingCover = null;
+let coverPreviewUrl = "";
 let currentCoverUrl = "";
+let savingMarathon = false;
 
 function openEditMarathonModal() {
   if (!marathonData) return;
   const modal = document.getElementById("edit-marathon-modal");
   if (!modal) return;
 
-  pendingCoverFile = null;
+  pendingCover = null;
   currentCoverUrl = marathonData.coverUrl || "";
 
   document.getElementById("edit-marathon-name").value = marathonData.name || "";
@@ -598,34 +603,40 @@ function updateCoverUI() {
   const removeBtn = document.getElementById("edit-marathon-cover-remove");
   if (!filenameEl || !previewEl || !removeBtn) return;
 
-  const hasCover = !!currentCoverUrl || !!pendingCoverFile;
+  const hasCover = !!currentCoverUrl || !!pendingCover;
   removeBtn.style.display = hasCover ? "inline-flex" : "none";
+  document.getElementById("edit-marathon-cover-crop").hidden = !hasCover;
 
-  if (pendingCoverFile) {
-    filenameEl.textContent = pendingCoverFile.name;
+  if (pendingCover) {
+    filenameEl.textContent = pendingCover.name;
   } else if (currentCoverUrl) {
     filenameEl.textContent = "Текущая обложка";
   } else {
     filenameEl.textContent = "Файл не выбран";
   }
 
-  if (pendingCoverFile) {
-    const objectUrl = URL.createObjectURL(pendingCoverFile);
-    previewEl.innerHTML = `<img src="${objectUrl}" alt="Превью">`;
-  } else if (currentCoverUrl) {
-    previewEl.innerHTML = `<img src="${currentCoverUrl}" alt="Текущая обложка">`;
-  } else {
-    previewEl.innerHTML = "";
+  previewEl.replaceChildren();
+  if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+  coverPreviewUrl = pendingCover ? URL.createObjectURL(pendingCover.file) : "";
+
+  if (hasCover) {
+    const image = new Image();
+    image.alt = pendingCover ? "Предпросмотр новой обложки" : "Текущая обложка";
+    image.src = coverPreviewUrl || currentCoverUrl;
+    previewEl.append(image);
   }
 }
 
 function closeEditMarathonModal() {
   const modal = document.getElementById("edit-marathon-modal");
   if (modal) modal.style.display = "none";
-  pendingCoverFile = null;
+  pendingCover = null;
+  currentCoverUrl = "";
+  updateCoverUI();
 }
 
 async function saveEditMarathon() {
+  if (savingMarathon || coverEditor.open) return;
   const nameInput = document.getElementById("edit-marathon-name");
   const descInput = document.getElementById("edit-marathon-desc");
   const errorEl = document.getElementById("edit-marathon-error");
@@ -646,21 +657,28 @@ async function saveEditMarathon() {
     return;
   }
 
-  saveBtn.disabled = true;
+  const lockedControls = [
+    nameInput, descInput, saveBtn, ...[
+      "edit-marathon-cancel", "edit-marathon-cover-btn", "edit-marathon-cover-crop",
+      "edit-marathon-cover-remove",
+    ].map((id) => document.getElementById(id)),
+  ];
+  savingMarathon = true;
+  lockedControls.forEach((control) => { control.disabled = true; });
   saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Сохранение...';
   errorEl.textContent = "";
 
   try {
     let coverUrl = currentCoverUrl;
 
-    if (pendingCoverFile) {
+    if (pendingCover) {
       progressEl.style.display = "flex";
       fillEl.style.width = "0%";
       percentEl.textContent = "0%";
 
       coverUrl = await uploadMarathonCover(
         marathonId,
-        pendingCoverFile,
+        pendingCover,
         (progress) => {
           fillEl.style.width = progress + "%";
           percentEl.textContent = Math.round(progress) + "%";
@@ -676,7 +694,8 @@ async function saveEditMarathon() {
     errorEl.textContent = e.message;
     progressEl.style.display = "none";
   } finally {
-    saveBtn.disabled = false;
+    savingMarathon = false;
+    lockedControls.forEach((control) => { control.disabled = false; });
     saveBtn.innerHTML = '<i class="fas fa-save"></i> Сохранить';
   }
 }
@@ -695,7 +714,7 @@ document
 document
   .getElementById("edit-marathon-modal")
   ?.addEventListener("click", (e) => {
-    if (e.target.id === "edit-marathon-modal") closeEditMarathonModal();
+    if (!savingMarathon && e.target.id === "edit-marathon-modal") closeEditMarathonModal();
   });
 
 // --- Кнопка «Загрузить файл» ---
@@ -710,6 +729,7 @@ document
   .getElementById("edit-marathon-cover-file")
   ?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     const errorEl = document.getElementById("edit-marathon-error");
     if (!file) return;
 
@@ -723,20 +743,150 @@ document
     }
 
     errorEl.textContent = "";
-    pendingCoverFile = file;
-    updateCoverUI();
+    openCoverEditor({ file, name: file.name, allowOriginal: true });
   });
+
+document.getElementById("edit-marathon-cover-crop").addEventListener("click", () => {
+  document.getElementById("edit-marathon-error").textContent = "";
+  if (pendingCover) {
+    openCoverEditor(pendingCover);
+  } else if (currentCoverUrl) {
+    openCoverEditor({ remoteUrl: currentCoverUrl, name: "Текущая обложка" });
+  }
+});
 
 // --- Кнопка «Удалить обложку» ---
 document
   .getElementById("edit-marathon-cover-remove")
   ?.addEventListener("click", () => {
     if (!confirm("Удалить обложку?")) return;
-    pendingCoverFile = null;
+    pendingCover = null;
     currentCoverUrl = "";
     document.getElementById("edit-marathon-cover-file").value = "";
     updateCoverUI();
   });
+
+const coverEditor = document.getElementById("cover-editor");
+const coverEditorImage = document.getElementById("cover-editor-image");
+const coverEditorPreview = document.getElementById("cover-editor-preview");
+const coverEditorError = document.getElementById("cover-editor-error");
+const coverEditorOriginal = document.getElementById("cover-editor-original");
+const coverEditorApply = document.getElementById("cover-editor-apply");
+const coverTransformButtons = coverEditor.querySelectorAll("[data-zoom], [data-rotate]");
+let coverEdit = null;
+
+function enableCoverTransforms(enabled) {
+  coverEditorApply.disabled = !enabled;
+  coverTransformButtons.forEach((button) => { button.disabled = !enabled; });
+}
+
+function closeCoverEditor() {
+  const edit = coverEdit;
+  coverEdit = null;
+  edit.controller.abort();
+  edit.cropper?.destroy();
+  coverEditorImage.removeAttribute("src");
+  coverEditorPreview.replaceChildren();
+  if (edit.objectUrl) URL.revokeObjectURL(edit.objectUrl);
+  coverEditor.close();
+}
+
+async function openCoverEditor({ file, name, remoteUrl, allowOriginal = false }) {
+  const edit = { file, name, controller: new AbortController() };
+  coverEdit = edit;
+  coverEditorError.textContent = remoteUrl ? "Загрузка текущей обложки…" : "";
+  coverEditorOriginal.hidden = !allowOriginal;
+  coverEditorOriginal.disabled = true;
+  enableCoverTransforms(false);
+  coverEditor.showModal();
+
+  try {
+    if (remoteUrl) {
+      const response = await fetch(remoteUrl, {
+        signal: edit.controller.signal,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      });
+      if (!response.ok) throw new Error("Cover request failed");
+      edit.file = await response.blob();
+    }
+    if (coverEdit !== edit) return;
+    edit.objectUrl = URL.createObjectURL(edit.file);
+    coverEditorImage.src = edit.objectUrl;
+    await coverEditorImage.decode();
+  } catch {
+    if (coverEdit === edit) {
+      coverEditorError.textContent = remoteUrl
+        ? "Не удалось открыть текущую обложку для кадрирования. Можно выбрать файл с устройства."
+        : "Не удалось открыть изображение.";
+    }
+    return;
+  }
+  if (coverEdit !== edit) return;
+
+  coverEditorError.textContent = "";
+  coverEditorOriginal.disabled = !allowOriginal;
+  try {
+    if (!window.Cropper) throw new Error("Cropper.js unavailable");
+    edit.cropper = new window.Cropper(coverEditorImage, {
+      aspectRatio: 2 / 3,
+      viewMode: 1,
+      dragMode: "move",
+      cropBoxMovable: false,
+      cropBoxResizable: false,
+      toggleDragModeOnDblclick: false,
+      minContainerWidth: 0,
+      minContainerHeight: 0,
+      preview: coverEditorPreview,
+      ready() {
+        if (coverEdit === edit) enableCoverTransforms(true);
+      },
+    });
+  } catch {
+    coverEditorError.textContent = allowOriginal
+      ? "Кадрирование недоступно. Можно использовать изображение целиком."
+      : "Кадрирование недоступно.";
+  }
+}
+
+coverEditor.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeCoverEditor();
+});
+document.getElementById("cover-editor-cancel").addEventListener("click", closeCoverEditor);
+
+coverTransformButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const { zoom, rotate } = button.dataset;
+    if (zoom) coverEdit.cropper.zoom(Number(zoom));
+    else coverEdit.cropper.rotate(Number(rotate));
+  });
+});
+
+coverEditorOriginal.addEventListener("click", () => {
+  const { file } = coverEdit;
+  pendingCover = { file, name: file.name, cropped: false };
+  updateCoverUI();
+  closeCoverEditor();
+});
+
+coverEditorApply.addEventListener("click", async () => {
+  const edit = coverEdit;
+  coverEditorApply.disabled = true;
+  coverEditorError.textContent = "";
+  try {
+    const canvas = edit.cropper.getCroppedCanvas({ width: 800, height: 1200 });
+    const file = await encodeCover(canvas);
+    if (coverEdit !== edit) return;
+    pendingCover = { file, name: edit.name, cropped: true };
+    updateCoverUI();
+    closeCoverEditor();
+  } catch {
+    if (coverEdit !== edit) return;
+    coverEditorError.textContent = "Не удалось подготовить кадр";
+    coverEditorApply.disabled = false;
+  }
+});
 
 init();
 

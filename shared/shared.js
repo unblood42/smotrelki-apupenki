@@ -892,6 +892,13 @@ function canEditMarathonFilms(marathon, user) {
     (marathon.createdBy === user.uid || marathon.isEditableByAll === true);
 }
 
+function getMarathonWatchProgress(films, uid) {
+  const entries = Object.values(films || {});
+  const total = entries.length;
+  const watched = uid ? entries.filter((film) => film?.watchedBy?.[uid] === true).length : 0;
+  return { watched, total, percent: total ? Math.round((watched / total) * 100) : 0 };
+}
+
 function getMarathonFilmIds(films = {}) {
   const sortValue = (value) => Number.isSafeInteger(value) && value >= 0
     ? value
