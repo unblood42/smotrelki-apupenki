@@ -309,11 +309,12 @@ async function openAdminPosterPicker(film, applyPoster, onApplied) {
     const posters = await getMoviePostersFromTMDB(film.tmdbId);
     if (!pickerIsCurrent() || adminPosterClose.disabled) return;
     const languages = new Set(posters.map(({ language }) => language));
-    const hasRussian = languages.delete("ru");
+    const preferredLanguages = ["ru", "en", null].filter((language) => languages.delete(language));
     adminPosterLanguage.replaceChildren(
       new Option("Все языки", "all"),
-      ...(hasRussian ? [new Option(posterLanguageLabel("ru"), "ru")] : []),
-      ...[...languages].map((language) => new Option(posterLanguageLabel(language), language || "none")),
+      ...[...preferredLanguages, ...languages].map((language) =>
+        new Option(posterLanguageLabel(language), language || "none"),
+      ),
     );
     adminPosterLanguage.disabled = adminPosterLanguage.options.length < 3;
     const renderOptions = () => {
