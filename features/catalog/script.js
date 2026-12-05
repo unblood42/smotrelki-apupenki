@@ -620,14 +620,14 @@ function renderCatalogUserScore(filmId) {
     : "";
 }
 
-function renderCatalogScore(score, source, modifier) {
+function renderCatalogScore(score, source, modifier, tooltip = source) {
   const value = catalogScoreFormat.format(score);
   const palette = modifier === "users" ? getScoreColor(score) : null;
   const colors = palette
     ? ` style="--catalog-score-color: ${palette.bg}; --catalog-score-border: ${palette.border}"`
     : "";
   return `<span class="catalog-score catalog-score--${modifier}" role="img"
-    title="${source}" aria-label="${source}. ${value}"${colors}>${value}</span>`;
+    title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(`${source}. ${value}`)}"${colors}>${value}</span>`;
 }
 
 function updateCatalogControls() {

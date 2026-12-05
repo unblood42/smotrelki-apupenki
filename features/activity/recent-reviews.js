@@ -60,7 +60,6 @@ function renderRecentCard(item) {
   // Плашка оценки (если есть)
   let ratingHtml = "";
   if (item.ratingSnapshot) {
-    const pair = getScoreColor(item.ratingSnapshot.total);
     const breakdown = [
       `Сценарий: ${item.ratingSnapshot.s1}`,
       `Режиссура: ${item.ratingSnapshot.s2}`,
@@ -70,13 +69,7 @@ function renderRecentCard(item) {
       `Впечатление: ${item.ratingSnapshot.m}`,
     ].join("\n");
 
-    ratingHtml = `
-      <div class="comment-rating-badge" title="${escapeHtml(breakdown)}">
-        <span class="comment-rating-score"
-          style="background-color: ${pair.bg}; border-color: ${pair.border}; color: ${pair.text};"
-        >${item.ratingSnapshot.total}</span>
-      </div>
-    `;
+    ratingHtml = renderCatalogScore(item.ratingSnapshot.total, "Оценка пользователя", "users", breakdown);
   }
 
   // Текст (если есть)

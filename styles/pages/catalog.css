@@ -421,16 +421,10 @@ body:has(> #admin-link) .catalog-back-top {
   line-height: 1.4;
 }
 
-.recent-card-film .comment-rating-badge {
+.recent-card-film .catalog-score {
+  flex: none;
+  align-self: center;
   margin-inline-start: auto;
-}
-
-.recent-card .comment-rating-score {
-  min-width: 0;
-  min-height: 0;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 0.8rem;
 }
 
 .recent-reviews-status,
