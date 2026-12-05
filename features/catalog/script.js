@@ -4,6 +4,14 @@ let container;
 let collectionEmptyMessage = "";
 let isCollectionPage;
 let catalogFilmsReady = false;
+const CATALOG_TARGET_PAGE_SIZE = 24;
+const CATALOG_ENRICHMENT_BATCH_SIZE = 4;
+let catalogPageCount = 1;
+let catalogPageSize = CATALOG_TARGET_PAGE_SIZE;
+let catalogMoreButton;
+let catalogEnrichmentTargets = [];
+let catalogEnrichmentRunning = false;
+const catalogEnrichmentStarted = new Set();
 const filmCollections = new Map();
 const catalogCollections = [];
 let catalogRatingSummaries = new Map();
@@ -17,6 +25,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   setupCatalogQuickSearch();
   setupBackToTop();
+  setupCatalogPagination();
   isCollectionPage = document.body.hasAttribute("data-collection-page");
   document.addEventListener("error", (event) => {
     const image = event.target;
@@ -75,15 +84,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
       catalogFilmsReady = true;
       refreshCatalog();
-
-      // Обогащаем в фоне, перерисовываем по мере готовности
-      enrichFilmsProgressively(films, (updated) => {
-        allFilms = updated;
-        refreshCatalog();
-      }).then((final) => {
-        allFilms = final;
-        window.dispatchEvent(new CustomEvent("films-enriched"));
-      });
     })
     .catch((error) => {
       console.error("Не удалось загрузить фильмы:", error);
@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", function () {
     currentSortType = type;
     sortDirection = direction;
     saveFilterState();
-    refreshCatalog();
+    resetCatalogPage();
   });
 
   const yearFromInput = document.getElementById("year-from");
@@ -111,7 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
       yearFrom = yearFromInput ? yearFromInput.value : "";
       yearTo = yearToInput ? yearToInput.value : "";
       saveFilterState();
-      refreshCatalog();
+      resetCatalogPage();
     });
   }
 
@@ -126,7 +126,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   setupCatalogFiltersPopover();
-  document.querySelector(".catalog-genre").addEventListener("change", refreshCatalog);
+  document.querySelector(".catalog-genre").addEventListener("change", resetCatalogPage);
 
   const genreSearch = document.querySelector(".genre-search");
   if (genreSearch) {
@@ -139,7 +139,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (genreClear) {
     genreClear.addEventListener("click", () => {
       clearGenreFilter();
-      refreshCatalog();
+      resetCatalogPage();
     });
   }
 
@@ -149,7 +149,7 @@ document.addEventListener("DOMContentLoaded", function () {
       showOnlyFavorites = !showOnlyFavorites;
       favoritesBtn.setAttribute("aria-pressed", String(showOnlyFavorites));
       saveFilterState();
-      refreshCatalog();
+      resetCatalogPage();
     });
   }
 
@@ -158,7 +158,7 @@ document.addEventListener("DOMContentLoaded", function () {
     searchInput.addEventListener("input", (e) => {
       searchQuery = e.target.value;
       saveFilterState();
-      refreshCatalog();
+      resetCatalogPage();
     });
   }
 
@@ -168,7 +168,7 @@ document.addEventListener("DOMContentLoaded", function () {
       searchInput.value = "";
       searchQuery = "";
       saveFilterState();
-      refreshCatalog();
+      resetCatalogPage();
     });
   }
 
@@ -193,7 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
       sortDirection = "asc";
 
       saveFilterState();
-      refreshCatalog();
+      resetCatalogPage();
       searchInput?.focus({ preventScroll: true });
     });
   }
@@ -315,6 +315,85 @@ function refreshCatalog() {
   updateFilteredFilms(renderFilmCards);
 }
 
+function resetCatalogPage() {
+  catalogPageCount = 1;
+  refreshCatalog();
+}
+
+function setupCatalogPagination() {
+  function updatePageSize() {
+    // Используем фактическое число треков CSS Grid, включая auto-fill.
+    const columns = getComputedStyle(container).gridTemplateColumns.trim().split(/\s+/).length;
+    const pageSize = Math.ceil(CATALOG_TARGET_PAGE_SIZE / columns) * columns;
+    if (catalogPageSize === pageSize) return;
+    catalogPageSize = pageSize;
+    if (catalogFilmsReady) renderFilmCards();
+  }
+
+  updatePageSize();
+  new ResizeObserver(updatePageSize).observe(container);
+  catalogMoreButton = document.createElement("button");
+  catalogMoreButton.type = "button";
+  catalogMoreButton.className = "theme-button catalog-more";
+  catalogMoreButton.setAttribute("aria-controls", container.id);
+  catalogMoreButton.hidden = true;
+  container.after(catalogMoreButton);
+  catalogMoreButton.addEventListener("click", () => {
+    const firstNewCard = container.childElementCount;
+    catalogPageCount++;
+    renderFilmCards(firstNewCard);
+    container.children[firstNewCard]?.querySelector("a")?.focus({ preventScroll: true });
+  });
+
+  container.addEventListener("click", (event) => {
+    const button = event.target.closest(".favorite-btn");
+    if (!button) return;
+    event.preventDefault();
+    toggleFavorite(Number(button.dataset.filmId));
+    refreshCatalog();
+  });
+}
+
+async function enrichCatalogCards(cards) {
+  const targets = cards.flatMap(({ film, members }) =>
+    film ? [film] : members.slice(0, 3),
+  );
+  // Поиск и жанры по-прежнему учитывают записи с неполными метаданными.
+  if (searchQuery.trim() || activeGenres.length) {
+    for (const film of allFilms) {
+      if ((searchQuery.trim() && !film.director) || (activeGenres.length && !film.genres?.length)) {
+        targets.push(film);
+      }
+    }
+  }
+  catalogEnrichmentTargets = [...new Map(targets.map((film) => [film.id, film])).values()];
+  if (catalogEnrichmentRunning) return;
+  catalogEnrichmentRunning = true;
+  let metadataChanged = false;
+
+  try {
+    while (true) {
+      const batch = catalogEnrichmentTargets
+        .filter((film) => !catalogEnrichmentStarted.has(film.id))
+        .slice(0, CATALOG_ENRICHMENT_BATCH_SIZE);
+      if (!batch.length) break;
+      for (const film of batch) catalogEnrichmentStarted.add(film.id);
+      const enriched = await enrichFilmsProgressively(batch);
+      const changes = new Map(enriched.filter((film, index) => film !== batch[index])
+        .map((film) => [film.id, film]));
+      if (!changes.size) continue;
+      allFilms = allFilms.map((film) => changes.get(film.id) || film);
+      metadataChanged = true;
+      refreshCatalog();
+    }
+  } catch (error) {
+    console.warn("Не удалось обновить метаданные каталога:", error);
+  } finally {
+    catalogEnrichmentRunning = false;
+    if (metadataChanged) window.dispatchEvent(new CustomEvent("films-enriched"));
+  }
+}
+
 function setupBackToTop() {
   const button = document.getElementById("catalog-back-top");
   if (!button) return;
@@ -389,9 +468,14 @@ function setupCatalogQuickSearch() {
 }
 
 // ---------- Рендер карточек ----------
-function renderFilmCards() {
-  container.innerHTML = "";
+function renderFilmCards(appendFrom = 0) {
+  if (!appendFrom) container.innerHTML = "";
   const cards = getCatalogCards();
+  const visibleCards = cards.slice(0, catalogPageCount * catalogPageSize);
+  const remaining = cards.length - visibleCards.length;
+  catalogMoreButton.hidden = remaining === 0;
+  catalogMoreButton.textContent = `Показать ещё (${Math.min(remaining, catalogPageSize)})`;
+  if (catalogFilmsReady) enrichCatalogCards(visibleCards);
   if (!cards.length) {
     container.innerHTML = '<p class="catalog-status" role="status">Фильмы не найдены.</p>';
     if (allFilms.length === 0 && collectionEmptyMessage) {
@@ -401,22 +485,12 @@ function renderFilmCards() {
   }
   const favorites = getFavorites();
 
-  for (const { film, collection, members } of cards) {
+  for (const { film, collection, members } of visibleCards.slice(appendFrom)) {
     const cardHtml = collection
       ? createCatalogCollectionCard(collection, members)
       : createFilmCard(film, favorites.includes(film.id));
     container.insertAdjacentHTML("beforeend", cardHtml);
   }
-
-  document.querySelectorAll(".favorite-btn").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const filmId = Number(btn.dataset.filmId);
-      toggleFavorite(filmId);
-      refreshCatalog();
-    });
-  });
 }
 
 function getCatalogCards() {
