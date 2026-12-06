@@ -118,7 +118,13 @@ function initAuth() {
 function updateAuthButton(user) {
   const btn = document.getElementById("auth-button");
   if (!btn) return;
-  if (user) {
+  const accountMenu = document.querySelector(".header-profile-menu");
+  if (accountMenu) {
+    btn.hidden = Boolean(user);
+    accountMenu.hidden = !user;
+    if (!user) accountMenu.open = false;
+    btn.innerHTML = '<i class="fas fa-sign-in-alt" aria-hidden="true"></i> Войти';
+  } else if (user) {
     btn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Выйти';
   } else {
     btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Войти';
@@ -178,12 +184,16 @@ if (document.readyState === "loading") {
 function updateUserInfo(user, profile = {}) {
   const span = document.getElementById("user-email");
   if (!span) return;
-  const link = span.closest(".header-profile");
-  span.textContent = user ? getUserDisplayInfo(user.uid, profile).name : "";
-  if (link) {
-    if (user) link.href = "profile.html";
-    else link.removeAttribute("href");
-    renderProfileAvatar(link.querySelector(".header-avatar"), user?.uid, profile);
+  const name = user ? getUserDisplayInfo(user.uid, profile).name : "";
+  span.textContent = name;
+  const menu = span.closest(".header-profile-menu");
+  if (menu) {
+    menu.classList.toggle("is-long-name", name.length > 21);
+    menu.querySelector("#header-profile-name").textContent = name;
+    const handle = menu.querySelector("#header-profile-handle");
+    handle.textContent = user && profile.handle ? `@${profile.handle}` : "";
+    handle.hidden = !handle.textContent;
+    menu.querySelectorAll(".header-avatar").forEach((avatar) => renderProfileAvatar(avatar, user?.uid, profile));
   }
 }
 
@@ -358,7 +368,9 @@ function clearUserData() {
 }
 
 document.addEventListener("click", (e) => {
-  if (e.target.closest("#auth-button")) {
+  if (e.target.closest("#header-sign-out") && currentUser) {
+    signOut();
+  } else if (e.target.closest("#auth-button")) {
     if (currentUser) {
       signOut();
     } else {

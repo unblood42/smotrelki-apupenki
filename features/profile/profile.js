@@ -1,10 +1,11 @@
-const profileSections = { showcase: "Витрина", ratings: "Оценки", reviews: "Отзывы", favorites: "Избранное", lists: "Списки", marathons: "Марафоны" };
+const profileSections = { showcase: "Витрина", favorites: "Избранное", ratings: "Оценки", reviews: "Отзывы", lists: "Списки", marathons: "Марафоны" };
 const profileShowcaseLabels = { films: "Фильмы", people: "Персоналии", lists: "Списки" };
 const profilePickerLabels = { picks: "Добавить любимый фильм", favorites: "Добавить в избранное", lists: "Добавить список" };
 const profileDefaultListId = "favorite-films";
 const profileDefaultList = { name: "Любимые фильмы", shared: false };
 const profileDateFormat = new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeStyle: "short" });
 const profileContent = document.getElementById("profile-content");
+const profileSkeleton = document.getElementById("profile-skeleton");
 const profileStatus = document.getElementById("profile-status");
 const profileSection = document.getElementById("profile-section");
 const profileActivity = document.getElementById("profile-activity");
@@ -18,19 +19,24 @@ let showcaseEditing = false;
 let showcasePicker = "";
 let showcaseQuery = "";
 let showcaseSaving = false;
+let activityDestination = "";
+let disposeFavoritesTrack;
+let profilePicksSortable;
 
 firebase.auth().onAuthStateChanged(openProfile);
 window.addEventListener("hashchange", () => {
   if (!profileState) return;
   renderProfilePage();
-  if (["#ratings", "#reviews", "#marathons"].includes(location.hash)) scrollToProfileSection();
+  if (activityDestination === location.hash) scrollToProfileSection();
+  activityDestination = "";
 });
-profileContent.addEventListener("click", (event) => {
+profileActivity.addEventListener("click", (event) => {
   const link = event.target.closest("a[data-activity-section]");
-  if (link && link.hash === location.hash) {
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  if (link.hash === location.hash) {
     event.preventDefault();
     scrollToProfileSection();
-  }
+  } else activityDestination = link.hash;
 });
 document.getElementById("profile-sign-in").addEventListener("click", signInWithGoogle);
 
@@ -38,15 +44,19 @@ async function openProfile(viewer) {
   const load = ++profileLoad;
   const signIn = document.getElementById("profile-sign-in");
   profileState = null;
+  disposeFavoritesTrack?.();
+  disposeFavoritesTrack = null;
   profileContent.hidden = true;
+  profileSkeleton.hidden = !viewer;
   if (profileCrop.open) profileCrop.close();
   signIn.hidden = Boolean(viewer);
-  setProfileStatus(viewer ? "Загрузка профиля…" : "Войди, чтобы открыть профиль.");
+  setProfileStatus(viewer ? "" : "Войди, чтобы открыть профиль.");
   if (!viewer) return;
 
   const params = new URLSearchParams(location.search);
   const uid = params.get("user") || viewer.uid;
   if (!/^[\w-]{1,128}$/.test(uid)) {
+    profileSkeleton.hidden = true;
     setProfileStatus("Профиль не найден.");
     return;
   }
@@ -87,9 +97,11 @@ async function openProfile(viewer) {
     showcasePicker = "";
     renderProfilePage();
     setProfileStatus("");
+    profileSkeleton.hidden = true;
     profileContent.hidden = false;
   } catch (error) {
     if (load !== profileLoad) return;
+    profileSkeleton.hidden = true;
     setProfileStatus("Не удалось загрузить профиль. Попробуй обновить страницу.");
     console.error(error);
   }
@@ -117,13 +129,22 @@ function renderProfilePage() {
   const { uid, own, profile, banner } = profileState;
   const { name } = getUserDisplayInfo(uid, profile);
   document.getElementById("profile-name").textContent = name;
+  const handle = document.getElementById("profile-handle");
+  handle.textContent = profile.handle ? `@${profile.handle}` : "";
+  handle.hidden = !profile.handle;
   document.getElementById("profile-edit").hidden = !own;
   renderProfileAvatar(document.getElementById("profile-avatar"), uid, profile);
   const bannerElement = document.getElementById("profile-banner");
   bannerElement.classList.toggle("profile-banner-empty", !banner);
   if (banner) {
     if (bannerElement.firstElementChild?.getAttribute("src") !== banner) {
-      bannerElement.innerHTML = `<img src="${escapeHtml(banner)}" alt="" />`;
+      const image = document.createElement("img");
+      image.alt = "";
+      image.addEventListener("load", () => {
+        image.classList.toggle("profile-banner-panoramic", image.naturalWidth >= image.naturalHeight * 4);
+      }, { once: true });
+      image.src = banner;
+      bannerElement.replaceChildren(image);
     }
   } else bannerElement.replaceChildren();
   document.title = `${name} · Смотрелки-Апупенки`;
@@ -142,12 +163,41 @@ function renderProfilePage() {
 }
 
 function renderProfileSection(active) {
+  profilePicksSortable?.destroy();
+  profilePicksSortable = null;
+  const oldTrack = profileSection.querySelector("#profile-favorites-track");
+  const oldOffset = oldTrack?.scrollLeft || 0;
+  disposeFavoritesTrack?.();
+  disposeFavoritesTrack = null;
   profileSection.classList.toggle("profile-showcase", active === "showcase");
   profileSection.innerHTML =
     active === "showcase" ? renderProfileShowcase()
       : `<h2>${profileSections[active]}</h2>${renderProfileBlock(active)}`;
   if (active === "lists" && profileState.own) updateListFilmOptions();
   if (active === "showcase") updateShowcaseSearch();
+  const track = profileSection.querySelector("#profile-favorites-track");
+  if (track) {
+    track.scrollLeft = oldOffset;
+    disposeFavoritesTrack = setupCardTrack(track, profileSection.querySelector(".profile-favorites-controls"), ".profile-film");
+  }
+  const picksGrid = profileSection.querySelector(".profile-grid-top-five");
+  if (picksGrid?.querySelector(".profile-pick-handle") && window.Sortable) {
+    const original = profilePickIds(profileState.lists[profileDefaultListId]);
+    profilePicksSortable = window.Sortable.create(picksGrid, {
+      draggable: "[data-pick-id]",
+      handle: ".profile-pick-handle",
+      dataIdAttr: "data-pick-id",
+      animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150,
+      forceFallback: true,
+      fallbackTolerance: 4,
+      ghostClass: "profile-pick-sort-target",
+      onEnd(event) {
+        if (event.oldDraggableIndex === event.newDraggableIndex) return;
+        const order = profilePicksSortable.toArray();
+        changeShowcase("showcase-reorder-picks", { original, order });
+      },
+    });
+  }
 }
 
 function renderProfileShowcase() {
@@ -219,18 +269,39 @@ function renderShowcaseFilms() {
     .filter(([id]) => id === "picks" ? canSeePicks : canSeeFavorites);
   const picker = renderProfileSwitch("showcase-films", "Фильмы на витрине", options, kind);
   return `<section class="profile-module profile-film-module profile-segment" aria-label="${showFavorites ? "Избранное" : "Любимые фильмы"}">
-    <div class="profile-module-heading">${picker}${renderSegmentEye("films")}</div>
-    ${editing && ids.length ? `<div class="profile-segment-action">${renderShowcaseAdd(kind, kind === "picks" && ids.length === 5)}</div>` : ""}
-    ${ids.length ? renderProfileFilms(ids, editing ? `showcase-remove-${kind}` : "", showFavorites ? "profile-grid-scroll" : "profile-grid-top-five")
-      : editing ? renderShowcaseAdd(kind) : '<p class="profile-muted">Фильмов пока нет.</p>'}
+    <div class="profile-module-heading">${picker}<div class="profile-actions">
+    ${showFavorites && ids.length ? `<div class="profile-actions profile-favorites-controls" hidden>
+      <button class="theme-button profile-icon-button" type="button" data-card-step="-1" aria-controls="profile-favorites-track" aria-label="Предыдущий фильм">‹</button>
+      <button class="theme-button profile-icon-button" type="button" data-card-step="1" aria-controls="profile-favorites-track" aria-label="Следующий фильм">›</button>
+    </div>` : ""}
+    ${renderSegmentEye("films")}</div></div>
+    ${editing && showFavorites ? renderShowcaseAdd("favorites") : ""}
+    ${renderProfileFilms(ids, editing ? `showcase-remove-${kind}` : "", showFavorites ? "profile-grid-scroll" : "profile-grid-top-five",
+      showFavorites && ids.length ? renderFavoriteCollectionCard() : editing && !showFavorites && ids.length < 5 ? renderAddPickCard() : "")}
     ${editing ? `<div class="profile-actions">
       <label class="profile-check"><input type="checkbox" data-action="${showFavorites ? "share-favorites" : "share-picks"}"
         ${(showFavorites ? profile.shareFavorites : picks?.shared) ? "checked" : ""} /> ${showFavorites ? "Открыть избранное вошедшим" : "Открыть любимые фильмы вошедшим"}</label>
       ${kind === "picks" && Object.keys(picks?.films || {}).length > ids.length ? '<a href="#lists/favorite-films" class="theme-button">Прежний список</a>' : ""}
     </div>` : ""}
     ${renderShowcasePicker(kind)}
-    ${showFavorites && ids.length ? '<a href="#favorites" class="theme-button">Всё избранное</a>' : ""}
   </section>`;
+}
+
+function renderFavoriteCollectionCard() {
+  return `<li class="profile-film profile-action-card"><a class="profile-film-link" href="#favorites">
+    <span class="profile-poster"><i class="fas fa-heart" aria-hidden="true"></i></span>
+    <span class="profile-card-caption"><strong>Всё избранное</strong></span>
+  </a></li>`;
+}
+
+function renderAddPickCard() {
+  return `<li class="profile-film profile-action-card">
+    <button class="profile-film-link" type="button" data-action="open-showcase-picker" data-kind="picks"
+      aria-expanded="${showcasePicker === "picks"}">
+      <span class="profile-poster"><i class="fas fa-plus" aria-hidden="true"></i></span>
+      <span class="profile-card-caption"><strong>Добавить фильм</strong></span>
+    </button>
+  </li>`;
 }
 
 function profileParticipantMarathons() {
@@ -249,7 +320,7 @@ function renderProfileSidebar() {
     ["marathons", profileParticipantMarathons().length],
   ];
   document.getElementById("profile-stats").innerHTML = stats.map(([section, count]) =>
-    `<a href="#${section}" data-activity-section><strong>${count}</strong><span>${profileSections[section]}</span></a>`).join("");
+    `<a href="#${section}"><strong>${count}</strong><span>${profileSections[section]}</span></a>`).join("");
   const mode = profile.activityMode || "all";
   const filmsWithHistory = new Set(comments.filter((entry) => entry.ratingSnapshot).map((entry) => String(entry.filmId)));
   const filmsWithRatings = new Set([...Object.keys(ratings), ...filmsWithHistory]);
@@ -272,15 +343,16 @@ function renderProfileSidebar() {
           `<option value="${value}" ${value === mode ? "selected" : ""}>${name}</option>`).join("")}
       </select>
     </div>` : ""}
-    ${entries.slice(0, 5).map((entry) => `<article class="profile-activity-entry">
-      <a class="profile-activity-poster" href="${profileEntryLink(entry)}" aria-label="${escapeHtml(profileFilmName(entry.filmId))}">${renderProfilePoster(profileFilmPoster(entry.filmId))}</a>
+    ${entries.slice(0, 5).map((entry) => `<a class="profile-activity-entry profile-card-link" href="${profileEntryLink(entry)}"
+      aria-label="${entry.text?.trim() ? "Открыть отзыв" : "Открыть оценку"} · ${escapeHtml(profileFilmName(entry.filmId))}">
+      <span class="profile-activity-poster">${renderProfilePoster(profileFilmPoster(entry.filmId))}</span>
       <div class="profile-activity-copy">
-        <a class="profile-author-link" href="${profileEntryLink(entry)}">${escapeHtml(profileFilmName(entry.filmId))}</a>
+        <strong>${escapeHtml(profileFilmName(entry.filmId))}</strong>
         <time>${profileDate(entry.createdAt)}</time>
-        ${mode !== "reviews" ? profileScore(entry.ratingSnapshot) : ""}
+        ${mode !== "reviews" ? profileScore(entry.ratingSnapshot, false) : ""}
         ${mode !== "ratings" && entry.text?.trim() ? `<p>${escapeHtml(entry.text)}</p>` : ""}
       </div>
-    </article>`).join("") || '<p class="profile-muted">Пока здесь пусто.</p>'}
+    </a>`).join("") || '<p class="profile-muted">Пока здесь пусто.</p>'}
     <div class="profile-actions">
       ${mode !== "reviews" ? '<a class="theme-button" data-activity-section href="#ratings">Все оценки</a>' : ""}
       ${mode !== "ratings" ? '<a class="theme-button" data-activity-section href="#reviews">Все отзывы</a>' : ""}
@@ -307,8 +379,7 @@ function profileFilmLink(id) {
 }
 
 function profileEntryLink(entry) {
-  const anchor = entry.id ? `film-comment-${entry.id}` : `film-rating-${profileState.uid}`;
-  return `${profileFilmLink(entry.filmId)}#${encodeURIComponent(anchor)}`;
+  return filmEntryLink(entry.filmId, { entryId: entry.id, uid: profileState.uid });
 }
 
 function profileDate(date) {
@@ -340,44 +411,65 @@ function renderProfileRatings() {
     return date(b) - date(a);
   });
   if (!films.length) return '<p class="profile-muted">Оценок пока нет.</p>';
-  return films.map((id) => {
+  return `<div class="profile-ratings-grid">${films.map((id) => {
     const current = ratings[id];
-    const snapshot = current ? makeRatingSnapshot(current) : null;
     const entries = history.get(id) || [];
-    const latest = current
-      ? entries.find((entry) => entry.id === current.historyId || (entry.ratingSnapshot.savedAt ?? entry.createdAt) === current.updatedAt)
-      : entries[0];
-    const href = profileEntryLink({ filmId: id, id: latest?.id });
-    return `<article class="profile-entry">
-      <a class="profile-film-link" href="${href}">${renderProfilePoster(profileFilmPoster(id))}<span>${escapeHtml(profileFilmName(id))}</span></a>
-      ${current ? `${profileScore(snapshot)} <time>${profileDate(current.updatedAt || current.createdAt)}</time>` : '<span class="profile-muted">Без текущей оценки</span>'}
-      ${entries.length ? `<details><summary>История оценок (${entries.length})</summary><ol>${entries.map((entry) =>
-        `<li><a class="profile-author-link" href="${profileEntryLink(entry)}"><time>${profileDate(entry.createdAt)}</time> ${profileScore(entry.ratingSnapshot, false)}</a></li>`).join("")}</ol></details>` : ""}
+    const currentDate = current?.updatedAt || current?.createdAt;
+    const currentEntry = current && (entries.find((entry) => current.historyId
+      ? entry.id === current.historyId
+      : Math.abs((entry.ratingSnapshot.savedAt ?? entry.createdAt) - currentDate) <= 1000 &&
+        ["s1", "s2", "s3", "s4", "s5", "m"].every((key) => entry.ratingSnapshot[key] === current[key]))
+      || { filmId: id, createdAt: currentDate, ratingSnapshot: makeRatingSnapshot(current) });
+    const latest = currentEntry || entries[0];
+    const timeline = currentEntry && !entries.includes(currentEntry) ? [currentEntry, ...entries] : entries;
+    const href = profileEntryLink(latest);
+    return `<article class="profile-entry profile-record">
+      <a class="profile-record-link profile-card-link" href="${href}" aria-label="Открыть оценку · ${escapeHtml(profileFilmName(id))}">
+        <span class="profile-record-poster">${renderProfilePoster(profileFilmPoster(id))}</span>
+        <div class="profile-record-body">
+          <h3>${escapeHtml(profileFilmName(id))}</h3>
+          <div class="profile-record-meta">
+            ${profileScore(latest.ratingSnapshot, false)} <time>${profileDate(latest.createdAt)}</time>
+          </div>
+          ${!current ? '<span class="profile-muted">Оценка снята</span>' : ""}
+        </div>
+      </a>
+        ${timeline.length > 1 ? `<details class="profile-record-history"><summary>История оценок (${timeline.length})</summary><ol>${timeline.map((entry) =>
+          `<li><a class="profile-author-link profile-record-meta" href="${profileEntryLink(entry)}">
+            ${profileScore(entry.ratingSnapshot, false)} <time>${profileDate(entry.createdAt)}</time>
+          </a></li>`).join("")}</ol></details>` : ""}
     </article>`;
-  }).join("");
+  }).join("")}</div>`;
 }
 
 function renderProfileReviews() {
   const reviews = profileState.comments.filter((entry) => entry.text?.trim());
   if (!reviews.length) return '<p class="profile-muted">Отзывов пока нет.</p>';
-  return reviews.map((entry) =>
-    `<article class="profile-entry">
-      <a class="profile-film-link" href="${profileEntryLink(entry)}">${renderProfilePoster(profileFilmPoster(entry.filmId))}<span>${escapeHtml(profileFilmName(entry.filmId))}</span></a>
-      <time>${profileDate(entry.createdAt)}</time> ${profileScore(entry.ratingSnapshot)}
+  return `<div class="profile-reviews-grid">${reviews.map((entry) =>
+    `<a class="profile-entry profile-record profile-record-link profile-review-record profile-card-link"
+      href="${profileEntryLink(entry)}" aria-label="Открыть отзыв · ${escapeHtml(profileFilmName(entry.filmId))}">
+      <span class="profile-record-poster">${renderProfilePoster(profileFilmPoster(entry.filmId))}</span>
+      <div class="profile-record-body">
+        <h3>${escapeHtml(profileFilmName(entry.filmId))}</h3>
+        <div class="profile-record-meta">${profileScore(entry.ratingSnapshot, false)} <time>${profileDate(entry.createdAt)}</time></div>
+      </div>
       <p>${escapeHtml(entry.text)}</p>
-    </article>`).join("");
+    </a>`).join("")}</div>`;
 }
 
-function renderProfileFilms(ids, removeAction = "", gridClass = "") {
-  if (!ids.length) return '<p class="profile-muted">Фильмов пока нет.</p>';
-  return `<ul class="profile-card-grid ${gridClass}">${ids.map((id) => {
+function renderProfileFilms(ids, removeAction = "", gridClass = "", actionCard = "") {
+  if (!ids.length && !actionCard) return '<p class="profile-muted">Фильмов пока нет.</p>';
+  const trackId = gridClass === "profile-grid-scroll" ? ' id="profile-favorites-track"' : "";
+  const sortablePicks = removeAction === "showcase-remove-picks" && ids.length > 1;
+  return `<ul class="profile-card-grid ${gridClass}"${trackId}>${ids.map((id) => {
     const film = profileState.films.get(String(id));
-    return `<li class="profile-film"><a class="profile-film-link" href="${profileFilmLink(id)}">
+    return `<li class="profile-film"${sortablePicks ? ` data-pick-id="${escapeHtml(id)}"` : ""}><a class="profile-film-link" href="${profileFilmLink(id)}">
       ${renderProfilePoster(profileFilmPoster(id))}
       <span class="profile-card-caption"><strong>${escapeHtml(profileFilmName(id))}</strong>${film?.year ? ` <span class="profile-muted">${escapeHtml(String(film.year))}</span>` : ""}</span>
-    </a>${removeAction.startsWith("showcase-") ? renderShowcaseRemove(removeAction, id, profileFilmName(id))
+    </a>${sortablePicks ? `<button type="button" class="theme-button profile-pick-handle" aria-label="Перетащить «${escapeHtml(profileFilmName(id))}»">
+      <i class="fas fa-grip-vertical" aria-hidden="true"></i></button>` : ""}${removeAction.startsWith("showcase-") ? renderShowcaseRemove(removeAction, id, profileFilmName(id))
       : removeAction ? `<button class="theme-button" type="button" data-action="${removeAction}" data-film="${escapeHtml(id)}">Убрать</button>` : ""}</li>`;
-  }).join("")}</ul>`;
+  }).join("")}${actionCard}</ul>`;
 }
 
 function listSourceItem(source) {
@@ -456,8 +548,7 @@ function renderShowcaseLists() {
   </section>`;
 }
 
-function renderShowcaseAdd(kind, full = false) {
-  if (full) return '<span class="profile-muted">Выбрано 5 из 5 фильмов</span>';
+function renderShowcaseAdd(kind) {
   return `<button type="button" class="theme-button profile-showcase-add" data-action="open-showcase-picker" data-kind="${kind}"
     aria-expanded="${showcasePicker === kind}">
     <i class="fas fa-plus" aria-hidden="true"></i> ${profilePickerLabels[kind]}</button>`;
@@ -708,6 +799,16 @@ async function changeShowcase(action, value) {
       state.profile[field] = value;
     } else if (action === "share-picks") {
       await picksRef.update({ name: profileDefaultList.name, shared: value });
+      refreshLists = true;
+    } else if (action === "showcase-reorder-picks") {
+      const { original, order } = value;
+      const result = await picksRef.transaction((list) => {
+        if (!list) return null;
+        const current = profilePickIds(list);
+        if (current.length !== original.length || !current.every((id, index) => id === original[index])) return;
+        return { ...list, picksVersion: 1, picks: order };
+      });
+      if (!result.committed || !result.snapshot.exists()) throw new Error("Порядок любимых фильмов изменился.");
       refreshLists = true;
     } else if (action === "showcase-remove-picks" || (action === "showcase-choose" && picker === "picks")) {
       await changeFavoritePicks(picksRef, action === "showcase-choose" ? "add-film" : "remove-film", value);

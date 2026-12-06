@@ -16,12 +16,21 @@
   <body>
     <header class="header" id="main-header"></header>
     <main class="profile-page">
-      <p class="profile-state" id="profile-status" role="status">Загрузка профиля…</p>
+      <p class="profile-state" id="profile-status" role="status" hidden></p>
       <button class="theme-button theme-button--primary" id="profile-sign-in" type="button" hidden>Войти</button>
-      <div id="profile-content" hidden>
+      <div class="profile-grid profile-skeleton" id="profile-skeleton" role="status" aria-label="Загрузка профиля">
+        <div class="profile-heading"><span class="skeleton-line profile-skeleton-avatar"></span>
+          <span class="skeleton-line profile-skeleton-name"></span><span class="skeleton-line profile-skeleton-stats"></span>
+        </div>
+        <div class="profile-hero"><span class="skeleton-line profile-skeleton-banner"></span><span class="skeleton-line profile-skeleton-nav"></span></div>
+        <div class="profile-section profile-activity"><span class="skeleton-line profile-skeleton-name"></span><span class="skeleton-line profile-skeleton-row"></span></div>
+        <div class="profile-section profile-main"><span class="skeleton-line profile-skeleton-name"></span><span class="skeleton-line profile-skeleton-row"></span></div>
+      </div>
+      <div class="profile-grid" id="profile-content" hidden>
         <section class="profile-heading" aria-label="О пользователе">
             <div class="profile-avatar" id="profile-avatar" aria-hidden="true"></div>
             <h1 id="profile-name"></h1>
+            <p class="profile-handle" id="profile-handle" hidden></p>
             <div class="profile-stats" id="profile-stats" aria-label="Статистика профиля"></div>
             <a href="profile-settings.html" class="theme-button" id="profile-edit" hidden>Настроить профиль</a>
         </section>
@@ -54,6 +63,7 @@
     <script src="shared/shared.js"></script>
     <script src="shared/auth.js"></script>
     <script src="features/profile/profile-ui.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
     <script src="features/profile/profile.js"></script>
   </body>
 </html>

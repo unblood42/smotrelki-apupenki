@@ -27,8 +27,12 @@
         <section class="profile-section" data-settings-panel="profile">
           <form class="profile-form" id="settings-profile-form">
             <h2>Профиль</h2>
-            <label for="settings-nickname">Ник</label>
+            <label for="settings-nickname">Имя</label>
             <input id="settings-nickname" class="theme-field" maxlength="32" />
+            <label for="settings-handle">Короткий ник</label>
+            <input id="settings-handle" class="theme-field" maxlength="20" pattern="[A-Za-z0-9_]{3,20}"
+              spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="settings-handle-hint" />
+            <small id="settings-handle-hint" class="profile-muted">От 3 до 20 символов: латинские буквы, цифры и подчёркивание.</small>
             <fieldset class="profile-settings-field">
               <legend>Аватар</legend>
               <div id="settings-avatar" class="profile-avatar" aria-hidden="true"></div>

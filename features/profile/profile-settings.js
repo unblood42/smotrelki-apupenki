@@ -2,6 +2,7 @@ const settingsShell = document.getElementById("settings-shell");
 const settingsForm = document.getElementById("settings-profile-form");
 const settingsStatus = document.getElementById("settings-status");
 const settingsNickname = document.getElementById("settings-nickname");
+const settingsHandle = document.getElementById("settings-handle");
 const settingsSignIn = document.getElementById("settings-sign-in");
 let settingsDraft;
 let settingsLoad = 0;
@@ -22,6 +23,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
     if (load !== settingsLoad) return;
     settingsDraft = { uid: user.uid, profile, avatar: profile.avatar, banner: banner.val() };
     settingsNickname.value = profile.nickname || "";
+    settingsHandle.value = profile.handle || "";
     settingsNickname.placeholder = getUserDisplayInfo(user.uid, profile).name;
     renderSettingsImages();
     renderSettingsSection();
@@ -101,14 +103,16 @@ settingsForm.addEventListener("submit", async (event) => {
   if (!draft || settingsForm.inert) return;
   settingsForm.inert = true;
   const nickname = settingsNickname.value.trim() || null;
+  const handle = settingsHandle.value.toLowerCase() || null;
   try {
     await firebase.database().ref().update({
       [`profiles/${draft.uid}/nickname`]: nickname,
+      [`profiles/${draft.uid}/handle`]: handle,
       [`profiles/${draft.uid}/avatar`]: draft.avatar || null,
       [`profileBanners/${draft.uid}`]: draft.banner || null,
     });
     if (settingsDraft === draft) {
-      cacheProfile(draft.uid, { ...draft.profile, nickname, avatar: draft.avatar });
+      cacheProfile(draft.uid, { ...draft.profile, nickname, handle, avatar: draft.avatar });
       showProfileToast("Профиль сохранён.");
     }
   } catch {

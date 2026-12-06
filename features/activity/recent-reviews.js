@@ -80,7 +80,7 @@ function renderRecentCard(item) {
   }
 
   return `
-    <a class="recent-card" draggable="false" href="film.html?id=${encodeURIComponent(item.filmId)}" ${profileIdentity(item.uid)}>
+    <a class="recent-card" draggable="false" href="${filmEntryLink(item.filmId, { entryId: item.id })}" ${profileIdentity(item.uid)}>
       <div class="recent-card-poster">${posterHtml}</div>
       <div class="recent-card-body">
         <div class="recent-card-film">
@@ -90,7 +90,7 @@ function renderRecentCard(item) {
         </div>
         <div class="recent-card-author">
           <div class="recent-card-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
-          <span data-profile-name>${escapeHtml(author)}</span>
+          <span data-profile-name data-profile-short>${escapeHtml(author)}</span>
           <span class="recent-card-date">${escapeHtml(dateStr)}</span>
         </div>
         ${textHtml}
@@ -133,73 +133,11 @@ function recentFormatDate(ts) {
   return `${day} ${month} ${d.getFullYear()}`;
 }
 
-function setupRecentReviewTrack(track) {
-  const controls = document.querySelector(".recent-reviews-controls");
-  const previous = controls.querySelector('[data-review-step="-1"]');
-  const next = controls.querySelector('[data-review-step="1"]');
-  let drag = null;
-  let suppressClick = false;
-
-  function updateControls() {
-    const remaining = track.scrollWidth - track.clientWidth;
-    controls.hidden = !track.querySelector("a.recent-card") || remaining <= 1;
-    previous.disabled = track.scrollLeft <= 1;
-    next.disabled = track.scrollLeft >= remaining - 1;
-  }
-
-  controls.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-review-step]");
-    const card = track.querySelector("a.recent-card");
-    if (!button || !card) return;
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    track.scrollBy({
-      left: (card.offsetWidth + gap) * Number(button.dataset.reviewStep),
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
-  });
-  track.addEventListener("scroll", updateControls, { passive: true });
-  new ResizeObserver(updateControls).observe(track);
-  new MutationObserver(updateControls).observe(track, { childList: true });
-  updateControls();
-
-  track.addEventListener("pointerdown", (event) => {
-    suppressClick = false;
-    if (event.pointerType !== "mouse" || event.button !== 0 || controls.hidden) return;
-    drag = { id: event.pointerId, x: event.clientX, left: track.scrollLeft };
-  });
-  track.addEventListener("dragstart", (event) => event.preventDefault());
-  track.addEventListener("pointermove", (event) => {
-    if (drag?.id !== event.pointerId || !(event.buttons & 1)) return;
-    const distance = event.clientX - drag.x;
-    if (!suppressClick && Math.abs(distance) < 6) return;
-    if (!suppressClick) {
-      suppressClick = true;
-      track.setPointerCapture(event.pointerId);
-      track.classList.add("is-dragging");
-    }
-    track.scrollLeft = drag.left - distance;
-  });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture", "pointerleave"]) {
-    track.addEventListener(type, (event) => {
-      if (drag?.id !== event.pointerId) return;
-      if (type === "pointerleave" && track.hasPointerCapture(event.pointerId)) return;
-      drag = null;
-      track.classList.remove("is-dragging");
-    });
-  }
-  track.addEventListener("click", (event) => {
-    if (!suppressClick || !event.detail) return;
-    suppressClick = false;
-    event.preventDefault();
-    event.stopPropagation();
-  }, true);
-}
-
 document.addEventListener("DOMContentLoaded", () => {
   const track = document.getElementById("recent-reviews-track");
   if (!track) return;
   recentReviewSkeletons = track.innerHTML;
-  setupRecentReviewTrack(track);
+  setupCardTrack(track, document.querySelector(".recent-reviews-controls"), "a.recent-card");
   observeSignedInQuery(firebase.database().ref("comments"), {
     onSession(user) {
       recentReviewsAll = [];
@@ -210,7 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
     onValue(snapshot) {
       recentReviewsLoading = false;
       recentReviewsAll = Object.entries(snapshot.val() || {})
-        .map(([id, item]) => ({ id, ...item }))
+        .map(([id, item]) => ({ ...item, id }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       recentReviewsStatus = null;
       renderRecentReviews();

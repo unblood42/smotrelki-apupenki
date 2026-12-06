@@ -761,7 +761,7 @@ function createCropEditor(image, preview, { width, height, fillColor, onReady })
 
 function getUserDisplayInfo(uid, profile) {
   const name = profile?.nickname || (uid ? `Зритель ${String(uid).slice(0, 6)}` : "Аноним");
-  return { name, initials: profile?.nickname ? getInitialsFromName(name) : "?" };
+  return { name, shortName: profile?.handle ? `@${profile.handle}` : name, initials: profile?.nickname ? getInitialsFromName(name) : "?" };
 }
 
 function profileIdentity(uid) {
@@ -770,6 +770,12 @@ function profileIdentity(uid) {
 
 function profileLink(uid) {
   return `profile.html?user=${encodeURIComponent(uid)}`;
+}
+
+function filmEntryLink(filmId, { entryId, uid } = {}) {
+  const url = `film.html?id=${encodeURIComponent(filmId)}`;
+  const anchor = entryId ? `film-comment-${entryId}` : uid ? `film-rating-${uid}` : "";
+  return anchor ? `${url}#${encodeURIComponent(anchor)}` : url;
 }
 
 function renderProfileAvatar(element, uid, profile) {
@@ -788,13 +794,14 @@ function renderProfileAvatar(element, uid, profile) {
 
 function fillProfileIdentity(element, profile) {
   const uid = element.dataset.profileUid;
-  const { name } = getUserDisplayInfo(uid, profile);
+  const { name, shortName } = getUserDisplayInfo(uid, profile);
   const nameElement = element.matches("[data-profile-name]") ? element : element.querySelector("[data-profile-name]");
   const avatar = element.matches("[data-profile-avatar]") ? element : element.querySelector("[data-profile-avatar]");
-  if (nameElement) nameElement.textContent = name;
+  if (nameElement) nameElement.textContent = nameElement.hasAttribute("data-profile-short") ? shortName : name;
   if (avatar?.hasAttribute("title")) {
-    avatar.title = name;
-    if (avatar.matches("a")) avatar.setAttribute("aria-label", name);
+    const label = avatar.hasAttribute("data-profile-short") ? shortName : name;
+    avatar.title = label;
+    if (avatar.matches("a")) avatar.setAttribute("aria-label", label);
   }
   renderProfileAvatar(avatar, uid, profile);
 }
@@ -858,10 +865,25 @@ function renderHeader() {
             </div>
           </details>
         ` : ""}
-        <a class="header-profile" aria-label="Мой профиль">
-          <span class="header-avatar" aria-hidden="true"></span>
-          <span id="user-email"></span>
-        </a>
+        <details class="header-profile-menu" hidden>
+          <summary class="header-profile" aria-controls="header-profile-panel">
+            <span class="header-avatar" aria-hidden="true"></span>
+            <span id="user-email"></span>
+            <span class="header-profile-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="header-profile-panel" id="header-profile-panel">
+            <div class="header-profile-identity">
+              <span class="header-avatar" aria-hidden="true"></span>
+              <div><strong id="header-profile-name"></strong><small id="header-profile-handle" hidden></small></div>
+            </div>
+            <a href="profile.html"><i class="fas fa-user" aria-hidden="true"></i> Мой профиль</a>
+            <a href="profile.html#favorites"><i class="fas fa-heart" aria-hidden="true"></i> Избранное</a>
+            <a href="profile.html#ratings"><i class="fas fa-star" aria-hidden="true"></i> Оценки</a>
+            <a href="profile.html#reviews"><i class="fas fa-comment" aria-hidden="true"></i> Отзывы</a>
+            <a href="profile-settings.html"><i class="fas fa-cog" aria-hidden="true"></i> Настройки</a>
+            <button type="button" id="header-sign-out"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> Выйти из профиля</button>
+          </div>
+        </details>
         <button id="auth-button" class="filter-btn">Войти</button>
       </div>
 
@@ -889,6 +911,18 @@ function renderHeader() {
   }
 
   const burger = document.getElementById("header-burger");
+  const accountMenu = header.querySelector(".header-profile-menu");
+  document.addEventListener("click", (event) => {
+    if (accountMenu.open && (!accountMenu.contains(event.target) || event.target.closest("#header-profile-panel a"))) {
+      accountMenu.open = false;
+    }
+  });
+  accountMenu.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !accountMenu.open) return;
+    event.preventDefault();
+    accountMenu.open = false;
+    accountMenu.querySelector("summary").focus();
+  });
   const nav = document.getElementById("header-nav");
   if (burger && nav) {
     burger.addEventListener("click", () => {
@@ -922,6 +956,12 @@ function renderMusicFab() {
 document.addEventListener("DOMContentLoaded", () => {
   renderHeader();
   renderMusicFab();
+});
+
+document.addEventListener("dragstart", (event) => {
+  if (event.target instanceof Element && event.target.closest("a[href]")) {
+    event.preventDefault();
+  }
 });
 
 // ---------- МАРАФОНЫ ----------
@@ -1236,4 +1276,71 @@ function renderRatingBreakdown(snapshot) {
       </div>
     </div>
   `;
+}
+
+function setupCardTrack(track, controls, cardSelector) {
+  const previous = controls.querySelector('[data-card-step="-1"]');
+  const next = controls.querySelector('[data-card-step="1"]');
+  let drag = null;
+  let suppressClick = false;
+
+  function updateControls() {
+    const remaining = track.scrollWidth - track.clientWidth;
+    controls.hidden = !track.querySelector(cardSelector) || remaining <= 1;
+    previous.disabled = track.scrollLeft <= 1;
+    next.disabled = track.scrollLeft >= remaining - 1;
+  }
+
+  controls.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-card-step]");
+    const card = track.querySelector(cardSelector);
+    if (!button || !card) return;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    track.scrollBy({
+      left: (card.offsetWidth + gap) * Number(button.dataset.cardStep),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  });
+  track.addEventListener("scroll", updateControls, { passive: true });
+  const resizeObserver = new ResizeObserver(updateControls);
+  const contentObserver = new MutationObserver(updateControls);
+  resizeObserver.observe(track);
+  contentObserver.observe(track, { childList: true });
+  updateControls();
+
+  track.addEventListener("pointerdown", (event) => {
+    suppressClick = false;
+    if (event.pointerType !== "mouse" || event.button !== 0 || controls.hidden) return;
+    drag = { id: event.pointerId, x: event.clientX, left: track.scrollLeft };
+  });
+  track.addEventListener("dragstart", (event) => event.preventDefault());
+  track.addEventListener("pointermove", (event) => {
+    if (drag?.id !== event.pointerId || !(event.buttons & 1)) return;
+    const distance = event.clientX - drag.x;
+    if (!suppressClick && Math.abs(distance) < 6) return;
+    if (!suppressClick) {
+      suppressClick = true;
+      track.setPointerCapture(event.pointerId);
+      track.classList.add("is-dragging");
+    }
+    track.scrollLeft = drag.left - distance;
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture", "pointerleave"]) {
+    track.addEventListener(type, (event) => {
+      if (drag?.id !== event.pointerId) return;
+      if (type === "pointerleave" && track.hasPointerCapture(event.pointerId)) return;
+      drag = null;
+      track.classList.remove("is-dragging");
+    });
+  }
+  track.addEventListener("click", (event) => {
+    if (!suppressClick || !event.detail) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  return () => {
+    resizeObserver.disconnect();
+    contentObserver.disconnect();
+  };
 }

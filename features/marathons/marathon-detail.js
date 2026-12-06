@@ -247,7 +247,7 @@ function renderMarathon(data) {
           </div>
           <div class="marathon-film-added">
             Добавил: ${filmData.addedBy
-              ? `<a class="profile-author-link" ${profileIdentity(filmData.addedBy)} data-profile-name href="${profileLink(filmData.addedBy)}">${escapeHtml(getUserDisplayInfo(filmData.addedBy).name)}</a>`
+              ? `<a class="profile-author-link" ${profileIdentity(filmData.addedBy)} data-profile-name data-profile-short href="${profileLink(filmData.addedBy)}">${escapeHtml(getUserDisplayInfo(filmData.addedBy).name)}</a>`
               : "—"}
           </div>
           ${renderWatchersAvatars(filmData)}
@@ -897,7 +897,7 @@ function renderMarathonMembers(membersObj) {
   const avatarsHtml = shown
     .map((uid) => {
       const info = getUserDisplayInfo(uid);
-      return `<a class="marathon-member-avatar profile-author-link" ${profileIdentity(uid)} data-profile-avatar href="${profileLink(uid)}" title="${escapeHtml(info.name)}">${escapeHtml(info.initials)}</a>`;
+      return `<a class="marathon-member-avatar profile-author-link" ${profileIdentity(uid)} data-profile-avatar data-profile-short href="${profileLink(uid)}" title="${escapeHtml(info.name)}">${escapeHtml(info.initials)}</a>`;
     })
     .join("");
 
@@ -931,7 +931,7 @@ function renderWatchersAvatars(filmData) {
   const avatarsHtml = shown
     .map((uid) => {
       const info = getUserDisplayInfo(uid);
-      return `<a class="marathon-watcher-avatar profile-author-link" ${profileIdentity(uid)} data-profile-avatar href="${profileLink(uid)}" title="${escapeHtml(info.name)}">${escapeHtml(info.initials)}</a>`;
+      return `<a class="marathon-watcher-avatar profile-author-link" ${profileIdentity(uid)} data-profile-avatar data-profile-short href="${profileLink(uid)}" title="${escapeHtml(info.name)}">${escapeHtml(info.initials)}</a>`;
     })
     .join("");
 

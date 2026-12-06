@@ -35,7 +35,7 @@ const cropApply = document.getElementById("profile-crop-apply");
 const cropTransforms = profileCrop.querySelectorAll("[data-zoom], [data-rotate]");
 const profileCropFormats = {
   avatar: { title: "Кадрировать аватар", width: 256, height: 256, limit: 96000 },
-  banner: { title: "Кадрировать баннер", width: 1000, height: 200, limit: 240000 },
+  banner: { title: "Кадрировать баннер", width: 1050, height: 350, limit: 240000 },
   cover: { title: "Кадрировать обложку", width: 360, height: 540, limit: 160000 },
 };
 

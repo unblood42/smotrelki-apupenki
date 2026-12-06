@@ -97,8 +97,6 @@ function renderMarathons(snapshot, user) {
   marathonsList.innerHTML = marathons
     .map((m) => {
       const canDelete = user && m.createdBy === user.uid;
-      const creatorLabel =
-        user && m.createdBy === user.uid ? "Вы" : m.createdBy || "—";
       const { total, percent } = getMarathonWatchProgress(m.films, user?.uid);
       const memberCount = Object.keys(m.members || {}).length;
 
@@ -122,7 +120,9 @@ function renderMarathons(snapshot, user) {
                 </div>
                 <span class="marathon-card-count">Фильмов: ${total}</span>
                 <span class="marathon-card-count">Участников: ${memberCount}</span>
-                <span>Создатель: ${escapeHtml(creatorLabel)}</span>
+                <span>Создатель: ${m.createdBy
+                  ? `<span ${profileIdentity(m.createdBy)} data-profile-name data-profile-short>${escapeHtml(getUserDisplayInfo(m.createdBy).name)}</span>`
+                  : "—"}</span>
               </div>
             </div>
           </a>

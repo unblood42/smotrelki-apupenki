@@ -191,6 +191,11 @@ a.feed-item:focus-visible {
   background: var(--theme-inset);
 }
 
+.feed-rating-skeleton {
+  display: grid;
+  margin-bottom: 12px;
+}
+
 .feed-loading,
 .feed-empty {
   padding: 20px;

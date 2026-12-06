@@ -336,6 +336,13 @@ test("profile showcase, qualified posters and five favorite slots are enforced",
   await database("PATCH", profile, owner, {
     showcaseOrder: "banner,films,directors,lists,actors", activityMode: "reviews", featuredLimit: 4,
   });
+  await database("PUT", `${profile}/handle`, owner, "cine42");
+  assert.equal(await database("GET", `${profile}/handle`, viewer), "cine42");
+  await database("PUT", `${profile}/handle`, owner, "cine_42");
+  assert.equal(await database("GET", `${profile}/handle`, viewer), "cine_42");
+  await database("PUT", `${profile}/handle`, owner, "кино42", 401);
+  await database("PUT", `${profile}/handle`, owner, "ab", 401);
+  await database("PUT", `${profile}/handle`, viewer, "another42", 401);
   await database("PUT", `${profile}/showcaseHidden/people`, owner, true);
   assert.equal(await database("GET", `${profile}/showcaseHidden/people`, viewer), true);
   await database("PUT", `${profile}/showcaseHidden/banner`, owner, true, 401);

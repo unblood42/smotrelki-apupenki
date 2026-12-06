@@ -100,7 +100,7 @@ function renderFeedItem(item) {
       : "";
 
   return `
-    <a class="feed-item" href="film.html?id=${encodeURIComponent(item.filmId)}" draggable="false" ${profileIdentity(item.uid)}>
+    <a class="feed-item" href="${filmEntryLink(item.filmId, { entryId: item.id })}" draggable="false" ${profileIdentity(item.uid)}>
       <div class="feed-item-header">
         <div class="comment-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
         <div class="feed-item-author-info">
@@ -163,7 +163,7 @@ function renderFeedSkeletons(count = 3) {
         </div>
         <div class="feed-item-content" style="flex: 1;">
           <div class="skeleton-line" style="height: 16px; width: 60%; margin-bottom: 10px;"></div>
-          <div class="skeleton-line" style="height: 30px; width: 60px; border-radius: 10px; margin-bottom: 12px;"></div>
+          <div class="skeleton-line rating-circle feed-rating-skeleton" aria-hidden="true"></div>
           <div class="skeleton-line" style="height: 12px; width: 100%; margin-bottom: 6px;"></div>
           <div class="skeleton-line" style="height: 12px; width: 78%;"></div>
         </div>
@@ -267,7 +267,7 @@ function subscribeFeed() {
     },
     onValue(snapshot) {
       feedAllItems = Object.entries(snapshot.val() || {})
-        .map(([id, item]) => ({ id, ...item }))
+        .map(([id, item]) => ({ ...item, id }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       feedLoaded = true;
       renderAuthorSelect();

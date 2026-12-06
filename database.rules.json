@@ -19,6 +19,9 @@
         "nickname": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
         },
+        "handle": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,20}$/)"
+        },
         "avatar": {
           ".validate": "newData.isString() && newData.val().length <= 96000 && newData.val().beginsWith('data:image/jpeg;base64,')"
         },

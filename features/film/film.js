@@ -260,7 +260,7 @@ function renderFriendsRatings(data) {
       return `
         <div class="friends-rating-item" id="film-rating-${escapeHtml(it.uid)}" ${profileIdentity(it.uid)}>
           <div class="friends-rating-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
-          <a class="friends-rating-name profile-author-link" data-profile-name href="${profileLink(it.uid)}">${escapeHtml(name)}</a>
+          <a class="friends-rating-name profile-author-link" data-profile-name data-profile-short href="${profileLink(it.uid)}">${escapeHtml(name)}</a>
           <div class="friends-rating-badge has-tooltip" data-tooltip="${escapeHtml(itemBreakdown)}">
             <span class="rating-circle friends-rating-score"
               style="--rating-color: ${itemPair.bg}; --rating-border: ${itemPair.border};"
