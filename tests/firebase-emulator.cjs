@@ -21,13 +21,17 @@ async function createUser() {
   return { uid, idToken };
 }
 
-async function database(method, location, user, value, expectedStatus = 200) {
+async function database(method, location, user, value, expectedStatus = 200, query = {}) {
   const url = new URL("http://127.0.0.1:19000/" + location + ".json");
   url.searchParams.set("ns", namespace);
-  if (user) url.searchParams.set("auth", user.idToken);
+  if (user && user.idToken !== "owner") url.searchParams.set("auth", user.idToken);
+  for (const [key, option] of Object.entries(query)) url.searchParams.set(key, JSON.stringify(option));
   const response = await fetch(url, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(user?.idToken === "owner" ? { Authorization: "Bearer owner" } : {}),
+    },
     body: JSON.stringify(value),
   });
   const body = await response.json();
@@ -181,6 +185,7 @@ test("marathon roles, version conflicts and preservation of viewing marks", asyn
 
 function loadRatingClient(user) {
   let updates = 0;
+  let publication = 0;
   let expectedStatus = 200;
   const context = vm.createContext({
     document: { addEventListener() {} },
@@ -189,6 +194,19 @@ function loadRatingClient(user) {
       auth: () => ({ currentUser: user }),
       database: () => ({
         ref(location) {
+          if (location === "comments") {
+            return {
+              push: () => ({ key: `test-rating-${user.uid}-${++publication}` }),
+              orderByChild: (field) => ({
+                equalTo: (value) => ({
+                  async once() {
+                    const records = await database("GET", location, user, undefined, 200, { orderBy: field, equalTo: value });
+                    return { val: () => records };
+                  },
+                }),
+              }),
+            };
+          }
           assert.equal(location, undefined, "Rating updates must target the database root");
           return {
             async update(value) {
@@ -220,15 +238,10 @@ test("rating save, rejected update and deletion are atomic; publication remains"
   const index = "filmRatings/" + filmId + "/" + author.uid;
   const original = { s1: 5, s2: 5, s3: 5, s4: 5, s5: 5, m: 5, updatedAt: 1 };
   const edited = { ...original, s1: 10, updatedAt: 2 };
-  const history = {
-    uid: author.uid, filmId, createdAt: 1,
-    ratingSnapshot: { ...original, total: 5 },
-  };
-  await client.save(filmId, original);
-  await database("PUT", "comments/test-rating", author, history);
-  await client.save(filmId, edited);
+  const first = await client.save(filmId, original, { text: "First review" });
+  const second = await client.save(filmId, edited, { previousRating: first });
   assert.equal(client.updates(), 2);
-  assert.deepEqual(await database("GET", personal, author), edited);
+  assert.deepEqual(await database("GET", personal, author), { ...edited, historyId: second.historyId });
   const indexed = await database("GET", index, other);
   assert.equal(indexed.s1, 10);
   assert.equal(indexed.updatedAt, 2);
@@ -237,12 +250,134 @@ test("rating save, rejected update and deletion are atomic; publication remains"
 
   client.expectStatus(401);
   await assert.rejects(client.save(filmId, { ...edited, s1: null }), /denied/);
-  assert.deepEqual(await database("GET", personal, author), edited);
+  assert.deepEqual(await database("GET", personal, author), { ...edited, historyId: second.historyId });
   assert.deepEqual(await database("GET", index, other), indexed);
   client.expectStatus(200);
   await client.remove(filmId);
   assert.equal(client.updates(), 4);
   assert.equal(await database("GET", personal, author), null);
   assert.equal(await database("GET", index, other), null);
-  assert.deepEqual(await database("GET", "comments/test-rating", other), history);
+  const query = { orderBy: "filmId", equalTo: filmId };
+  const history = await database("GET", "comments", other, undefined, 200, query);
+  assert.deepEqual(Object.keys(history).sort(), [first.historyId, second.historyId].sort());
+  assert.equal(history[first.historyId].ratingSnapshot.total, 5);
+  assert.equal(history[first.historyId].text, "First review");
+  assert.equal(history[second.historyId].ratingSnapshot.s1, 10);
+  const firstPath = `comments/${first.historyId}`;
+  await database("DELETE", firstPath, author, undefined, 401);
+  await database("PATCH", firstPath, author, { "ratingSnapshot/s1": 8 }, 401);
+  await database("PATCH", firstPath, author, { text: null });
+  assert.equal((await database("GET", firstPath, other)).ratingSnapshot.total, 5);
+  await database("GET", firstPath, null, undefined, 401);
+});
+
+test("the surviving legacy vote is included once when re-rating", async () => {
+  const owner = await createUser();
+  const client = loadRatingClient(owner);
+  const filmId = 43;
+  const previous = { s1: 5, s2: 5, s3: 5, s4: 5, s5: 5, m: 5, updatedAt: 1000 };
+  await database("PUT", `users/${owner.uid}/ratings/${filmId}`, owner, previous);
+  const next = await client.save(filmId, { ...previous, s1: 9, updatedAt: 3000 }, { previousRating: previous });
+  await client.save(filmId, { ...previous, s1: 7, updatedAt: 4000 }, { previousRating: next });
+  const query = { orderBy: "filmId", equalTo: filmId };
+  const history = await database("GET", "comments", owner, undefined, 200, query);
+  assert.deepEqual(Object.values(history).map((entry) => entry.ratingSnapshot.s1).sort(), [5, 7, 9]);
+});
+
+test("profiles and opted-in data are readable only by signed-in users", async () => {
+  const [owner, viewer] = await Promise.all([createUser(), createUser()]);
+  const profile = `profiles/${owner.uid}`;
+  const favorites = `users/${owner.uid}/favorites`;
+  const lists = `profileLists/${owner.uid}`;
+  const favoriteList = `${lists}/favorite-films`;
+  const defaultList = { name: "Любимые фильмы", shared: true, picksVersion: 1, picks: ["501"] };
+  await database("PUT", profile, viewer, { nickname: "Other" }, 401);
+  await database("PUT", profile, owner, {
+    nickname: "Tester", avatar: "data:image/jpeg;base64,AAAA", layout: "reviews,ratings", shareFavorites: false,
+  });
+  await database("PATCH", profile, owner, { layout: "" });
+  await database("PATCH", profile, owner, { avatar: "https://example.test/avatar.jpg" }, 401);
+  assert.equal((await database("GET", profile, viewer)).nickname, "Tester");
+  await database("GET", profile, null, undefined, 401);
+  await database("GET", `${profile}/avatar`, null, undefined, 401);
+  await database("PUT", favorites, owner, [501]);
+  await database("GET", favorites, viewer, undefined, 401);
+  await database("PATCH", profile, owner, { shareFavorites: true });
+  assert.deepEqual(await database("GET", favorites, viewer), [501]);
+  await database("GET", favorites, null, undefined, 401);
+  await database("PATCH", profile, owner, { shareFavorites: false });
+  await database("GET", favorites, viewer, undefined, 401);
+  await database("GET", `users/${owner.uid}`, viewer, undefined, 401);
+  await database("PUT", favoriteList, owner, defaultList);
+  await database("PATCH", favoriteList, owner, { name: "Wrong name" }, 401);
+  await database("PUT", `${lists}/private`, owner, { name: "Private", shared: false });
+  await database("GET", lists, viewer, undefined, 401);
+  await database("GET", `${lists}/private`, viewer, undefined, 401);
+  await database("GET", favoriteList, null, undefined, 401);
+  const query = { orderBy: "shared", equalTo: true };
+  const published = await database("GET", lists, viewer, undefined, 200, query);
+  assert.deepEqual(Object.keys(published), ["favorite-films"]);
+  assert.deepEqual(Object.values(published["favorite-films"].picks), ["501"]);
+  await database("PATCH", favoriteList, viewer, { shared: false }, 401);
+  await database("PATCH", favoriteList, owner, { shared: false, featured: false });
+  await database("GET", favoriteList, viewer, undefined, 401);
+  assert.deepEqual(Object.keys(await database("GET", lists, viewer, undefined, 200, query) || {}), []);
+});
+
+test("profile showcase, qualified posters and five favorite slots are enforced", async () => {
+  const [owner, viewer] = await Promise.all([createUser(), createUser()]);
+  const profile = `profiles/${owner.uid}`;
+  const banner = `profileBanners/${owner.uid}`;
+  const poster = `profilePosters/${owner.uid}/501`;
+  const picks = `profileLists/${owner.uid}/favorite-films`;
+  const list = `profileLists/${owner.uid}/linked-example`;
+  const jpeg = "data:image/jpeg;base64,AAAA";
+
+  await database("PATCH", profile, owner, {
+    showcaseOrder: "banner,films,directors,lists,actors", activityMode: "reviews", featuredLimit: 4,
+  });
+  await database("PUT", `${profile}/showcaseHidden/people`, owner, true);
+  assert.equal(await database("GET", `${profile}/showcaseHidden/people`, viewer), true);
+  await database("PUT", `${profile}/showcaseHidden/banner`, owner, true, 401);
+  await database("PUT", `${profile}/showcaseHidden/people`, viewer, false, 401);
+  await database("PATCH", profile, owner, { showcaseOrder: "ratings" }, 401);
+  await database("PATCH", profile, owner, { featuredLimit: 7 }, 401);
+  await database("PUT", banner, owner, jpeg);
+  assert.equal(await database("GET", banner, viewer), jpeg);
+  await database("GET", banner, null, undefined, 401);
+  await database("PUT", banner, viewer, jpeg, 401);
+  await database("PUT", poster, owner, "/my_poster-1.jpg");
+  assert.equal(await database("GET", poster, viewer), "/my_poster-1.jpg");
+  await database("GET", poster, null, undefined, 401);
+  await database("PUT", poster, viewer, "/other.jpg", 401);
+  await database("PUT", poster, owner, "https://example.test/other.jpg", 401);
+
+  await database("PUT", picks, owner, {
+    name: "Любимые фильмы", shared: false, picksVersion: 1, picks: ["501", "502", "503", "504", "505"],
+  });
+  await database("PUT", `${picks}/picks/5`, owner, "506", 401);
+  await database("PUT", `${picks}/picks/4`, owner, "501", 401);
+  await database("PUT", `${picks}/films/506`, owner, true, 401);
+  await database("PUT", `${picks}/picks/4`, owner, "506");
+  assert.deepEqual(Object.values(await database("GET", `${picks}/picks`, owner)), ["501", "502", "503", "504", "506"]);
+
+  const legacy = { name: "Любимые фильмы", shared: false, films: { 501: true, 502: true, 503: true, 504: true, 505: true, 506: true } };
+  await database("PUT", picks, { idToken: "owner" }, legacy);
+  await database("PUT", picks, owner, { ...legacy, picksVersion: 1, picks: ["501", "502", "503", "504", "506"] });
+  assert.deepEqual((await database("GET", picks, owner)).films, legacy.films);
+
+  await database("PUT", list, owner, {
+    name: "Example", shared: false, source: { type: "collection", id: "test-theme" }, coverFilmId: "501",
+  });
+  await database("GET", list, viewer, undefined, 401);
+  await database("PUT", `${list}/coverImage`, owner, jpeg, 401);
+  await database("PATCH", list, owner, { coverFilmId: null, coverImage: jpeg, shared: true });
+  assert.equal((await database("GET", list, viewer)).coverImage, jpeg);
+
+  const legacyMarathon = `profileLists/${owner.uid}/old-marathon`;
+  const linkedMarathon = { name: "Old marathon", shared: true, source: { type: "marathon", id: "test-marathon" } };
+  await database("PUT", legacyMarathon, owner, linkedMarathon, 401);
+  await database("PUT", legacyMarathon, { idToken: "owner" }, linkedMarathon);
+  await database("PATCH", legacyMarathon, owner, { shared: false });
+  assert.equal((await database("GET", legacyMarathon, owner)).source.type, "marathon");
 });

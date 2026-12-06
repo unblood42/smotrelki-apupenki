@@ -515,27 +515,6 @@ body:has(> #admin-link) .catalog-back-top {
   padding-inline-end: 10px;
 }
 
-@supports (appearance: base-select) and selector(select::picker(select)) {
-  .catalog-toolbar-actions .catalog-sort {
-    appearance: base-select;
-  }
-
-  .catalog-sort::picker-icon {
-    margin-inline-start: 5px;
-    color: var(--theme-muted);
-  }
-
-  .catalog-sort.glass-select option {
-    border: 1px solid var(--theme-border);
-    background: linear-gradient(155deg, rgb(150 150 150 / 17%), rgb(150 150 150 / 4%));
-  }
-
-  .catalog-sort.glass-select option:is(:checked, :hover, :focus-visible) {
-    border-color: var(--theme-control-border);
-    background: color-mix(in srgb, var(--theme-accent) 20%, transparent);
-  }
-}
-
 .catalog-facets {
   --facets-width: min(calc(var(--facets-viewport, 100vw) - 16px), 36.125rem);
   position: fixed;

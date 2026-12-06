@@ -6,6 +6,115 @@
         ".write": "$uid === auth.uid",
         "ratings": {
           ".read": "auth != null"
+        },
+        "favorites": {
+          ".read": "auth != null && root.child('profiles').child($uid).child('shareFavorites').val() === true"
+        }
+      }
+    },
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        "nickname": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+        },
+        "avatar": {
+          ".validate": "newData.isString() && newData.val().length <= 96000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+        },
+        "layout": {
+          ".validate": "newData.isString() && newData.val().matches(/^((ratings|reviews|favorites|lists)(,(ratings|reviews|favorites|lists)){0,3})?$/)"
+        },
+        "shareFavorites": {
+          ".validate": "newData.isBoolean()"
+        },
+        "activityMode": {
+          ".validate": "newData.isString() && newData.val().matches(/^(all|ratings|reviews)$/)"
+        },
+        "showcaseOrder": {
+          ".validate": "newData.isString() && newData.val().matches(/^(banner|films|directors|actors|lists)(,(banner|films|directors|actors|lists)){0,4}$/)"
+        },
+        "featuredLimit": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 6"
+        },
+        "showcaseHidden": {
+          ".validate": "newData.hasChildren()",
+          "$section": {
+            ".validate": "$section.matches(/^(films|people|lists)$/) && newData.isBoolean()"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "profileBanners": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().length <= 240000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+      }
+    },
+    "profilePosters": {
+      "$uid": {
+        ".read": "auth != null",
+        "$filmId": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "$filmId.matches(/^[0-9]+$/) && newData.isString() && newData.val().length <= 120 && newData.val().matches(/^\\/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp)$/)"
+        }
+      }
+    },
+    "profileLists": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (query.orderByChild === 'shared' && query.equalTo === true))",
+        ".indexOn": ["shared"],
+        "$listId": {
+          ".read": "auth != null && data.child('shared').val() === true",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['name', 'shared']) && ($listId !== 'favorite-films' || newData.child('name').val() === 'Любимые фильмы')",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+          },
+          "shared": {
+            ".validate": "newData.isBoolean()"
+          },
+          "featured": {
+            ".validate": "newData.isBoolean()"
+          },
+          "picksVersion": {
+            ".validate": "$listId === 'favorite-films' && newData.val() === 1"
+          },
+          "picks": {
+            ".validate": "$listId === 'favorite-films' && newData.parent().child('picksVersion').val() === 1",
+            "$slot": {
+              ".validate": "$slot.matches(/^[0-4]$/) && newData.isString() && newData.val().matches(/^[0-9]+$/) && ($slot === '0' || newData.val() !== newData.parent().child('0').val()) && ($slot === '1' || newData.val() !== newData.parent().child('1').val()) && ($slot === '2' || newData.val() !== newData.parent().child('2').val()) && ($slot === '3' || newData.val() !== newData.parent().child('3').val()) && ($slot === '4' || newData.val() !== newData.parent().child('4').val())"
+            }
+          },
+          "source": {
+            ".validate": "$listId !== 'favorite-films' && newData.hasChildren(['type', 'id'])",
+            "type": {
+              ".validate": "newData.val() === 'collection' || (data.val() === 'marathon' && newData.val() === 'marathon')"
+            },
+            "id": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,120}$/)"
+            },
+            "$other": { ".validate": false }
+          },
+          "coverImage": {
+            ".validate": "$listId !== 'favorite-films' && !newData.parent().child('coverFilmId').exists() && newData.isString() && newData.val().length <= 160000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+          },
+          "coverFilmId": {
+            ".validate": "$listId !== 'favorite-films' && !newData.parent().child('coverImage').exists() && newData.isString() && newData.val().matches(/^[0-9]+$/)"
+          },
+          "films": {
+            ".validate": "newData.hasChildren()",
+            "$filmId": {
+              ".validate": "$filmId.matches(/^[0-9]+$/) && newData.val() === true && ($listId !== 'favorite-films' || data.exists())"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
@@ -95,7 +204,7 @@
         "createdAt"
       ],
       "$commentId": {
-        ".write": "auth != null && ( (!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && newData.exists() && data.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13')) || (data.exists() && newData.exists() && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13') )",
+        ".write": "auth != null && (!data.child('ratingSnapshot').exists() || (newData.child('ratingSnapshot').exists() && newData.child('filmId').val() === data.child('filmId').val())) && ( (!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && newData.exists() && data.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13')) || (data.exists() && newData.exists() && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13') )",
         ".validate": "!newData.exists() || ( newData.hasChildren(['filmId', 'uid', 'createdAt']) && (newData.hasChild('text') || newData.hasChild('ratingSnapshot')) )",
         "filmId": {
           ".validate": "newData.isNumber()"
@@ -113,7 +222,10 @@
           ".validate": "newData.isNumber()"
         },
         "ratingSnapshot": {
-          ".validate": "!newData.exists() || newData.hasChildren(['s1', 's2', 's3', 's4', 's5', 'm', 'total'])"
+          ".validate": "newData.hasChildren(['s1', 's2', 's3', 's4', 's5', 'm', 'total']) && (!data.exists() || newData.child('savedAt').val() === data.child('savedAt').val())",
+          "$score": {
+            ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
+          }
         }
       }
     },

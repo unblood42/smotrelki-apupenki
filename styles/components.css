@@ -104,6 +104,62 @@
   color: var(--theme-muted);
 }
 
+.site-theme select:is(.theme-field, .glass-select) {
+  appearance: none;
+  padding-inline: 12px 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--theme-muted) 50%),
+    linear-gradient(135deg, var(--theme-muted) 50%, transparent 50%);
+  background-position: right 17px top calc(50% + 2.5px), right 12px top calc(50% + 2.5px);
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .site-theme select:is(.theme-field, .glass-select) {
+    appearance: base-select;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .site-theme select:is(.theme-field, .glass-select)::picker-icon {
+    display: none;
+  }
+
+  .site-theme select:is(.theme-field, .glass-select)::picker(select) {
+    appearance: base-select;
+    margin-block-start: 7px;
+    padding: 5px;
+    border: 1px solid var(--theme-border);
+    border-radius: 13px;
+    background: var(--glass-panel-background);
+    backdrop-filter: var(--glass-panel-blur);
+    color: var(--theme-text);
+    box-shadow: var(--theme-shadow);
+  }
+
+  .site-theme select:is(.theme-field, .glass-select) option {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: transparent;
+  }
+
+  .site-theme select:is(.theme-field, .glass-select) option::checkmark { display: none; }
+  .site-theme select:is(.theme-field, .glass-select) option:checked {
+    background: color-mix(in srgb, var(--theme-accent) 15%, transparent);
+    font-weight: 600;
+  }
+
+  .site-theme select:is(.theme-field, .glass-select) option:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--theme-accent) 23%, transparent);
+  }
+}
+
+@media (forced-colors: active) {
+  .site-theme select:is(.theme-field, .glass-select) { appearance: auto; background-image: none; }
+}
+
 .theme-button:focus-visible,
 .theme-field:focus {
   outline: 2px solid var(--theme-focus);
@@ -147,4 +203,21 @@
   margin-inline-end: 0.3em;
   object-fit: contain;
   vertical-align: middle;
+}
+.theme-crop-preview > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.theme-crop-editor .cropper-point {
+  width: 9px;
+  height: 9px;
+  opacity: 1;
+}
+
+.theme-crop-editor .cropper-point:is(.point-nw, .point-ne, .point-sw, .point-se) {
+  background: #fff;
+  border: 1px solid var(--theme-focus);
+  border-radius: 2px;
 }

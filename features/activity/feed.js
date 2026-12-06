@@ -11,25 +11,6 @@ let feedLoadFailed = false;
 let feedLoaded = false; // true — когда данные из Firebase пришли (пусть даже пустые)
 
 // ---------- Утилиты ----------
-function feedAuthorName(item) {
-  if (item.uidEmail) {
-    const at = item.uidEmail.indexOf("@");
-    return at > 0 ? item.uidEmail.slice(0, at) : item.uidEmail;
-  }
-  return item.uid || "Аноним";
-}
-
-function feedInitials(name) {
-  if (!name) return "?";
-  const parts = name
-    .trim()
-    .split(/[\s._-]+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
 function feedFormatDate(ts) {
   if (!ts) return "";
   const d = new Date(ts);
@@ -65,8 +46,7 @@ function feedFormatDate(ts) {
 
 // ---------- Рендер одной записи ----------
 function renderFeedItem(item) {
-  const author = feedAuthorName(item);
-  const initials = feedInitials(author);
+  const { name: author, initials } = getUserDisplayInfo(item.uid);
   const dateStr = feedFormatDate(item.createdAt);
 
   // Ищем фильм в allFilms (загружены из shared.js)
@@ -120,11 +100,11 @@ function renderFeedItem(item) {
       : "";
 
   return `
-    <a class="feed-item" href="film.html?id=${encodeURIComponent(item.filmId)}" draggable="false">
+    <a class="feed-item" href="film.html?id=${encodeURIComponent(item.filmId)}" draggable="false" ${profileIdentity(item.uid)}>
       <div class="feed-item-header">
-        <div class="comment-avatar">${escapeHtml(initials)}</div>
+        <div class="comment-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
         <div class="feed-item-author-info">
-          <span class="comment-author">${escapeHtml(author)}</span>
+          <span class="comment-author" data-profile-name>${escapeHtml(author)}</span>
           ${actionLabel}
         </div>
         <span class="comment-date">${escapeHtml(dateStr)}</span>
@@ -244,36 +224,28 @@ function renderFeed() {
 }
 
 // ---------- Обновление списка авторов в селекте ----------
-function renderAuthorSelect() {
+async function renderAuthorSelect() {
   const select = document.getElementById("feed-author-select");
   if (!select) return;
 
-  const authorMap = new Map(); // uid → email
-  feedAllItems.forEach((it) => {
-    if (!it.uid) return;
-    if (!authorMap.has(it.uid)) {
-      authorMap.set(it.uid, it.uidEmail || it.uid);
-    }
-  });
-
+  const items = feedAllItems;
+  const uids = [...new Set(items.map((item) => item.uid).filter(Boolean))];
+  const authors = await Promise.all(uids.map(async (uid) => {
+    const profile = await readProfile(uid).catch(() => null);
+    return [uid, getUserDisplayInfo(uid, profile).name];
+  }));
+  if (items !== feedAllItems) return;
   const currentValue = select.value;
-
   const options = [`<option value="">Все авторы</option>`];
-  Array.from(authorMap.entries())
-    .sort((a, b) => {
-      const nameA = feedAuthorName({ uid: a[0], uidEmail: a[1] });
-      const nameB = feedAuthorName({ uid: b[0], uidEmail: b[1] });
-      return nameA.localeCompare(nameB, "ru");
-    })
-    .forEach(([uid, email]) => {
-      const name = feedAuthorName({ uid, uidEmail: email });
+  authors.sort((a, b) => a[1].localeCompare(b[1], "ru"))
+    .forEach(([uid, name]) => {
       options.push(`<option value="${escapeHtml(uid)}">${escapeHtml(name)}</option>`);
     });
 
   select.innerHTML = options.join("");
 
   // Восстанавливаем выбор если возможно
-  if (currentValue && authorMap.has(currentValue)) {
+  if (currentValue && uids.includes(currentValue)) {
     select.value = currentValue;
     feedAuthorFilter = currentValue;
   } else {

@@ -53,8 +53,7 @@ function renderRecentCard(item) {
     ? `<img src="${escapeHtml(filmPoster)}" alt="" loading="lazy">`
     : `<div class="recent-card-poster-ph"><i class="fas fa-film"></i></div>`;
 
-  const author = recentAuthorName(item);
-  const initials = recentInitials(author);
+  const { name: author, initials } = getUserDisplayInfo(item.uid);
   const dateStr = recentFormatDate(item.createdAt);
 
   // Плашка оценки (если есть)
@@ -81,7 +80,7 @@ function renderRecentCard(item) {
   }
 
   return `
-    <a class="recent-card" draggable="false" href="film.html?id=${encodeURIComponent(item.filmId)}">
+    <a class="recent-card" draggable="false" href="film.html?id=${encodeURIComponent(item.filmId)}" ${profileIdentity(item.uid)}>
       <div class="recent-card-poster">${posterHtml}</div>
       <div class="recent-card-body">
         <div class="recent-card-film">
@@ -90,8 +89,8 @@ function renderRecentCard(item) {
           ${ratingHtml}
         </div>
         <div class="recent-card-author">
-          <div class="recent-card-avatar">${escapeHtml(initials)}</div>
-          <span>${escapeHtml(author)}</span>
+          <div class="recent-card-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
+          <span data-profile-name>${escapeHtml(author)}</span>
           <span class="recent-card-date">${escapeHtml(dateStr)}</span>
         </div>
         ${textHtml}
@@ -101,25 +100,6 @@ function renderRecentCard(item) {
 }
 
 // ---------- Утилиты ----------
-function recentAuthorName(item) {
-  if (item.uidEmail) {
-    const at = item.uidEmail.indexOf("@");
-    return at > 0 ? item.uidEmail.slice(0, at) : item.uidEmail;
-  }
-  return item.uid || "Аноним";
-}
-
-function recentInitials(name) {
-  if (!name) return "?";
-  const parts = name
-    .trim()
-    .split(/[\s._-]+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
 function recentFormatDate(ts) {
   if (!ts) return "";
   const d = new Date(ts);

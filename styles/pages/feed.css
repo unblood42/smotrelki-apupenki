@@ -61,38 +61,11 @@
   min-width: 0;
 }
 
-.feed-author-picker::after {
-  position: absolute;
-  top: 50%;
-  right: 13px;
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-  content: "";
-}
-
 #feed-author-select {
   width: min(100%, 15rem);
   min-width: min(100%, 150px);
-  padding-inline: 10px 28px;
-  appearance: none;
   text-overflow: ellipsis;
   cursor: pointer;
-}
-
-@supports (appearance: base-select) and selector(select::picker(select)) {
-  #feed-author-select {
-    appearance: base-select;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  #feed-author-select::picker-icon {
-    display: none;
-  }
 }
 
 .feed-list {

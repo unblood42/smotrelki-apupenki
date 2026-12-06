@@ -123,11 +123,6 @@
   background: var(--theme-secondary-hover);
 }
 
-.wheel-page input[type="checkbox"],
-.pool-modal input[type="checkbox"] {
-  accent-color: var(--theme-accent);
-}
-
 .wheel-page :is(.wheel-pool-tabs, .spin-duration-settings, .excluded-item),
 .pool-modal .pool-modal-only-selected {
   border: 1px solid var(--theme-border);

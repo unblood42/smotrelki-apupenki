@@ -194,24 +194,6 @@
   display: inline-flex;
 }
 
-.admin-poster-language-field .theme-field {
-  appearance: none;
-  padding-inline-end: 2rem;
-}
-
-.admin-poster-language-field::after {
-  position: absolute;
-  inset-inline-end: 0.9rem;
-  top: 50%;
-  width: 0.4rem;
-  height: 0.4rem;
-  border: solid var(--theme-muted);
-  border-width: 0 2px 2px 0;
-  content: "";
-  pointer-events: none;
-  transform: translateY(-70%) rotate(45deg);
-}
-
 .admin-poster-options {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));

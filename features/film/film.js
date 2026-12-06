@@ -169,6 +169,7 @@ function initFriendsRatings(filmId) {
     },
     onValue(snapshot) {
       renderFriendsRatings(snapshot.val() || {});
+      revealFilmEntry("film-rating-", list.children.length ? section : document.querySelector(".comments-section"));
     },
     onError(error) {
       console.error(error);
@@ -189,6 +190,9 @@ function renderFriendsRatings(data) {
   const agg = aggregateFilmRatings(data);
 
   if (agg.count === 0) {
+    listEl.replaceChildren();
+    if (countEl) countEl.textContent = "";
+    if (summaryEl) summaryEl.replaceChildren();
     section.style.display = "none";
     if (inlineEl) inlineEl.style.display = "none";
     return;
@@ -251,13 +255,12 @@ function renderFriendsRatings(data) {
         `Общее впечатление: ${it.m}`,
       ].join("\n");
 
-      const name = friendsRatingsAuthorName(it);
-      const initials = friendsRatingsInitials(name);
+      const { name, initials } = getUserDisplayInfo(it.uid);
 
       return `
-        <div class="friends-rating-item">
-          <div class="friends-rating-avatar">${escapeHtml(initials)}</div>
-          <div class="friends-rating-name">${escapeHtml(name)}</div>
+        <div class="friends-rating-item" id="film-rating-${escapeHtml(it.uid)}" ${profileIdentity(it.uid)}>
+          <div class="friends-rating-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
+          <a class="friends-rating-name profile-author-link" data-profile-name href="${profileLink(it.uid)}">${escapeHtml(name)}</a>
           <div class="friends-rating-badge has-tooltip" data-tooltip="${escapeHtml(itemBreakdown)}">
             <span class="rating-circle friends-rating-score"
               style="--rating-color: ${itemPair.bg}; --rating-border: ${itemPair.border};"
@@ -267,25 +270,6 @@ function renderFriendsRatings(data) {
       `;
     })
     .join("");
-}
-
-function friendsRatingsAuthorName(item) {
-  if (item.uidEmail) {
-    const at = item.uidEmail.indexOf("@");
-    return at > 0 ? item.uidEmail.slice(0, at) : item.uidEmail;
-  }
-  return item.uid || "Аноним";
-}
-
-function friendsRatingsInitials(name) {
-  if (!name) return "?";
-  const parts = name
-    .trim()
-    .split(/[\s._-]+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
 function renderFilmViewingLinks(film, hasSources) {
@@ -298,6 +282,7 @@ function renderFilmViewingLinks(film, hasSources) {
         : '<p class="film-state">Источники для просмотра фильма пока не добавлены.</p>'}
       ${recording ? `<a class="theme-button" href="${escapeHtml(recording)}" target="_blank" rel="noopener noreferrer"><i class="fab fa-telegram" aria-hidden="true"></i> Запись нашего просмотра</a>` : ""}
       ${legacyVideo ? `<a class="theme-button" href="${escapeHtml(legacyVideo.href)}" target="_blank" rel="noopener noreferrer">Видео</a>` : ""}
+      <a class="theme-button film-add-to-list" href="profile.html?film=${encodeURIComponent(film.id)}#lists">В мой список</a>
     </div>
   `;
 }
@@ -341,7 +326,7 @@ function renderFilmSources(sources) {
 
 function renderFilmDetail(film, container) {
   const sources = Object.values(film.watchSources || {}).map(filmSourceInfo).filter(Boolean);
-  const genresHtml = film.genres
+  const genresHtml = Object.values(film.genres || {})
     .map((genre) => `<span class="film-genre">${escapeHtml(genre)}</span>`)
     .join("");
   const descriptionHtml = film.description
@@ -498,6 +483,10 @@ function renderFilmPosterGallery() {
             <button type="button" class="theme-button" data-poster-step="1" aria-label="Следующий постер">→</button>
           </div>
         </div>
+        <div class="film-poster-profile">
+          <button type="button" class="theme-button film-poster-profile-button" hidden>Использовать в моём профиле</button>
+          <p class="film-poster-profile-status" role="status"></p>
+        </div>
         <img class="film-poster-gallery-image" alt="">
       </div>
     </dialog>
@@ -520,9 +509,15 @@ function setupFilmPosterGallery(container, film) {
   const options = filter.querySelector(".film-poster-language-options");
   const selection = filter.querySelector(".film-poster-language-selection");
   const reset = filter.querySelector(".film-poster-language-reset");
+  const personalButton = viewer.querySelector(".film-poster-profile-button");
+  const personalStatus = viewer.querySelector(".film-poster-profile-status");
   let posters = null;
   let visiblePosters = [];
   let index = 0;
+  let personalUid;
+  let personalPath;
+  let writingPoster = false;
+  let loadingPersonalPoster = false;
 
   function renderPosterGrid() {
     const checked = [...options.querySelectorAll("input:checked")];
@@ -562,7 +557,52 @@ function setupFilmPosterGallery(container, film) {
     image.alt = `Постер ${index + 1} к фильму «${film.title}»`;
     image.src = visiblePosters[index].url;
     position.textContent = `${index + 1} из ${visiblePosters.length}`;
+    updatePersonalPosterButton();
   }
+
+  function updatePersonalPosterButton() {
+    personalButton.hidden = !personalUid || personalUid !== firebase.auth().currentUser?.uid;
+    personalButton.disabled = writingPoster || loadingPersonalPoster;
+    personalButton.textContent = personalPath && personalPath === visiblePosters[index]?.path
+      ? "Убрать постер из профиля" : "Использовать в моём профиле";
+  }
+
+  async function loadPersonalPoster() {
+    const uid = firebase.auth().currentUser?.uid;
+    personalUid = uid;
+    personalPath = null;
+    loadingPersonalPoster = Boolean(uid);
+    personalStatus.textContent = "";
+    updatePersonalPosterButton();
+    if (!uid) return;
+    try {
+      const snapshot = await firebase.database().ref(`profilePosters/${uid}/${film.id}`).once("value");
+      if (personalUid === uid) personalPath = snapshot.val();
+    } catch {
+      if (personalUid === uid) personalStatus.textContent = "Не удалось загрузить твой выбор постера.";
+    }
+    if (personalUid === uid) loadingPersonalPoster = false;
+    updatePersonalPosterButton();
+  }
+
+  personalButton.addEventListener("click", async () => {
+    const uid = firebase.auth().currentUser?.uid;
+    const selected = visiblePosters[index]?.path;
+    if (!uid || uid !== personalUid || !selected || writingPoster || loadingPersonalPoster) return;
+    const next = selected === personalPath ? null : selected;
+    writingPoster = true;
+    updatePersonalPosterButton();
+    try {
+      await firebase.database().ref(`profilePosters/${uid}/${film.id}`).set(next);
+      personalPath = next;
+      personalStatus.textContent = next ? "Постер сохранён в профиле." : "В профиле будет постер из каталога.";
+    } catch {
+      personalStatus.textContent = "Не удалось изменить постер в профиле.";
+    } finally {
+      writingPoster = false;
+      updatePersonalPosterButton();
+    }
+  });
 
   function returnToGrid() {
     viewer.hidden = true;
@@ -572,6 +612,7 @@ function setupFilmPosterGallery(container, film) {
 
   trigger.addEventListener("click", async () => {
     dialog.showModal();
+    loadPersonalPoster();
     if (posters) return;
     status.hidden = false;
     status.textContent = "Загружаем постеры…";
@@ -761,17 +802,6 @@ function initRatingSystem(filmId) {
   }
 
   // ---------- Текстовый tooltip ----------
-  function formatRatingTooltip(data) {
-    return [
-      `Сценарий: ${data.s1}`,
-      `Режиссура: ${data.s2}`,
-      `Визуал + музыка: ${data.s3}`,
-      `Актёрский состав: ${data.s4}`,
-      `Хорош в рамках жанра: ${data.s5}`,
-      `Общее впечатление: ${data.m}`,
-    ].join("\n");
-  }
-
   // ---------- Обновление UI ползунков ----------
   function updateUI() {
     const s1 = parseFloat(scale1.value);
@@ -939,9 +969,12 @@ function initRatingSystem(filmId) {
     try {
       // 1. Оценка
       if (willSaveRating) {
-        const ratingData = collectRatingData();
+        let ratingData = collectRatingData();
         if (currentUser) {
-          await saveRatingToFirebase(filmId, ratingData);
+          ratingData = await saveRatingToFirebase(filmId, ratingData, {
+            text: commentText,
+            previousRating: lastLoadedRating,
+          });
         } else {
           localStorage.setItem(
             `filmRating_${filmId}`,
@@ -955,43 +988,15 @@ function initRatingSystem(filmId) {
         lastLoadedRating = ratingData;
       }
 
-      // 2. Запись в ленту
-      if (willSaveComment || willSaveRating) {
-        const entry = {
-          filmId: filmId,
+      if (willSaveComment && !willSaveRating) {
+        await firebase.database().ref("comments").push({
+          filmId: Number(filmId),
           uid: currentUser.uid,
-          uidEmail: currentUser.email || "",
           createdAt: Date.now(),
-        };
-
-        if (willSaveComment) {
-          entry.text = commentText;
-        }
-
-        if (willSaveRating) {
-          const snap = collectRatingData();
-          entry.ratingSnapshot = {
-            s1: snap.s1,
-            s2: snap.s2,
-            s3: snap.s3,
-            s4: snap.s4,
-            s5: snap.s5,
-            m: snap.m,
-            total: computeTotal(
-              snap.s1,
-              snap.s2,
-              snap.s3,
-              snap.s4,
-              snap.s5,
-              snap.m,
-            ),
-            savedAt: snap.updatedAt,
-          };
-        }
-
-        await firebase.database().ref("comments").push(entry);
-        if (willSaveComment) commentInput.value = "";
+          text: commentText,
+        });
       }
+      if (willSaveComment) commentInput.value = "";
 
       updateRatingView();
       updateUI();
@@ -1068,7 +1073,6 @@ function initRatingSystem(filmId) {
                 s5: data.s5,
                 m: data.m,
                 total: total,
-                uidEmail: user.email || "",
                 updatedAt: data.updatedAt || Date.now(),
               });
             log("🔁 Backfill filmRatings выполнен для", user.uid);
@@ -1110,13 +1114,15 @@ function initRatingSystem(filmId) {
   // ---------- Удаление оценки ----------
   async function deleteRating() {
     if (!hasSavedRating) return;
-    if (!confirm("Удалить оценку? Ползунки вернутся в исходное положение."))
+    if (!confirm(currentUser
+      ? "Снять текущую оценку? Она перестанет учитываться в среднем, а запись останется в истории."
+      : "Удалить оценку?"))
       return;
 
     try {
       const user = firebase.auth().currentUser;
       if (user) {
-        await deleteRatingFromFirebase(filmId);
+        await deleteRatingFromFirebase(filmId, lastLoadedRating);
       } else {
         localStorage.removeItem(`filmRating_${filmId}`);
       }

@@ -255,6 +255,20 @@
   object-fit: contain;
 }
 
+.film-poster-profile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  text-align: center;
+}
+.film-poster-profile:not(:has(button:not([hidden]))),
+.film-poster-profile-status:empty { display: none; }
+.film-poster-profile-status { margin: 0; color: var(--theme-muted); font-size: 0.875rem; }
+.film-poster-gallery-viewer:has(.film-poster-profile-button:not([hidden])) .film-poster-gallery-image {
+  height: min(calc(100dvh - 185px), calc((100vw - 26px) * 1.5), 980px);
+}
+
 .film-poster-gallery [hidden] {
   display: none;
 }
@@ -330,8 +344,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-top: 12px;
+}
+
+.film-viewing-actions > .film-state { flex-basis: 100%; }
+.comment-item[id^="film-comment-"], .friends-rating-item[id^="film-rating-"] { scroll-margin-block-start: 16px; }
+.film-detail .film-entry-target {
+  padding-inline: 12px;
+  border-radius: 12px;
+  outline: 0;
+  background-color: color-mix(in srgb, var(--theme-focus) 7%, var(--theme-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-focus) 34%, var(--theme-border));
 }
 
 .film-sources-list {
@@ -626,3 +650,5 @@
     margin-inline-start: 0;
   }
 }
+.film-add-to-list { display: none; }
+.user-logged-in .film-add-to-list { display: inline-flex; }

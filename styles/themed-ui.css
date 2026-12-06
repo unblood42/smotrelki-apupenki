@@ -95,32 +95,6 @@
   }
 }
 
-@supports (appearance: base-select) and selector(select::picker(select)) {
-  .header-settings-panel select {
-    appearance: base-select;
-  }
-
-  .site-theme .glass-select::picker(select) {
-    min-width: 170px;
-    padding: 6px;
-    background: color-mix(in srgb, var(--theme-surface) 65%, transparent);
-    backdrop-filter: blur(20px) saturate(145%);
-  }
-
-  .site-theme .glass-select option + option {
-    margin-top: 4px;
-  }
-
-  .site-theme .glass-select option:focus-visible {
-    outline: 1px solid var(--theme-focus);
-    outline-offset: -2px;
-  }
-
-  .site-theme .glass-select option::checkmark {
-    display: none;
-  }
-}
-
 .marathon-suggestions {
   max-height: 200px;
   overflow-y: auto;

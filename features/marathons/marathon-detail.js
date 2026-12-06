@@ -246,16 +246,11 @@ function renderMarathon(data) {
               .join("")}
           </div>
           <div class="marathon-film-added">
-            Добавил: ${escapeHtml(
-              filmData.addedBy
-                ? getUserDisplayInfo(
-                    filmData.addedBy,
-                    (data.members || {})[filmData.addedBy],
-                  ).name
-                : "—",
-            )}
+            Добавил: ${filmData.addedBy
+              ? `<a class="profile-author-link" ${profileIdentity(filmData.addedBy)} data-profile-name href="${profileLink(filmData.addedBy)}">${escapeHtml(getUserDisplayInfo(filmData.addedBy).name)}</a>`
+              : "—"}
           </div>
-          ${renderWatchersAvatars(filmData, data.members || {})}  
+          ${renderWatchersAvatars(filmData)}
           <button type="button" class="watched-btn theme-button"
             data-film-id="${filmId}" data-watched="${Boolean(isWatched)}"
             aria-pressed="${Boolean(isWatched)}">
@@ -827,18 +822,10 @@ async function openCoverEditor({ file, name, remoteUrl, allowOriginal = false })
   coverEditorError.textContent = "";
   coverEditorOriginal.disabled = !allowOriginal;
   try {
-    if (!window.Cropper) throw new Error("Cropper.js unavailable");
-    edit.cropper = new window.Cropper(coverEditorImage, {
-      aspectRatio: 2 / 3,
-      viewMode: 1,
-      dragMode: "move",
-      cropBoxMovable: false,
-      cropBoxResizable: false,
-      toggleDragModeOnDblclick: false,
-      minContainerWidth: 0,
-      minContainerHeight: 0,
-      preview: coverEditorPreview,
-      ready() {
+    edit.cropper = createCropEditor(coverEditorImage, coverEditorPreview, {
+      width: 120,
+      height: 180,
+      onReady() {
         if (coverEdit === edit) enableCoverTransforms(true);
       },
     });
@@ -909,8 +896,8 @@ function renderMarathonMembers(membersObj) {
 
   const avatarsHtml = shown
     .map((uid) => {
-      const info = getUserDisplayInfo(uid, membersObj[uid]);
-      return `<div class="marathon-member-avatar" title="${escapeHtml(info.name)}">${escapeHtml(info.initials)}</div>`;
+      const info = getUserDisplayInfo(uid);
+      return `<a class="marathon-member-avatar profile-author-link" ${profileIdentity(uid)} data-profile-avatar href="${profileLink(uid)}" title="${escapeHtml(info.name)}">${escapeHtml(info.initials)}</a>`;
     })
     .join("");
 
@@ -930,7 +917,7 @@ function renderMarathonMembers(membersObj) {
 }
 
 // ---------- Аватарки «кто посмотрел» на карточке фильма ----------
-function renderWatchersAvatars(filmData, membersObj) {
+function renderWatchersAvatars(filmData) {
   const watchedBy = filmData.watchedBy || {};
   const watchedUids = Object.keys(watchedBy).filter(
     (uid) => watchedBy[uid] === true,
@@ -943,8 +930,8 @@ function renderWatchersAvatars(filmData, membersObj) {
 
   const avatarsHtml = shown
     .map((uid) => {
-      const info = getUserDisplayInfo(uid, membersObj[uid]);
-      return `<div class="marathon-watcher-avatar" title="${escapeHtml(info.name)}">${escapeHtml(info.initials)}</div>`;
+      const info = getUserDisplayInfo(uid);
+      return `<a class="marathon-watcher-avatar profile-author-link" ${profileIdentity(uid)} data-profile-avatar href="${profileLink(uid)}" title="${escapeHtml(info.name)}">${escapeHtml(info.initials)}</a>`;
     })
     .join("");
 

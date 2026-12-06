@@ -738,24 +738,65 @@ function slugify(text) {
   return text.toLowerCase().replace(/[^a-zа-яё0-9]/gi, "-");
 }
 
-// ---------- Отображение пользователя (универсальная утилита) ----------
-// uid + fallback email → { name, initials, avatarUrl }
-// При появлении профилей users/{uid}/profile логику можно обновить здесь —
-// все места вызова (карточки, лента, отзывы) подхватят автоматически.
-function getUserDisplayInfo(uid, fallbackEmail) {
-  const email = fallbackEmail || "";
-  let name;
-  if (email) {
-    const at = email.indexOf("@");
-    name = at > 0 ? email.slice(0, at) : email;
-  } else {
-    name = uid ? `user_${String(uid).slice(0, 6)}` : "Аноним";
+function createCropEditor(image, preview, { width, height, fillColor, onReady }) {
+  function updatePreview() {
+    const canvas = image.cropper?.getCroppedCanvas({ width, height, fillColor });
+    if (canvas) preview.replaceChildren(canvas);
   }
-  return {
-    name,
-    initials: getInitialsFromName(name),
-    avatarUrl: null, // задел на будущее: сюда придёт profile.avatarUrl
-  };
+
+  return new window.Cropper(image, {
+    aspectRatio: width / height,
+    viewMode: 1,
+    dragMode: "move",
+    toggleDragModeOnDblclick: false,
+    minContainerWidth: 0,
+    minContainerHeight: 0,
+    crop: updatePreview,
+    ready() {
+      updatePreview();
+      onReady();
+    },
+  });
+}
+
+function getUserDisplayInfo(uid, profile) {
+  const name = profile?.nickname || (uid ? `Зритель ${String(uid).slice(0, 6)}` : "Аноним");
+  return { name, initials: profile?.nickname ? getInitialsFromName(name) : "?" };
+}
+
+function profileIdentity(uid) {
+  return uid ? `data-profile-uid="${escapeHtml(uid)}"` : "";
+}
+
+function profileLink(uid) {
+  return `profile.html?user=${encodeURIComponent(uid)}`;
+}
+
+function renderProfileAvatar(element, uid, profile) {
+  if (!element) return;
+  const avatar = profile?.avatar;
+  if (typeof avatar === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
+    const image = document.createElement("img");
+    image.className = "profile-avatar-image";
+    image.alt = "";
+    image.src = avatar;
+    element.replaceChildren(image);
+  } else {
+    element.textContent = uid ? getUserDisplayInfo(uid, profile).initials : "";
+  }
+}
+
+function fillProfileIdentity(element, profile) {
+  const uid = element.dataset.profileUid;
+  const { name } = getUserDisplayInfo(uid, profile);
+  const nameElement = element.matches("[data-profile-name]") ? element : element.querySelector("[data-profile-name]");
+  const avatar = element.matches("[data-profile-avatar]") ? element : element.querySelector("[data-profile-avatar]");
+  if (nameElement) nameElement.textContent = name;
+  if (avatar?.hasAttribute("title")) {
+    avatar.title = name;
+    if (avatar.matches("a")) avatar.setAttribute("aria-label", name);
+  }
+  renderProfileAvatar(avatar, uid, profile);
 }
 
 function getInitialsFromName(name) {
@@ -817,10 +858,10 @@ function renderHeader() {
             </div>
           </details>
         ` : ""}
-        <span class="header-profile">
+        <a class="header-profile" aria-label="Мой профиль">
           <span class="header-avatar" aria-hidden="true"></span>
           <span id="user-email"></span>
-        </span>
+        </a>
         <button id="auth-button" class="filter-btn">Войти</button>
       </div>
 
@@ -928,7 +969,7 @@ function canEditMarathonFilms(marathon, user) {
 }
 
 function getMarathonWatchProgress(films, uid) {
-  const entries = Object.values(films || {});
+  const entries = Object.values(films || {}).filter(Boolean);
   const total = entries.length;
   const watched = uid ? entries.filter((film) => film?.watchedBy?.[uid] === true).length : 0;
   return { watched, total, percent: total ? Math.round((watched / total) * 100) : 0 };
@@ -1142,6 +1183,17 @@ function getScoreColor(score) {
 }
 
 // ---------- Разбивка оценки по критериям (для записей без комментария) ----------
+function formatRatingTooltip({ s1, s2, s3, s4, s5, m }) {
+  return [
+    `Сценарий: ${s1}`,
+    `Режиссура: ${s2}`,
+    `Визуал + музыка: ${s3}`,
+    `Актёрский состав: ${s4}`,
+    `Хорош в рамках жанра: ${s5}`,
+    `Общее впечатление: ${m}`,
+  ].join("\n");
+}
+
 function renderRatingBreakdown(snapshot) {
   if (!snapshot) return "";
   const pair = getScoreColor(snapshot.total);

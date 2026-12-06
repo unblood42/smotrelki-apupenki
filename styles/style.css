@@ -52,36 +52,6 @@ img {
   backdrop-filter: var(--glass-panel-blur);
 }
 
-@supports (appearance: base-select) and selector(select::picker(select)) {
-  .glass-select::picker(select) {
-    appearance: base-select;
-    margin-top: 7px;
-    padding: 5px;
-    border: 1px solid var(--theme-border, #d0dae7);
-    border-radius: 13px;
-    background: var(--glass-panel-background);
-    backdrop-filter: var(--glass-panel-blur);
-    color: var(--theme-text, #1e293b);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
-  }
-
-  .glass-select option {
-    min-height: 40px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: transparent;
-  }
-
-  .glass-select option:checked {
-    background: color-mix(in srgb, var(--theme-accent, #68449b) 15%, transparent);
-    font-weight: 600;
-  }
-
-  .glass-select option:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--theme-accent, #68449b) 23%, transparent);
-  }
-}
-
 h1, h2, h3 {
   font-weight: 600;
 }
@@ -209,6 +179,7 @@ html {
   border: var(--header-control-border);
   box-sizing: border-box;
   width: clamp(106px, 10.5vw, 260px);
+  text-decoration: none;
 }
 
 .header-profile #user-email {
@@ -222,12 +193,25 @@ html {
 }
 
 .header-avatar {
+  display: grid;
+  place-items: center;
   flex: 0 0 calc(var(--header-control-height) * 0.65);
   height: calc(var(--header-control-height) * 0.65);
   border: var(--header-control-border);
   border-radius: 50%;
   background: linear-gradient(145deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 8%));
 }
+
+.profile-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-author-link { color: inherit; text-decoration: none; }
+.profile-author-link:hover, .profile-author-link:focus-visible { text-decoration: underline; }
 
 .header-account #auth-button {
   box-sizing: border-box;
@@ -343,8 +327,12 @@ html {
   }
 
   .header-profile {
-    display: none;
+    width: var(--header-control-height);
+    padding: 0;
+    justify-content: center;
   }
+
+  .header-profile:not([href]), .header-profile #user-email { display: none; }
 
   .header-nav {
     order: 4;
@@ -610,6 +598,59 @@ html {
 
 .genre-item:hover {
   background-color: #f1f5f9;
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 19px;
+  block-size: 19px;
+  margin: 0;
+  vertical-align: middle;
+  border: 1px solid var(--theme-control-border, #78889e);
+  border-radius: 5px;
+  background: var(--theme-inset, #edf2f8);
+  color: var(--theme-action-ink, #0b0d12);
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked,
+input[type="checkbox"]:indeterminate {
+  border-color: transparent;
+  background: var(--theme-primary, #00adff);
+}
+
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+input[type="checkbox"]:indeterminate::before {
+  content: "";
+  width: 9px;
+  border-bottom: 2px solid currentColor;
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--theme-focus, #225c9e);
+  outline-offset: 3px;
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  input[type="checkbox"] { appearance: auto; }
+  input[type="checkbox"]::before { content: none; }
 }
 
 .genre-item input[type="checkbox"] {
@@ -1543,6 +1584,7 @@ html {
 
 .comment-rating-score {
   cursor: help;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .comment-rating-badge:hover .comment-rating-score {
@@ -1561,7 +1603,6 @@ html {
 .has-tooltip {
   position: relative;
 }
-  transition: transform 0.15s, box-shadow 0.15s;
 
 .has-tooltip::after {
   content: attr(data-tooltip);
@@ -2085,13 +2126,6 @@ html {
   cursor: not-allowed;
 }
 
-.pool-modal-item input[type="checkbox"] {
-  cursor: pointer;
-  width: 18px;
-  height: 18px;
-  accent-color: #9b59b6;
-}
-
 .pool-modal-item.disabled input[type="checkbox"] {
   cursor: not-allowed;
 }
@@ -2191,12 +2225,6 @@ html {
   background: #f8fafc;
 }
 
-.pool-modal-only-selected input[type="checkbox"] {
-  cursor: pointer;
-  accent-color: #9b59b6;
-  margin: 0;
-}
-
 .pool-modal-only-selected:has(input:checked) {
   border-color: #9b59b6;
   background: rgba(155, 89, 182, 0.06);
@@ -2216,12 +2244,6 @@ html {
 
 .spin-duration-random-toggle:hover {
   color: #64748b;
-}
-
-.spin-duration-random-toggle input[type="checkbox"] {
-  cursor: pointer;
-  accent-color: #9b59b6;
-  margin: 0;
 }
 
 /* ===== Общий стейдж колеса ===== */

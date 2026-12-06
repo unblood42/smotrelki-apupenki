@@ -1,6 +1,40 @@
 // auth.js
 
 let currentUser = null;
+const profileRequests = new Map();
+
+function readProfile(uid) {
+  if (!profileRequests.has(uid)) {
+    profileRequests.set(uid, firebase.database().ref(`profiles/${uid}`).once("value")
+      .then((snapshot) => snapshot.val() || {})
+      .catch((error) => {
+        profileRequests.delete(uid);
+        throw error;
+      }));
+  }
+  return profileRequests.get(uid);
+}
+
+function cacheProfile(uid, profile) {
+  profileRequests.set(uid, Promise.resolve(profile));
+  document.querySelectorAll("[data-profile-uid]").forEach((element) => {
+    if (element.dataset.profileUid === uid) fillProfileIdentity(element, profile);
+  });
+  if (currentUser?.uid === uid) updateUserInfo(currentUser, profile);
+}
+
+function loadProfileIdentities(element) {
+  const load = (target) => {
+    const viewer = currentUser;
+    if (!viewer || target.dataset.profileLoading) return;
+    target.dataset.profileLoading = "true";
+    readProfile(target.dataset.profileUid).then((profile) => {
+      if (currentUser === viewer && target.isConnected) fillProfileIdentity(target, profile);
+    }).catch(() => { delete target.dataset.profileLoading; });
+  };
+  if (element.matches("[data-profile-uid]")) load(element);
+  element.querySelectorAll("[data-profile-uid]").forEach(load);
+}
 
 function observeSignedInQuery(query, { onSession, onValue, onError }) {
   let stopQuery = () => {};
@@ -28,6 +62,14 @@ function observeSignedInQuery(query, { onSession, onValue, onError }) {
 }
 
 function initAuth() {
+  new MutationObserver((changes) => {
+    for (const change of changes) {
+      for (const node of change.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) loadProfileIdentities(node);
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+
   firebase
     .auth()
     .getRedirectResult()
@@ -36,6 +78,7 @@ function initAuth() {
     });
 
   firebase.auth().onAuthStateChanged(async (user) => {
+    if (currentUser?.uid !== user?.uid) profileRequests.clear();
     if (user) {
       currentUser = user;
       window.currentUser = user;
@@ -47,8 +90,14 @@ function initAuth() {
       document.body.classList.add("user-logged-in");
       updateAuthButton(user);
       updateUserInfo(user);
+      loadProfileIdentities(document.body);
+      readProfile(user.uid).then((profile) => {
+        if (currentUser === user) updateUserInfo(user, profile);
+      }).catch(() => {});
       updateAdminLink(user);
-      await loadUserData(user.uid);
+      await loadUserData(user.uid).catch((error) => {
+        console.error("Не удалось загрузить настройки пользователя:", error);
+      });
     } else {
       currentUser = null;
       window.currentUser = null;
@@ -126,10 +175,16 @@ if (document.readyState === "loading") {
   initAdminLinkFromCache();
 }
 
-function updateUserInfo(user) {
+function updateUserInfo(user, profile = {}) {
   const span = document.getElementById("user-email");
   if (!span) return;
-  span.textContent = user?.email ? user.displayName || user.email : "";
+  const link = span.closest(".header-profile");
+  span.textContent = user ? getUserDisplayInfo(user.uid, profile).name : "";
+  if (link) {
+    if (user) link.href = "profile.html";
+    else link.removeAttribute("href");
+    renderProfileAvatar(link.querySelector(".header-avatar"), user?.uid, profile);
+  }
 }
 
 function signInWithGoogle() {
@@ -169,6 +224,7 @@ function signOut() {
 async function loadUserData(uid) {
   const userRef = firebase.database().ref(`users/${uid}`);
   const snapshot = await userRef.once("value");
+  if (firebase.auth().currentUser?.uid !== uid) return;
   const userData = snapshot.val() || {};
 
   window.userFavorites = userData.favorites || [];
@@ -208,44 +264,51 @@ function saveExcludedToFirebase(excludedArray) {
   window.userExcluded = new Set(excludedArray);
 }
 
-async function saveRatingToFirebase(filmId, ratingData) {
+function makeRatingSnapshot(rating) {
+  const { s1, s2, s3, s4, s5, m, updatedAt } = rating;
+  return { s1, s2, s3, s4, s5, m, total: computeRatingTotal(s1, s2, s3, s4, s5, m), savedAt: updatedAt };
+}
+
+async function preserveLegacyRating(db, user, filmId, previousRating, updates) {
+  if (!previousRating || previousRating.historyId) return;
+  const scores = ["s1", "s2", "s3", "s4", "s5", "m"];
+  if (!scores.every((key) => Number.isFinite(previousRating[key]))) return;
+  const date = Number(previousRating.updatedAt || previousRating.createdAt) || 0;
+  const previous = { ...previousRating, updatedAt: date };
+  const ratingSnapshot = makeRatingSnapshot(previous);
+  const existing = await db.ref("comments").orderByChild("filmId").equalTo(Number(filmId)).once("value");
+  const alreadyPublished = Object.values(existing.val() || {}).some((item) => {
+    const snapshot = item.ratingSnapshot;
+    return item.uid === user.uid && snapshot &&
+      Math.abs((snapshot.savedAt ?? item.createdAt) - date) <= 1000 &&
+      scores.every((key) => snapshot[key] === ratingSnapshot[key]);
+  });
+  if (!alreadyPublished) {
+    updates[`comments/legacy-rating-${user.uid}-${filmId}-${date}`] = {
+      filmId: Number(filmId), uid: user.uid, createdAt: date, ratingSnapshot,
+    };
+  }
+}
+
+async function saveRatingToFirebase(filmId, ratingData, { text, previousRating } = {}) {
   const user = firebase.auth().currentUser;
-  if (!user) {
-    console.warn("⚠️ saveRatingToFirebase: пользователь не авторизован");
-    return;
-  }
-  const total = computeRatingTotal(
-    ratingData.s1,
-    ratingData.s2,
-    ratingData.s3,
-    ratingData.s4,
-    ratingData.s5,
-    ratingData.m,
-  );
-
-  // Денормализация для быстрого чтения оценок по фильму
-  const filmRatingEntry = {
-    s1: ratingData.s1,
-    s2: ratingData.s2,
-    s3: ratingData.s3,
-    s4: ratingData.s4,
-    s5: ratingData.s5,
-    m: ratingData.m,
-    total: total,
-    uidEmail: user.email || "",
-    updatedAt: ratingData.updatedAt || Date.now(),
+  if (!user) throw new Error("Сеанс завершён. Войдите в аккаунт снова.");
+  const db = firebase.database();
+  const updatedAt = ratingData.updatedAt || Date.now();
+  const ratingSnapshot = makeRatingSnapshot({ ...ratingData, updatedAt });
+  const { savedAt, ...filmRating } = ratingSnapshot;
+  const historyId = db.ref("comments").push().key;
+  const updates = {
+    [`users/${user.uid}/ratings/${filmId}`]: { ...ratingData, updatedAt, historyId },
+    [`filmRatings/${filmId}/${user.uid}`]: { ...filmRating, updatedAt },
+    [`comments/${historyId}`]: {
+      filmId: Number(filmId), uid: user.uid, createdAt: savedAt, ratingSnapshot,
+      ...(text ? { text } : {}),
+    },
   };
-
-  try {
-    await firebase.database().ref().update({
-      [`users/${user.uid}/ratings/${filmId}`]: ratingData,
-      [`filmRatings/${filmId}/${user.uid}`]: filmRatingEntry,
-    });
-    console.log("✅ Оценка сохранена (users + filmRatings)");
-  } catch (error) {
-    console.error("❌ Ошибка сохранения оценки:", error);
-    throw error;
-  }
+  await preserveLegacyRating(db, user, filmId, previousRating, updates);
+  await db.ref().update(updates);
+  return updates[`users/${user.uid}/ratings/${filmId}`];
 }
 
 async function loadRatingFromFirebase(filmId) {
@@ -267,14 +330,17 @@ async function loadRatingFromFirebase(filmId) {
   }
 }
 
-async function deleteRatingFromFirebase(filmId) {
+async function deleteRatingFromFirebase(filmId, previousRating) {
   const user = firebase.auth().currentUser;
   if (!user) return;
   try {
-    await firebase.database().ref().update({
+    const db = firebase.database();
+    const updates = {
       [`users/${user.uid}/ratings/${filmId}`]: null,
       [`filmRatings/${filmId}/${user.uid}`]: null,
-    });
+    };
+    await preserveLegacyRating(db, user, filmId, previousRating, updates);
+    await db.ref().update(updates);
     console.log("🗑️ Оценка удалена (users + filmRatings)");
   } catch (error) {
     console.error("❌ Ошибка удаления оценки:", error);

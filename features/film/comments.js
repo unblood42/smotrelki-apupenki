@@ -5,6 +5,29 @@
 let commentsFilmId = null;
 let commentsCurrentUser = null;
 let stopComments = null;
+let revealedFilmHash;
+
+function revealFilmEntry(prefix, fallback) {
+  let id;
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  if (!id.startsWith(prefix)) return;
+  const entry = document.getElementById(id);
+  const target = entry || fallback;
+  if (!target || target.hidden || !target.getClientRects().length) return;
+  if (entry) entry.classList.add("film-entry-target");
+  if (revealedFilmHash === location.hash) return;
+  revealedFilmHash = location.hash;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start" });
+}
+
+window.addEventListener("hashchange", () => {
+  revealedFilmHash = null;
+  document.querySelectorAll(".film-entry-target").forEach((entry) => entry.classList.remove("film-entry-target"));
+  revealFilmEntry("film-comment-");
+  revealFilmEntry("film-rating-");
+});
 
 function initCommentsForFilm(filmId) {
   if (commentsFilmId === filmId) return;
@@ -26,9 +49,10 @@ function initCommentsForFilm(filmId) {
     },
     onValue(snapshot) {
       const items = Object.entries(snapshot.val() || {})
-        .map(([id, comment]) => ({ id, ...comment }))
+        .map(([id, comment]) => ({ ...comment, id }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       renderCommentsList(items);
+      revealFilmEntry("film-comment-", list.closest(".comments-section"));
     },
     onError(error) {
       console.error(error);
@@ -63,7 +87,7 @@ function renderCommentsList(list) {
   });
   container.querySelectorAll("[data-delete-comment]").forEach((btn) => {
     btn.addEventListener("click", () =>
-      deleteComment(btn.dataset.deleteComment),
+      deleteComment(btn.dataset.deleteComment, btn.dataset.keepRating === "true"),
     );
   });
   container.querySelectorAll("[data-save-edit]").forEach((btn) => {
@@ -86,16 +110,18 @@ function renderCommentItem(c) {
   const hasText = !!(c.text && c.text.trim().length > 0);
   const hasRating = !!c.ratingSnapshot;
 
-  const authorName = getCommentAuthorName(c);
-  const initials = getInitials(authorName);
-  const dateStr = formatCommentDate(c.createdAt);
+  const { name: authorName, initials } = getUserDisplayInfo(c.uid);
+  const author = c.uid
+    ? `<a class="comment-author profile-author-link" data-profile-name href="${profileLink(c.uid)}">${escapeHtml(authorName)}</a>`
+    : `<span class="comment-author">${escapeHtml(authorName)}</span>`;
+  const dateStr = c.createdAt ? formatCommentDate(c.createdAt) : "Дата неизвестна";
   const editedStr =
     c.updatedAt && c.updatedAt > c.createdAt ? " · изменено" : "";
 
   // Заголовок: если нет текста, но есть оценка — «поставил оценку»
   const headerLabel = hasText
-    ? `<span class="comment-author">${escapeHtml(authorName)}</span>`
-    : `<span class="comment-author">${escapeHtml(authorName)}</span>
+    ? author
+    : `${author}
        <span class="comment-action-label">поставил оценку</span>`;
 
   // Плашка оценки:
@@ -115,12 +141,11 @@ function renderCommentItem(c) {
     ? `<div class="comment-text" data-comment-text="${c.id}">${escapeHtml(c.text).replace(/\n/g, "<br>")}</div>`
     : "";
 
-  // Кнопки: Редактировать — только если есть текст; Удалить — всегда
-  const editBtnHtml = hasText
+  const editBtnHtml = canEdit && hasText
     ? `<button type="button" class="theme-button" data-edit-comment="${c.id}">Редактировать</button>`
     : "";
-  const deleteBtnHtml = canEdit
-    ? `<button type="button" class="theme-button theme-button--danger" data-delete-comment="${c.id}">Удалить</button>`
+  const deleteBtnHtml = canEdit && hasText
+    ? `<button type="button" class="theme-button theme-button--danger" data-delete-comment="${c.id}" data-keep-rating="${hasRating}">Удалить отзыв</button>`
     : "";
 
   const actionsHtml =
@@ -134,7 +159,7 @@ function renderCommentItem(c) {
       : "";
 
   // Форма редактирования — только если есть текст
-  const editFormHtml = hasText
+  const editFormHtml = canEdit && hasText
     ? `
       <div class="comment-edit-form" data-comment-edit-form="${c.id}" style="display:none;">
         <textarea class="theme-field film-comment-editor" aria-label="Редактировать комментарий" data-comment-edit-textarea="${c.id}">${escapeHtml(c.text)}</textarea>
@@ -151,8 +176,8 @@ function renderCommentItem(c) {
     : "";
 
   return `
-    <div class="comment-item" data-comment-id="${c.id}">
-      <div class="comment-avatar">${escapeHtml(initials)}</div>
+    <div class="comment-item" id="film-comment-${escapeHtml(c.id)}" data-comment-id="${escapeHtml(c.id)}" ${profileIdentity(c.uid)}>
+      <div class="comment-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
       <div class="comment-body">
         <div class="comment-header">
           ${headerLabel}
@@ -190,14 +215,6 @@ function renderRatingBadge(snap) {
 }
 
 // ---------- Хелперы ----------
-function getCommentAuthorName(c) {
-  if (c.uidEmail) {
-    const at = c.uidEmail.indexOf("@");
-    return at > 0 ? c.uidEmail.slice(0, at) : c.uidEmail;
-  }
-  return c.uid || "Аноним";
-}
-
 function getInitials(name) {
   if (!name) return "?";
   const parts = name
@@ -300,10 +317,13 @@ async function saveEditComment(commentId) {
 }
 
 // ---------- Удаление ----------
-async function deleteComment(commentId) {
-  if (!confirm("Удалить комментарий? Действие необратимо.")) return;
+async function deleteComment(commentId, keepRating) {
+  const message = keepRating ? "Удалить текст отзыва? Оценка останется в истории." : "Удалить отзыв?";
+  if (!confirm(message)) return;
   try {
-    await firebase.database().ref(`comments/${commentId}`).remove();
+    const ref = firebase.database().ref(`comments/${commentId}`);
+    if (keepRating) await ref.update({ text: null, updatedAt: Date.now() });
+    else await ref.remove();
   } catch (e) {
     console.error(e);
     alert("Ошибка удаления: " + e.message);
