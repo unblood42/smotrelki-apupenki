@@ -182,8 +182,8 @@ function renderRatingBadge(snap) {
 
   return `
     <div class="comment-rating-badge has-tooltip" data-tooltip="${escapeHtml(breakdown)}">
-      <span class="comment-rating-score"
-        style="background-color: ${pair.bg}; border-color: ${pair.border}; color: ${pair.text};"
+      <span class="rating-circle comment-rating-score"
+        style="--rating-color: ${pair.bg}; --rating-border: ${pair.border};"
       >${snap.total}</span>
     </div>
   `;

@@ -1062,25 +1062,6 @@ body:has(> #admin-link) .catalog-back-top {
   gap: 6px;
 }
 
-.catalog-score {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--catalog-score-border, var(--catalog-score-color));
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--catalog-score-color) 21%, var(--theme-surface));
-  color: var(--theme-text);
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.catalog-score--tmdb {
-  --catalog-score-color: #b89ae6;
-  --catalog-score-border: #9165ce;
-}
-
 .catalog-grid .favorite-btn {
   position: static;
   grid-area: favorite;

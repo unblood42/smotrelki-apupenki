@@ -214,9 +214,9 @@ function renderFriendsRatings(data) {
       <span class="film-friends-rating-label">
         <i class="fas fa-users"></i> Друзья:
       </span>
-      <span class="film-friends-rating-score has-tooltip"
+      <span class="rating-circle film-friends-rating-score has-tooltip"
         data-tooltip="${escapeHtml(breakdown)}"
-        style="background-color: ${pair.bg}; border-color: ${pair.border}; color: ${pair.text};"
+        style="--rating-color: ${pair.bg}; --rating-border: ${pair.border};"
       >${agg.average}</span>
       <span class="film-friends-rating-count">(${agg.count})</span>
     `;
@@ -226,8 +226,8 @@ function renderFriendsRatings(data) {
   if (summaryEl) {
     summaryEl.innerHTML = `
       <div class="friends-ratings-average has-tooltip" data-tooltip="${escapeHtml(breakdown)}">
-        <span class="friends-ratings-average-score"
-          style="background-color: ${pair.bg}; border-color: ${pair.border}; color: ${pair.text};"
+        <span class="rating-circle friends-ratings-average-score"
+          style="--rating-color: ${pair.bg}; --rating-border: ${pair.border};"
         >${agg.average}</span>
         <span class="friends-ratings-average-label">Средняя оценка друзей</span>
       </div>
@@ -259,8 +259,8 @@ function renderFriendsRatings(data) {
           <div class="friends-rating-avatar">${escapeHtml(initials)}</div>
           <div class="friends-rating-name">${escapeHtml(name)}</div>
           <div class="friends-rating-badge has-tooltip" data-tooltip="${escapeHtml(itemBreakdown)}">
-            <span class="friends-rating-score"
-              style="background-color: ${itemPair.bg}; border-color: ${itemPair.border}; color: ${itemPair.text};"
+            <span class="rating-circle friends-rating-score"
+              style="--rating-color: ${itemPair.bg}; --rating-border: ${itemPair.border};"
             >${it.total}</span>
           </div>
         </div>
@@ -369,7 +369,7 @@ function renderFilmDetail(film, container) {
         <div class="film-genres">${genresHtml}</div>
         ${
           tmdbRatingText
-            ? `<p class="film-tmdb-rating"><strong>Рейтинг TMDB:</strong> <span class="film-tmdb-score">${tmdbRatingText}</span></p>`
+            ? `<p class="film-tmdb-rating"><strong>Рейтинг TMDB:</strong> <span class="rating-circle rating-circle--tmdb">${tmdbRatingText}</span></p>`
             : ""
         }
         <div id="film-friends-rating-inline" class="film-friends-rating-inline" style="display: none;"></div>
@@ -397,7 +397,7 @@ function renderFilmDetail(film, container) {
       <div id="rating-summary" class="rating-summary" style="display: none;">
         <div class="rating-summary-content">
           <div class="rating-summary-label">Ваша оценка</div>
-          <div class="rating-summary-score" id="saved-score-badge">0</div>
+          <div class="rating-circle rating-summary-score" id="saved-score-badge">0</div>
         </div>
         <button type="button" id="edit-rating-btn" class="theme-button film-rating-edit">
           <i class="fas fa-pen"></i> Изменить оценку
@@ -416,7 +416,7 @@ function renderFilmDetail(film, container) {
         </div>
 
         <div class="total-rating">
-          <strong>Итоговая оценка:</strong> <span id="total-score" class="score-badge">0</span>
+          <strong>Итоговая оценка:</strong> <span id="total-score" class="rating-circle score-badge">0</span>
         </div>
       </div>
 
@@ -687,7 +687,7 @@ function createScale(id, name, variant = "base") {
     <div class="scale-item scale-${variant}">
       <div class="scale-header">
         <label class="scale-name" for="${id}">${name}</label>
-        <span class="scale-value" id="${id}-value" aria-hidden="true">5</span>
+        <span class="rating-circle scale-value" id="${id}-value" aria-hidden="true">5</span>
       </div>
       <input type="range" id="${id}" min="1" max="10" step="1" value="5">
     </div>
@@ -756,9 +756,8 @@ function initRatingSystem(filmId) {
 
   function setScoreColor(score, element) {
     const pair = getScoreColor(score);
-    element.style.backgroundColor = pair.bg;
-    element.style.borderColor = pair.border;
-    element.style.color = pair.text;
+    element.style.setProperty("--rating-color", pair.bg);
+    element.style.setProperty("--rating-border", pair.border);
   }
 
   // ---------- Текстовый tooltip ----------

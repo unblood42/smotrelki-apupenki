@@ -1165,7 +1165,7 @@ function renderRatingBreakdown(snapshot) {
       (it) => `
         <div class="rating-breakdown-cell rating-breakdown-cell-${it.type}">
           <span class="rating-breakdown-label">${it.label}</span>
-          <span class="rating-breakdown-value">${it.value}</span>
+          <span class="rating-circle rating-breakdown-value">${it.value}</span>
         </div>
       `,
     )
@@ -1174,8 +1174,8 @@ function renderRatingBreakdown(snapshot) {
   return `
     <div class="rating-breakdown">
       <div class="rating-breakdown-header">
-        <span class="rating-breakdown-total"
-          style="--breakdown-score-color: ${pair.bg};"
+        <span class="rating-circle rating-breakdown-total"
+          style="--rating-color: ${pair.bg}; --rating-border: ${pair.border};"
         >${snapshot.total}</span>
         <span class="rating-breakdown-title">оценка по критериям</span>
       </div>

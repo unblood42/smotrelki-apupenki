@@ -213,11 +213,6 @@ a.feed-item:focus-visible {
   border-radius: 9px;
 }
 
-.feed-item .rating-breakdown-cell .rating-breakdown-value {
-  padding-inline: 4px;
-  min-width: 26px;
-}
-
 .feed-item-skeleton :is(.skeleton-avatar, .skeleton-line, .skeleton-poster) {
   max-width: 100%;
   background: var(--theme-inset);

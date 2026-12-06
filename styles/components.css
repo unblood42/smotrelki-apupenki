@@ -1,3 +1,25 @@
+.rating-circle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--rating-size, 36px);
+  height: var(--rating-size, 36px);
+  padding: 0;
+  border: 1px solid var(--rating-border, var(--rating-color, var(--theme-border)));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rating-color, var(--theme-border)) 21%, var(--theme-surface));
+  color: var(--theme-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.rating-circle--tmdb {
+  --rating-color: #b89ae6;
+  --rating-border: #9165ce;
+}
+
 .theme-button,
 .theme-field {
   --theme-control-height: clamp(44px, calc(33px + 0.85vw), 56px);

@@ -608,7 +608,7 @@ function updateCatalogRatings(filmRatings) {
   );
 
   container.querySelectorAll("[data-catalog-rating-id]").forEach((scores) => {
-    scores.querySelector(".catalog-score--users")?.remove();
+    scores.querySelector(".rating-circle--users")?.remove();
     scores.insertAdjacentHTML("afterbegin", renderCatalogUserScore(scores.dataset.catalogRatingId));
   });
 }
@@ -624,9 +624,9 @@ function renderCatalogScore(score, source, modifier, tooltip = source) {
   const value = catalogScoreFormat.format(score);
   const palette = modifier === "users" ? getScoreColor(score) : null;
   const colors = palette
-    ? ` style="--catalog-score-color: ${palette.bg}; --catalog-score-border: ${palette.border}"`
+    ? ` style="--rating-color: ${palette.bg}; --rating-border: ${palette.border}"`
     : "";
-  return `<span class="catalog-score catalog-score--${modifier}" role="img"
+  return `<span class="rating-circle catalog-score rating-circle--${modifier}" role="img"
     title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(`${source}. ${value}`)}"${colors}>${value}</span>`;
 }
 
