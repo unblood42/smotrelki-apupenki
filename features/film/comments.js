@@ -112,7 +112,7 @@ function renderCommentItem(c) {
 
   const { name: authorName, initials } = getUserDisplayInfo(c.uid);
   const author = c.uid
-    ? `<a class="comment-author profile-author-link" data-profile-name href="${profileLink(c.uid)}">${escapeHtml(authorName)}</a>`
+    ? `<a class="comment-author text-link" data-profile-name href="${profileLink(c.uid)}">${escapeHtml(authorName)}</a>`
     : `<span class="comment-author">${escapeHtml(authorName)}</span>`;
   const dateStr = c.createdAt ? formatCommentDate(c.createdAt) : "Дата неизвестна";
   const editedStr =

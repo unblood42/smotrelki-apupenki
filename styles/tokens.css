@@ -15,7 +15,15 @@
   --theme-error: #a22239;
   --theme-secondary-hover: #e6eef9;
   --theme-shadow: 0 4px 14px rgb(15 23 42 / 9%);
-  --theme-brand-stops: #0056a8 0%, #414bb1 52%, #7635ae 100%;
+  --theme-brand-indigo-light: #414bb1;
+  --theme-brand-indigo-dark: #252b88;
+  --theme-brand-indigo: light-dark(var(--theme-brand-indigo-light), var(--theme-brand-indigo-dark));
+  --theme-card-hover-tint: light-dark(var(--theme-brand-indigo),
+    color-mix(in srgb, var(--theme-brand-indigo) 68%, white));
+  --theme-card-hover-background: color-mix(in srgb, var(--theme-surface) 89%, var(--theme-card-hover-tint));
+  --theme-card-hover-border: color-mix(in srgb, var(--theme-border) 52%, var(--theme-card-hover-tint));
+  --theme-card-hover-shadow: 0 0 18px color-mix(in srgb, var(--theme-card-hover-tint) 18%, transparent);
+  --theme-brand-stops: #0056a8 0%, var(--theme-brand-indigo-light) 52%, #7635ae 100%;
   --theme-header:
     radial-gradient(ellipse at 9% 0%, rgb(90 209 255 / 22%), transparent 52%),
     radial-gradient(ellipse at 94% 100%, rgb(210 141 255 / 22%), transparent 50%),
@@ -23,7 +31,7 @@
   --theme-header-dark:
     radial-gradient(ellipse at 9% 0%, rgb(0 143 255 / 26%), transparent 52%),
     radial-gradient(ellipse at 94% 100%, rgb(132 44 255 / 28%), transparent 50%),
-    linear-gradient(110deg, #092b68 0%, #252b88 52%, #501d96 100%);
+    linear-gradient(110deg, #092b68 0%, var(--theme-brand-indigo-dark) 52%, #501d96 100%);
   --theme-action-ink: #0b0d12;
   --theme-primary: linear-gradient(155deg, #00adff, #008cf5);
   --theme-primary-hover: linear-gradient(155deg, #12b8ff, #009bff);

@@ -260,7 +260,7 @@ function renderFriendsRatings(data) {
       return `
         <div class="friends-rating-item" id="film-rating-${escapeHtml(it.uid)}" ${profileIdentity(it.uid)}>
           <div class="friends-rating-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
-          <a class="friends-rating-name profile-author-link" data-profile-name data-profile-short href="${profileLink(it.uid)}">${escapeHtml(name)}</a>
+          <a class="friends-rating-name text-link" data-profile-name data-profile-short href="${profileLink(it.uid)}">${escapeHtml(name)}</a>
           <div class="friends-rating-badge has-tooltip" data-tooltip="${escapeHtml(itemBreakdown)}">
             <span class="rating-circle friends-rating-score"
               style="--rating-color: ${itemPair.bg}; --rating-border: ${itemPair.border};"
@@ -289,6 +289,7 @@ function renderFilmViewingLinks(film, hasSources) {
 
 function renderFilmSources(sources) {
   if (!sources.length) return "";
+  const capsuleGroup = sources.length > 1 && sources.every((source) => !source.embedUrl);
   const sourceLinks = sources.map(({ href, embedUrl, name, icon, className }) => {
     const label = `
       <span class="film-source-icon film-source-icon--${className}" aria-hidden="true">${icon}</span>
@@ -297,7 +298,7 @@ function renderFilmSources(sources) {
     const external = `href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"`;
     return embedUrl ? `
       <div class="film-source-row">
-        <button type="button" class="theme-button film-source-link" data-film-embed="${escapeHtml(embedUrl)}"
+        <button type="button" class="theme-button theme-button--glass film-source-link" data-film-embed="${escapeHtml(embedUrl)}"
           data-platform="${escapeHtml(name)}" aria-controls="film-embed-player" aria-pressed="false"
           aria-label="Смотреть здесь · ${escapeHtml(name)}">
           ${label}<i class="fas fa-play" aria-hidden="true"></i>
@@ -306,7 +307,7 @@ function renderFilmSources(sources) {
           <i class="fas fa-external-link-alt" aria-hidden="true"></i>
         </a>
       </div>
-    ` : `<a class="theme-button film-source-link" ${external}>
+    ` : `<a class="theme-button theme-button--glass film-source-link" ${external}>
       ${label}<i class="fas fa-external-link-alt" aria-hidden="true"></i>
     </a>`;
   }).join("");
@@ -318,7 +319,7 @@ function renderFilmSources(sources) {
           <button type="button" class="theme-button" id="film-hide-sources">Свернуть</button>
         </div>
         <div class="film-embed-player" id="film-embed-player" hidden></div>
-        <div class="film-sources-list">${sourceLinks}</div>
+        <div class="film-sources-list${capsuleGroup ? " glass-button-group" : ""}">${sourceLinks}</div>
       </div>
     </section>
   `;
@@ -418,7 +419,7 @@ function renderFilmDetail(film, container) {
       </div>
 
       <div id="comment-auth-hint" class="review-auth-hint" style="display: none;">
-        <a href="#" onclick="signInWithGoogle(); return false;">Войдите</a>, чтобы оставить комментарий вместе с оценкой
+        <a class="text-link" href="#" onclick="signInWithGoogle(); return false;">Войдите</a>, чтобы оставить комментарий вместе с оценкой
       </div>
 
       <div class="review-actions">
@@ -476,7 +477,7 @@ function renderFilmPosterGallery() {
       </div>
       <div class="film-poster-gallery-viewer" hidden>
         <div class="film-poster-gallery-toolbar">
-          <button type="button" class="theme-button film-poster-gallery-back">К списку</button>
+          <button type="button" class="theme-button theme-button--glass film-poster-gallery-back"><span class="button-back-arrow" aria-hidden="true"></span> К списку</button>
           <span class="film-poster-gallery-position" role="status"></span>
           <div class="film-poster-gallery-nav">
             <button type="button" class="theme-button" data-poster-step="-1" aria-label="Предыдущий постер">←</button>

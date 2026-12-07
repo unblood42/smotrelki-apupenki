@@ -241,7 +241,7 @@ function renderProfilePage() {
   renderProfileSidebar();
   if (active === "lists") activeListId = listId || null;
   document.getElementById("profile-nav").innerHTML = allowed.filter((key) => key !== "common").map((key) =>
-    `<a href="#${key}" class="theme-button${key === active ? " theme-button--primary" : ""}"${key === active ? ' aria-current="page"' : ""}>${profileSections[key]}</a>`).join("");
+    `<a href="#${key}" class="theme-button theme-button--glass"${key === active ? ' aria-current="page"' : ""}>${profileSections[key]}</a>`).join("");
   renderProfileSection(active);
 }
 
@@ -335,9 +335,27 @@ function profileListFilmIds(films) {
 }
 
 function renderProfileSwitch(action, label, options, selected) {
+  if (options.length === 1) return `<h3>${options[0][1]}</h3>`;
   return `<div class="profile-text-switch" role="group" aria-label="${label}">${options.map(([id, name]) =>
-    `<button data-action="${action}" data-tab="${id}" type="button" aria-pressed="${id === selected}">${name}</button>`
+    `<button data-action="${action}" data-tab="${id}" type="button" aria-pressed="${id === selected}">
+      ${name}${id === selected ? '<span class="profile-switch-indicator" aria-hidden="true"></span>' : ""}
+    </button>`
   ).join('<span aria-hidden="true">/</span>')}</div>`;
+}
+
+function animateProfileSwitchIndicator(from, indicator) {
+  if (!from || !indicator?.animate) return;
+  const to = indicator.getBoundingClientRect();
+  if (!from.width || !to.width) return;
+
+  // When the labels wrap across rows, reveal the line under the new label in place.
+  const start = Math.abs(from.top - to.top) > 8
+    ? { transform: "scaleX(0.25)", opacity: 0.4 }
+    : { transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` };
+  indicator.animate([start, { transform: "none", opacity: 1 }], {
+    duration: 230,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  });
 }
 
 function renderShowcaseFilms() {
@@ -405,7 +423,7 @@ function renderProfileSidebar() {
     ["marathons", profileParticipantMarathons().length],
   ];
   document.getElementById("profile-stats").innerHTML = stats.map(([section, count]) =>
-    `<a href="#${section}"><strong>${count}</strong><span>${profileSections[section]}</span></a>`).join("");
+    `<a class="text-link" href="#${section}"><strong>${count}</strong><span>${profileSections[section]}</span></a>`).join("");
   const mode = profile.activityMode || "all";
   const filmsWithHistory = new Set(comments.filter((entry) => entry.ratingSnapshot).map((entry) => String(entry.filmId)));
   const filmsWithRatings = new Set([...Object.keys(ratings), ...filmsWithHistory]);
@@ -520,7 +538,7 @@ function renderProfileRatings() {
         </div>
       </a>
         ${timeline.length > 1 ? `<details class="profile-record-history"><summary>История оценок (${timeline.length})</summary><ol>${timeline.map((entry) =>
-          `<li><a class="profile-author-link profile-record-meta" href="${profileEntryLink(entry)}">
+          `<li><a class="text-link profile-record-meta" href="${profileEntryLink(entry)}">
             ${profileScore(entry.ratingSnapshot, false)} <time>${profileDate(entry.createdAt)}</time>
           </a></li>`).join("")}</ol></details>` : ""}
     </article>`;
@@ -625,7 +643,7 @@ function renderShowcaseLists() {
     ${isMarathons ? renderProfileMarathonCards(profileParticipantMarathons().slice(0, limit), true)
       : entries.length ? renderListCards(editing ? entries : entries.slice(0, limit), editing)
         : editing ? renderShowcaseAdd("lists") : '<p class="profile-muted">Списков пока нет.</p>'}
-    ${isMarathons ? '<a class="theme-button" href="#marathons">Все марафоны</a>' : '<a class="theme-button" href="#lists">Все списки</a>'}
+    ${isMarathons ? '<a class="theme-button theme-button--glass" href="#marathons"><span class="button-back-arrow" aria-hidden="true"></span> К списку марафонов</a>' : '<a class="theme-button theme-button--glass" href="#lists"><span class="button-back-arrow" aria-hidden="true"></span> К спискам</a>'}
     ${renderShowcasePicker("lists")}
     ${editing ? `<label class="profile-inline-field">Карточек на витрине
       <select class="theme-field" data-action="featured-limit">${[1, 2, 3, 4, 5, 6].map((number) =>
@@ -705,7 +723,7 @@ function renderProfileLists() {
   const source = listSourceItem(list.source);
   const legacyIds = isPicks && own ? profileListFilmIds(list.films).filter((id) => !ids.includes(id)) : [];
   return `
-      <a class="theme-button" href="#lists">Все списки</a>
+      <a class="theme-button theme-button--glass" href="#lists"><span class="button-back-arrow" aria-hidden="true"></span> К спискам</a>
       <h3 class="profile-list-title">${escapeHtml(profileListTitle(list))}</h3>
       ${own ? `<div class="profile-actions">
         <label class="profile-check"><input type="checkbox" data-action="share-list" ${list.shared ? "checked" : ""} /> Открыть список вошедшим участникам</label>
@@ -805,11 +823,18 @@ profileSection.addEventListener("click", (event) => {
   if (!button || !profileState) return;
   const { action, film, tab } = button.dataset;
   if (action === "showcase-films" || action === "showcase-lists") {
+    const shouldAnimate = button.getAttribute("aria-pressed") !== "true" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = shouldAnimate
+      ? button.closest(".profile-text-switch")?.querySelector(".profile-switch-indicator")?.getBoundingClientRect()
+      : null;
     if (action === "showcase-films") showcaseFilmTab = tab;
     else showcaseListTab = tab;
     showcasePicker = showcaseQuery = "";
     renderProfileSection("showcase");
-    profileSection.querySelector(`[data-action="${action}"][aria-pressed="true"]`)?.focus({ preventScroll: true });
+    const current = profileSection.querySelector(`[data-action="${action}"][aria-pressed="true"]`);
+    animateProfileSwitchIndicator(from, current?.querySelector(".profile-switch-indicator"));
+    current?.focus({ preventScroll: true });
     return;
   }
   if (action === "toggle-showcase" && profileState.own) {

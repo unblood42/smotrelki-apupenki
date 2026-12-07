@@ -17,9 +17,9 @@ function ensureSuggestModal() {
         <h3 id="suggest-title-heading">Предложить фильм</h3>
         <p class="suggest-intro">Поиск в TMDB поможет администратору проверить предложение.</p>
 
-        <div class="suggest-tabs">
-          <button type="button" class="theme-button suggest-tab active" data-tab="form" aria-pressed="true">Отправить</button>
-          <button type="button" class="theme-button suggest-tab" data-tab="list" aria-pressed="false">
+        <div class="suggest-tabs glass-button-group" role="group" aria-label="Разделы предложений">
+          <button type="button" class="theme-button theme-button--glass suggest-tab active" data-tab="form" aria-pressed="true">Отправить</button>
+          <button type="button" class="theme-button theme-button--glass suggest-tab" data-tab="list" aria-pressed="false">
             Мои предложения <span id="suggest-count-badge" style="display: none">0</span>
           </button>
         </div>

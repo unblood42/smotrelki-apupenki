@@ -5,21 +5,7 @@
 }
 
 .marathon-back {
-  --button-hover: color-mix(in srgb, var(--theme-accent) 15%, var(--theme-surface));
-  box-sizing: border-box;
-  gap: 8px;
   margin-bottom: 12px;
-  padding-inline: 14px 16px;
-  border-color: color-mix(in srgb, var(--theme-control-border) 72%, var(--theme-accent));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-accent) 7%, var(--theme-surface));
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.marathon-back-arrow {
-  color: var(--theme-focus);
-  font-size: 1.15em;
 }
 
 .marathon-overview {

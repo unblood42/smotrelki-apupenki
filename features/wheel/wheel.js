@@ -43,6 +43,7 @@ function setFranchiseExcluded(collectionId, excluded) {
 
 // ---------- Рендер доступных фильмов ----------
 function renderAvailableFilms(pool = getActivePool()) {
+  if (!wheelInitialized) return;
   const container = document.getElementById("films-container");
   if (!container) return;
 
@@ -80,7 +81,7 @@ function createWheelCollectionCard(entry, expanded) {
       </a>
       <div class="film-info">
         <span class="wheel-collection-type">${entry.collectionTypeLabel}</span>
-        <h3 class="film-title"><a href="${href}">${title}</a></h3>
+        <h3 class="film-title"><a class="text-link" href="${href}">${title}</a></h3>
         <details class="wheel-collection-members" data-collection-id="${escapeHtml(entry.collectionId)}"${expanded ? " open" : ""}>
           <summary>${entry.memberCountLabel} в колесе</summary>
           ${entry.collectionType === "franchise" ? `
@@ -858,6 +859,7 @@ function setWheelReady() {
 }
 
 function refreshWheel() {
+  if (!wheelInitialized) return;
   cancelSpin();
   resetWheelResult();
   const pool = getActivePool();
@@ -946,6 +948,9 @@ function getSpinDurationSeconds() {
 
 // ---------- Инициализация ----------
 document.addEventListener("DOMContentLoaded", function () {
+  const filmsContainer = document.getElementById("films-container");
+  const stageSkeleton = document.getElementById("wheel-stage-skeleton");
+  renderSkeletons(filmsContainer, 5);
   window.addEventListener("user-filters-updated", () => {
     if (!wheelInitialized) return;
     renderExcludedList();
@@ -1019,11 +1024,16 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     })
     .catch((error) => {
+      wheelInitialized = false;
       console.error("Ошибка загрузки фильмов:", error);
-      const loading = document.getElementById("wheel-ring-loading");
-      if (loading) {
-        loading.innerHTML = '<span class="wheel-load-error">Ошибка загрузки данных</span>';
-      }
+      const status = document.getElementById("wheel-pool-status");
+      status.textContent = "Не удалось загрузить фильмы. Попробуйте обновить страницу.";
+      status.classList.add("wheel-load-error");
+      filmsContainer.replaceChildren();
+    })
+    .finally(() => {
+      stageSkeleton.hidden = true;
+      filmsContainer.removeAttribute("aria-busy");
     });
 
   // ---------- Фильтры ----------

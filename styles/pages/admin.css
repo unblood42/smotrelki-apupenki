@@ -109,7 +109,6 @@
 }
 
 .admin-status a {
-  color: var(--theme-focus);
   font-weight: 600;
 }
 
@@ -415,11 +414,6 @@
   padding: 12px;
 }
 
-.admin-collection-row a {
-  color: var(--theme-text);
-  text-underline-offset: 0.2em;
-}
-
 .admin-collections-status:not(:empty) {
   margin-top: 10px;
   color: var(--theme-muted);
@@ -509,7 +503,7 @@ button.candidate-item:hover:not(:disabled) {
   background: var(--theme-secondary-hover);
 }
 
-.admin-page :is(.candidate-item, .admin-status a):focus-visible {
+.admin-page .candidate-item:focus-visible {
   outline: 2px solid var(--theme-focus);
   outline-offset: 2px;
 }

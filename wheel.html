@@ -118,7 +118,7 @@
               min="1900"
               max="2030"
             />
-            <button class="theme-button" id="apply-year-filter">
+            <button class="theme-button theme-button--glass" id="apply-year-filter">
               Применить
             </button>
           </div>
@@ -139,12 +139,12 @@
               min="0"
               step="5"
             />
-            <button class="theme-button" id="apply-duration-filter">
+            <button class="theme-button theme-button--glass" id="apply-duration-filter">
               Применить
             </button>
           </div>
           <div class="genre-filter">
-            <button class="theme-button genre-filter-btn" aria-controls="wheel-genre-dropdown" aria-expanded="false">
+            <button class="theme-button theme-button--glass genre-filter-btn" aria-controls="wheel-genre-dropdown" aria-expanded="false">
               Жанры <i class="fa-solid fa-angle-down"></i>
             </button>
             <div class="genre-dropdown hidden" id="wheel-genre-dropdown">
@@ -154,10 +154,10 @@
                 placeholder="Поиск жанра..."
               />
               <div class="genre-list"></div>
-              <button class="genre-clear theme-button">Сбросить жанры</button>
+              <button class="genre-clear theme-button theme-button--glass">Сбросить жанры</button>
             </div>
           </div>
-          <button class="theme-button" id="reset-filters">Сбросить фильтры</button>
+          <button class="theme-button theme-button--glass" id="reset-filters">Сбросить фильтры</button>
         </div>
       </div>
 
@@ -167,11 +167,11 @@
         <div class="wheel-left">
           <div class="wheel-display">
             <div class="wheel-pool-controls">
-              <div class="wheel-pool-tabs">
-                <button class="wheel-pool-tab active" data-mode="all" aria-pressed="true">
+              <div class="wheel-pool-tabs glass-button-group" role="group" aria-label="Источник участников колеса">
+                <button class="theme-button theme-button--glass wheel-pool-tab active" data-mode="all" aria-pressed="true">
                   Фильмы и франшизы
                 </button>
-                <button class="wheel-pool-tab" data-mode="custom" aria-pressed="false">
+                <button class="theme-button theme-button--glass wheel-pool-tab" data-mode="custom" aria-pressed="false">
                   Свой пул<span
                     class="wheel-pool-count"
                     id="wheel-pool-count"
@@ -188,11 +188,18 @@
               </button>
             </div>
 
-            <div class="wheel-pool-status" id="wheel-pool-status">
-              Загрузка...
+            <div class="wheel-pool-status" id="wheel-pool-status" role="status">
+              <div class="skeleton-line wheel-status-skeleton" aria-hidden="true"></div>
             </div>
 
             <div class="wheel-stage" id="wheel-stage">
+              <div class="wheel-stage-skeleton" id="wheel-stage-skeleton" aria-hidden="true">
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+              </div>
               <!-- Кольцо (для пула ≤ 12) -->
               <div
                 class="wheel-ring-container"
@@ -206,10 +213,7 @@
                 <div class="wheel-ring-center">
                   <i class="fas fa-film"></i>
                 </div>
-                <div class="wheel-ring-loading" id="wheel-ring-loading">
-                  <i class="fas fa-spinner fa-spin" style="font-size: 2rem"></i>
-                  <span>Загрузка колеса…</span>
-                </div>
+                <div class="wheel-ring-loading" id="wheel-ring-loading"></div>
               </div>
 
               <!-- Рулетка (для пула > 12) -->
@@ -227,7 +231,7 @@
             </div>
 
             <button class="theme-button theme-button--primary spin-btn" id="spin-button" disabled>
-              <i class="fas fa-spinner fa-spin"></i> Загрузка...
+              <i class="fas fa-sync-alt" aria-hidden="true"></i> Крутить!
             </button>
 
             <div class="spin-duration-settings">
@@ -293,7 +297,7 @@
                 </button>
               </div>
             </div>
-            <div class="films-grid" id="films-container"></div>
+            <div class="films-grid" id="films-container" aria-busy="true"></div>
           </div>
         </div>
 

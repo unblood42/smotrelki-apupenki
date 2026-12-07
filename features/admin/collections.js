@@ -237,7 +237,7 @@ async function loadAdminCollections() {
       const info = document.createElement("div");
       info.className = "admin-row-info";
       const link = document.createElement("a");
-      link.className = "admin-row-title";
+      link.className = "admin-row-title text-link";
       link.href = `collection.html?id=${encodeURIComponent(entry.key)}`;
       const iconUrl = collectionImageUrl(collection.iconUrl);
       if (iconUrl) {

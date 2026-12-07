@@ -34,11 +34,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       section.querySelector(".catalog-status").hidden = collections.length > 0;
       section.hidden = false;
     }
-    status.hidden = true;
     loadMissingDirectoryPosters(filmsById);
   } catch (error) {
     console.error("Не удалось загрузить список коллекций:", error);
     status.textContent = "Не удалось загрузить коллекции. Попробуйте обновить страницу.";
+    status.hidden = false;
   } finally {
     loading.hidden = true;
   }

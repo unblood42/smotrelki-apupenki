@@ -48,7 +48,7 @@
       <section class="catalog-section" aria-labelledby="catalog-title">
         <div class="catalog-heading">
           <h2 id="catalog-title">Коллекция</h2>
-          <a class="theme-button" href="collections.html">Все коллекции</a>
+          <a class="theme-button theme-button--glass" href="collections.html"><span class="button-back-arrow" aria-hidden="true"></span> К коллекциям</a>
         </div>
         <p id="collection-description" class="collection-description" hidden></p>
 
@@ -62,10 +62,10 @@
                 <button type="button" class="search-clear" id="search-clear" aria-label="Очистить поиск">×</button>
               </div>
               <div class="catalog-toolbar-actions">
-                <button type="button" class="theme-button" id="favorites-filter" aria-pressed="false">
+                <button type="button" class="theme-button theme-button--glass" id="favorites-filter" aria-pressed="false">
                   <i class="far fa-heart" aria-hidden="true"></i> Избранное
                 </button>
-                <button type="button" class="theme-button" id="catalog-filters-toggle"
+                <button type="button" class="theme-button theme-button--glass" id="catalog-filters-toggle"
                   popovertarget="catalog-facets" aria-controls="catalog-facets" aria-expanded="false">
                   <i class="fas fa-filter" aria-hidden="true"></i>
                   <span id="catalog-filters-label">Фильтры</span>
@@ -78,21 +78,21 @@
                 <h3 id="catalog-genre-heading">Жанры</h3>
                 <input type="search" class="theme-field genre-search" aria-label="Поиск жанра" placeholder="Поиск жанра" />
                 <div class="genre-list"></div>
-                <button type="button" class="theme-button genre-clear">Сбросить жанры</button>
+                <button type="button" class="theme-button theme-button--glass genre-clear">Сбросить жанры</button>
               </div>
               <div class="catalog-year-group" role="group" aria-labelledby="catalog-year-heading">
                 <h3 id="catalog-year-heading">Годы выпуска</h3>
                 <div class="catalog-year">
                   <input type="number" id="year-from" class="theme-field" aria-label="Год выпуска от" placeholder="Год от" min="1900" max="2030" />
                   <input type="number" id="year-to" class="theme-field" aria-label="Год выпуска до" placeholder="Год до" min="1900" max="2030" />
-                  <button type="button" class="theme-button" id="apply-year-filter">Применить</button>
+                  <button type="button" class="theme-button theme-button--glass" id="apply-year-filter">Применить</button>
                 </div>
               </div>
             </div>
 
             <div class="catalog-applied" id="catalog-applied" hidden>
               <ul class="catalog-applied-list" id="catalog-applied-list" aria-label="Активные фильтры"></ul>
-              <button type="button" class="theme-button catalog-reset" id="reset-filters">
+              <button type="button" class="theme-button theme-button--glass catalog-reset" id="reset-filters">
                 <i class="fas fa-undo-alt" aria-hidden="true"></i> Сбросить
               </button>
             </div>

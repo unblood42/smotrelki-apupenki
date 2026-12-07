@@ -20,7 +20,7 @@ function renderAdminStatus() {
 
   if (!adminCurrentUser) {
     statusEl.innerHTML =
-      'Чтобы попасть в админку, <a href="index.html">войдите через Google</a> на главной и вернитесь сюда.';
+      'Чтобы попасть в админку, <a class="text-link" href="index.html">войдите через Google</a> на главной и вернитесь сюда.';
     contentEl.style.display = "none";
     return;
   }
@@ -185,7 +185,7 @@ async function loadCandidateDetails(tmdbId) {
         <p class="admin-error">
           ⚠️ Этот фильм уже есть в базе: <strong>${escapeHtml(dup.title)} (${dup.year || "—"})</strong>, id #${dup.id}.
         </p>
-        <button id="candidate-back" class="theme-button">← Назад к списку</button>
+        <button id="candidate-back" class="theme-button theme-button--glass"><span class="button-back-arrow" aria-hidden="true"></span> К списку</button>
       `;
       document
         .getElementById("candidate-back")
@@ -233,8 +233,8 @@ function renderPreview(film) {
           <button id="admin-save-btn" class="theme-button theme-button--primary">
             <i class="fas fa-save"></i> Сохранить в Firebase
           </button>
-          <button id="admin-cancel-btn" class="theme-button">
-            ← К списку
+          <button id="admin-cancel-btn" class="theme-button theme-button--glass">
+            <span class="button-back-arrow" aria-hidden="true"></span> К списку
           </button>
         </div>
       </div>

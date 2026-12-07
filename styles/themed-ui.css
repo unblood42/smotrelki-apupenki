@@ -10,9 +10,9 @@
 
 @media (hover: hover) and (pointer: fine) {
   .site-theme :is(.catalog-film-card, .recent-card, .marathon-card-wrapper, .marathon-film-card, a.feed-item):hover {
-    background: color-mix(in srgb, var(--theme-surface) 91%, var(--theme-accent));
-    border-color: color-mix(in srgb, var(--theme-border) 48%, var(--theme-accent));
-    box-shadow: 0 0 18px color-mix(in srgb, var(--theme-accent) 18%, transparent);
+    background: var(--theme-card-hover-background);
+    border-color: var(--theme-card-hover-border);
+    box-shadow: var(--theme-card-hover-shadow);
   }
 }
 
@@ -76,11 +76,21 @@
   padding: 10px;
   border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: var(--glass-panel-background);
-  backdrop-filter: var(--glass-panel-blur);
   box-shadow: var(--theme-shadow);
   color: var(--theme-text);
   font-size: 0.875rem;
+}
+
+.header-settings-panel::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-menu-background);
+  -webkit-backdrop-filter: var(--glass-menu-blur);
+  backdrop-filter: var(--glass-menu-blur);
+  pointer-events: none;
+  content: "";
 }
 
 .header-settings-panel select {

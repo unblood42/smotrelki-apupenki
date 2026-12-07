@@ -52,8 +52,20 @@
 
 .film-poster-gallery {
   width: min(58rem, calc(100% - 24px));
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.film-poster-gallery::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   background: color-mix(in srgb, var(--theme-surface) 58%, transparent);
+  -webkit-backdrop-filter: var(--glass-panel-blur);
   backdrop-filter: var(--glass-panel-blur);
+  pointer-events: none;
+  content: "";
 }
 
 .film-poster-gallery[open] {
@@ -125,8 +137,9 @@
   padding: 8px;
   border: 1px solid var(--theme-border);
   border-radius: 10px;
-  background: var(--glass-panel-background);
-  backdrop-filter: var(--glass-panel-blur);
+  background: var(--glass-menu-background);
+  -webkit-backdrop-filter: var(--glass-menu-blur);
+  backdrop-filter: var(--glass-menu-blur);
   box-shadow: var(--theme-shadow);
 }
 
@@ -359,21 +372,19 @@
 }
 
 .film-sources-list {
+  margin-top: 12px;
+}
+
+.film-sources-list:not(.glass-button-group) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 8px;
-  margin-top: 12px;
 }
 
 .film-source-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
-}
-
-.film-source-link[aria-pressed="true"] {
-  border-color: var(--theme-accent);
-  color: var(--theme-accent);
 }
 
 .film-detail .film-sources {
@@ -444,7 +455,7 @@
   color: var(--theme-card-meta);
 }
 
-.film-detail :is(.review-hint-icon, .review-auth-hint a, .film-friends-rating-label i) {
+.film-detail :is(.review-hint-icon, .film-friends-rating-label i) {
   color: var(--theme-accent);
 }
 
@@ -522,8 +533,7 @@
   background: var(--theme-surface);
 }
 
-.film-detail .scale-item input[type="range"]:focus-visible,
-.film-detail .review-auth-hint a:focus-visible {
+.film-detail .scale-item input[type="range"]:focus-visible {
   outline: 2px solid var(--theme-focus);
   outline-offset: 3px;
 }
@@ -550,7 +560,7 @@
   margin-inline-start: auto;
 }
 
-.film-detail :is(.rating-summary-label, .review-comment-label, .comment-author, .friends-rating-name) {
+.film-detail :is(.rating-summary-label, .review-comment-label, .comment-author, .friends-rating-name):where(:not(.text-link)) {
   color: var(--theme-text);
 }
 

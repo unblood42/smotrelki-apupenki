@@ -440,6 +440,10 @@ body:has(> #admin-link) .catalog-back-top {
   color: var(--theme-error);
 }
 
+.catalog-status[hidden] {
+  display: none;
+}
+
 .recent-reviews-track.recent-reviews-status {
   padding: 8px 12px;
   font-size: 0.875rem;
@@ -451,12 +455,27 @@ body:has(> #admin-link) .catalog-back-top {
   background: var(--glass-panel-background);
 }
 
+#catalog-search-slot > .catalog-filters--home {
+  --catalog-search-control-height: clamp(46px, calc(36px + 1vw), 60px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#catalog-search-slot > .catalog-filters--home :is(#search-input, .catalog-toolbar-actions .theme-button) {
+  min-height: var(--catalog-search-control-height);
+}
+
+.catalog-filters--home .catalog-search-row #search-input {
+  border-radius: 999px;
+}
+
 .catalog-search-row,
 .catalog-toolbar-actions,
 .catalog-applied,
 .catalog-applied-list,
 .catalog-year,
-.suggest-tabs,
 .suggest-search,
 .suggest-actions {
   display: flex;
@@ -541,8 +560,9 @@ body:has(> #admin-link) .catalog-back-top {
   padding: 12px;
   border: 1px solid var(--theme-border);
   border-radius: 12px;
-  background: var(--glass-panel-background);
-  backdrop-filter: var(--glass-panel-blur);
+  background: var(--glass-menu-background);
+  -webkit-backdrop-filter: var(--glass-menu-blur);
+  backdrop-filter: var(--glass-menu-blur);
   box-shadow: var(--theme-shadow);
 }
 
@@ -599,14 +619,6 @@ body:has(> #admin-link) .catalog-back-top {
 
 .catalog-applied .catalog-reset:hover {
   color: var(--theme-text);
-}
-
-#favorites-filter[aria-pressed="true"],
-#catalog-filters-toggle[aria-expanded="true"],
-.suggest-tab[aria-pressed="true"] {
-  border-color: var(--theme-focus);
-  background: var(--theme-inset);
-  color: var(--theme-accent);
 }
 
 .catalog-filters .genre-list {
@@ -942,7 +954,9 @@ body:has(> #admin-link) .catalog-back-top {
   padding: 6px;
   border: 1px solid var(--theme-border);
   border-radius: 8px;
-  background: var(--theme-surface);
+  background: var(--glass-menu-background);
+  -webkit-backdrop-filter: var(--glass-menu-blur);
+  backdrop-filter: var(--glass-menu-blur);
   box-shadow: var(--theme-shadow);
 }
 
@@ -950,6 +964,7 @@ body:has(> #admin-link) .catalog-back-top {
   position: static;
   padding: 0 0 0 5px;
   border: 0;
+  background: transparent;
   box-shadow: none;
 }
 

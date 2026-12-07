@@ -40,12 +40,6 @@
   flex-wrap: wrap;
 }
 
-.feed-filter-tab[aria-pressed="true"] {
-  border-color: var(--theme-focus);
-  background: var(--theme-inset);
-  color: var(--theme-accent);
-}
-
 .feed-author-filter {
   min-width: 0;
   font-size: 0.88rem;

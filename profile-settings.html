@@ -16,13 +16,26 @@
   <body>
     <header class="header" id="main-header"></header>
     <main class="profile-page profile-settings-page">
-      <a href="profile.html" class="theme-button">К моему профилю</a>
+      <a href="profile.html" class="theme-button theme-button--glass"><span class="button-back-arrow" aria-hidden="true"></span> К моему профилю</a>
       <h1>Настройки</h1>
-      <p class="profile-state" id="settings-status" role="status">Загрузка настроек…</p>
+      <p class="profile-state" id="settings-status" role="status" hidden></p>
+      <div class="profile-settings-shell profile-skeleton" id="settings-loading" aria-hidden="true">
+        <div class="skeleton-line profile-skeleton-nav"></div>
+        <div class="profile-section profile-form">
+          <div class="skeleton-line profile-skeleton-name"></div>
+          <div class="skeleton-line skeleton-title"></div>
+          <div class="skeleton-line profile-skeleton-nav"></div>
+          <div class="skeleton-line skeleton-title"></div>
+          <div class="skeleton-line profile-skeleton-nav"></div>
+          <div class="skeleton-line skeleton-title"></div>
+          <div class="skeleton-line profile-skeleton-nav"></div>
+          <div class="skeleton-line profile-skeleton-row"></div>
+        </div>
+      </div>
       <button class="theme-button theme-button--primary" id="settings-sign-in" type="button" hidden>Войти</button>
       <div class="profile-settings-shell" id="settings-shell" hidden>
         <nav class="profile-settings-nav" aria-label="Разделы настроек">
-          <a class="theme-button" href="#profile" data-settings-section="profile" aria-current="page">Профиль</a>
+          <a class="theme-button theme-button--glass" href="#profile" data-settings-section="profile" aria-current="page">Профиль</a>
         </nav>
         <section class="profile-section" data-settings-panel="profile">
           <form class="profile-form" id="settings-profile-form">

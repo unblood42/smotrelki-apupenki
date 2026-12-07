@@ -1,6 +1,7 @@
 const settingsShell = document.getElementById("settings-shell");
 const settingsForm = document.getElementById("settings-profile-form");
 const settingsStatus = document.getElementById("settings-status");
+const settingsLoading = document.getElementById("settings-loading");
 const settingsNickname = document.getElementById("settings-nickname");
 const settingsPhrase = document.getElementById("settings-phrase");
 const settingsHandle = document.getElementById("settings-handle");
@@ -14,7 +15,8 @@ firebase.auth().onAuthStateChanged(async (user) => {
   settingsShell.hidden = true;
   if (profileCrop.open) profileCrop.close();
   settingsSignIn.hidden = Boolean(user);
-  setSettingsStatus(user ? "Загрузка настроек…" : "Войди, чтобы изменить профиль.");
+  settingsLoading.hidden = !user;
+  setSettingsStatus(user ? "" : "Войди, чтобы изменить профиль.");
   if (!user) return;
   try {
     const [profile, banner] = await Promise.all([
@@ -33,6 +35,8 @@ firebase.auth().onAuthStateChanged(async (user) => {
     settingsShell.hidden = false;
   } catch {
     if (load === settingsLoad) setSettingsStatus("Не удалось загрузить настройки. Попробуй обновить страницу.");
+  } finally {
+    if (load === settingsLoad) settingsLoading.hidden = true;
   }
 });
 
@@ -47,7 +51,6 @@ function renderSettingsSection() {
     const active = link.dataset.settingsSection === current.dataset.settingsPanel;
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
-    link.classList.toggle("theme-button--primary", active);
   }
 }
 
@@ -113,8 +116,8 @@ async function saveSettingsProfile(draft, { nickname, handle, phrase }) {
   const previous = normalizeProfileHandle((await profileRef.child("handle").once("value")).val());
   const updates = {
     [`profiles/${uid}/nickname`]: nickname,
-    [`profiles/${uid}/phrase`]: phrase,
     [`profiles/${uid}/handle`]: handle,
+    [`profiles/${uid}/phrase`]: phrase,
     [`profiles/${uid}/avatar`]: draft.avatar || null,
     [`profileBanners/${uid}`]: draft.banner || null,
   };
@@ -141,8 +144,8 @@ settingsForm.addEventListener("submit", async (event) => {
   if (!draft || settingsForm.inert) return;
   settingsForm.inert = true;
   const nickname = settingsNickname.value.trim() || null;
-  const phrase = settingsPhrase.value.trim() || null;
   const handle = normalizeProfileHandle(settingsHandle.value) || null;
+  const phrase = settingsPhrase.value.trim() || null;
   try {
     const saved = await saveSettingsProfile(draft, { nickname, handle, phrase });
     if (settingsDraft !== draft) return;

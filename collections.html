@@ -39,9 +39,9 @@
     <main class="catalog-page collections-directory">
       <div class="catalog-heading">
         <h1>Все коллекции</h1>
-        <a class="theme-button" href="index.html#catalog-title">К каталогу фильмов</a>
+        <a class="theme-button theme-button--glass" href="index.html#catalog-title"><span class="button-back-arrow" aria-hidden="true"></span> К каталогу фильмов</a>
       </div>
-      <p class="catalog-status" id="collections-status" role="status">Загружаем коллекции…</p>
+      <p class="catalog-status catalog-error" id="collections-status" role="status" hidden></p>
       <div id="collections-loading" aria-hidden="true">
         <div class="skeleton-line skeleton-title collections-loading-title"></div>
         <div class="films-grid catalog-grid"></div>
