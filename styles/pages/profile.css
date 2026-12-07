@@ -46,8 +46,23 @@
 }
 .profile-hero .profile-banner { min-height: 0; aspect-ratio: auto; }
 .profile-heading { flex-direction: column; gap: 12px; text-align: center; }
+.profile-share-fallback { display: grid; width: 100%; gap: 6px; }
+.profile-share-fallback input { min-width: 0; width: 100%; }
+.profile-name-row { display: flex; align-items: center; gap: 5px; max-width: 100%; }
 .profile-heading h1 { margin: 0; font-size: clamp(1.4rem, 2.2vw, 1.8rem); overflow-wrap: anywhere; }
-.profile-handle { margin: -5px 0 0; color: var(--theme-muted); font-size: 0.9rem; }
+.profile-share-control {
+  flex: none;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--theme-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.profile-share-control:is(:hover, :focus-visible) { color: var(--theme-accent); }
+.profile-handle { margin: -8px 0 0; font-size: 0.9rem; }
 .profile-heading > .profile-avatar { width: 88px; height: 88px; }
 .profile-stats {
   display: flex;

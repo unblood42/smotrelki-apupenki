@@ -9,6 +9,10 @@ const profileSkeleton = document.getElementById("profile-skeleton");
 const profileStatus = document.getElementById("profile-status");
 const profileSection = document.getElementById("profile-section");
 const profileActivity = document.getElementById("profile-activity");
+const profileShare = document.getElementById("profile-share");
+const profileHandle = document.getElementById("profile-handle");
+const profileShareFallback = document.getElementById("profile-share-fallback");
+const profileShareInput = document.getElementById("profile-share-url");
 
 let profileState;
 let profileLoad = 0;
@@ -39,6 +43,27 @@ profileActivity.addEventListener("click", (event) => {
   } else activityDestination = link.hash;
 });
 document.getElementById("profile-sign-in").addEventListener("click", signInWithGoogle);
+profileShare.addEventListener("click", copyProfileLink);
+profileHandle.addEventListener("click", copyProfileLink);
+
+async function copyProfileLink() {
+  const state = profileState;
+  if (!state) return;
+  const url = new URL(state.shareLink, location.href).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    if (profileState === state) {
+      profileShareFallback.hidden = true;
+      showProfileToast("Ссылка на профиль скопирована.");
+    }
+  } catch {
+    if (profileState !== state) return;
+    profileShareInput.value = url;
+    profileShareFallback.hidden = false;
+    profileShareInput.focus();
+    profileShareInput.select();
+  }
+}
 
 async function openProfile(viewer) {
   const load = ++profileLoad;
@@ -47,6 +72,7 @@ async function openProfile(viewer) {
   disposeFavoritesTrack?.();
   disposeFavoritesTrack = null;
   profileContent.hidden = true;
+  profileShareFallback.hidden = true;
   profileSkeleton.hidden = !viewer;
   if (profileCrop.open) profileCrop.close();
   signIn.hidden = Boolean(viewer);
@@ -54,18 +80,22 @@ async function openProfile(viewer) {
   if (!viewer) return;
 
   const params = new URLSearchParams(location.search);
-  const uid = params.get("user") || viewer.uid;
-  if (!/^[\w-]{1,128}$/.test(uid)) {
-    profileSkeleton.hidden = true;
-    setProfileStatus("Профиль не найден.");
-    return;
-  }
-  const own = viewer.uid === uid;
+  const byHandle = params.has("nick");
+  const requestedHandle = normalizeProfileHandle(params.get("nick"));
   const db = firebase.database();
-  const listsRef = db.ref(`profileLists/${uid}`);
-  const listQuery = own ? listsRef : listsRef.orderByChild("shared").equalTo(true);
 
   try {
+    const uid = byHandle
+      ? requestedHandle && await readProfileValue(db.ref(`profileHandles/${requestedHandle}`))
+      : params.get("user") || viewer.uid;
+    if (load !== profileLoad) return;
+    if (typeof uid !== "string" || !/^[\w-]{1,128}$/.test(uid)) {
+      showProfileNotFound();
+      return;
+    }
+    const own = viewer.uid === uid;
+    const listsRef = db.ref(`profileLists/${uid}`);
+    const listQuery = own ? listsRef : listsRef.orderByChild("shared").equalTo(true);
     const [profile, catalog, ratings, comments, lists, banner, posters, collections, marathons] = await Promise.all([
       readProfile(uid),
       loadAllFilmsFromFirebase(),
@@ -77,6 +107,14 @@ async function openProfile(viewer) {
       readProfileValue(db.ref("collections")),
       readProfileValue(db.ref("marathons")),
     ]);
+    if (load !== profileLoad) return;
+    if (byHandle && requestedHandle !== profile.handle) {
+      showProfileNotFound();
+      return;
+    }
+    const handle = normalizeProfileHandle(profile.handle);
+    const verifiedHandle = byHandle || (handle &&
+      await readProfileValue(db.ref(`profileHandles/${handle}`)).catch(() => null) === uid);
     const favorites = own || profile.shareFavorites
       ? await readProfileValue(db.ref(`users/${uid}/favorites`))
       : null;
@@ -84,6 +122,7 @@ async function openProfile(viewer) {
 
     profileState = {
       uid, own, profile, banner, posters: posters || {}, ratings: ratings || {},
+      shareLink: verifiedHandle ? profileHandleLink(handle) : profileLink(uid),
       collections: collections || {}, marathons: marathons || {}, favorites: normalizeProfileFavorites(favorites),
       films: new Map(catalog.filter((film) => film?.title).map((film) => [String(film.id), film])),
       comments: Object.entries(comments || {}).map(([id, entry]) => ({ ...entry, id }))
@@ -105,6 +144,11 @@ async function openProfile(viewer) {
     setProfileStatus("Не удалось загрузить профиль. Попробуй обновить страницу.");
     console.error(error);
   }
+}
+
+function showProfileNotFound() {
+  profileSkeleton.hidden = true;
+  setProfileStatus("Профиль не найден.");
 }
 
 function readProfileValue(ref) {
@@ -129,9 +173,10 @@ function renderProfilePage() {
   const { uid, own, profile, banner } = profileState;
   const { name } = getUserDisplayInfo(uid, profile);
   document.getElementById("profile-name").textContent = name;
-  const handle = document.getElementById("profile-handle");
-  handle.textContent = profile.handle ? `@${profile.handle}` : "";
-  handle.hidden = !profile.handle;
+  profileHandle.textContent = profile.handle ? `@${profile.handle}` : "";
+  profileHandle.setAttribute("aria-label", `Скопировать ссылку на профиль ${profileHandle.textContent}`.trim());
+  profileHandle.hidden = !profile.handle;
+  profileShare.hidden = Boolean(profile.handle);
   document.getElementById("profile-edit").hidden = !own;
   renderProfileAvatar(document.getElementById("profile-avatar"), uid, profile);
   const bannerElement = document.getElementById("profile-banner");

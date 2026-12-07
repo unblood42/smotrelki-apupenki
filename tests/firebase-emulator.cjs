@@ -336,9 +336,9 @@ test("profile showcase, qualified posters and five favorite slots are enforced",
   await database("PATCH", profile, owner, {
     showcaseOrder: "banner,films,directors,lists,actors", activityMode: "reviews", featuredLimit: 4,
   });
-  await database("PUT", `${profile}/handle`, owner, "cine42");
-  assert.equal(await database("GET", `${profile}/handle`, viewer), "cine42");
-  await database("PUT", `${profile}/handle`, owner, "cine_42");
+  await database("PATCH", "", owner, {
+    [`${profile}/handle`]: "cine_42", "profileHandles/cine_42": owner.uid,
+  });
   assert.equal(await database("GET", `${profile}/handle`, viewer), "cine_42");
   await database("PUT", `${profile}/handle`, owner, "кино42", 401);
   await database("PUT", `${profile}/handle`, owner, "ab", 401);
@@ -387,4 +387,39 @@ test("profile showcase, qualified posters and five favorite slots are enforced",
   await database("PUT", legacyMarathon, { idToken: "owner" }, linkedMarathon);
   await database("PATCH", legacyMarathon, owner, { shared: false });
   assert.equal((await database("GET", legacyMarathon, owner)).source.type, "marathon");
+});
+
+test("short profile links are uniquely reserved, renamed and released with the profile", async () => {
+  const [owner, rival] = await Promise.all([createUser(), createUser()]);
+  const uidPath = (user) => `profiles/${user.uid}/handle`;
+  const handlePath = (handle) => `profileHandles/${handle}`;
+  const reserve = (user, handle) => ({ [uidPath(user)]: handle, [handlePath(handle)]: user.uid });
+  const alias = "unique_film_fan";
+
+  await database("PUT", uidPath(owner), owner, alias, 401);
+  await database("PUT", handlePath(alias), owner, owner.uid, 401);
+  const race = await Promise.allSettled([owner, rival].map((user) => database("PATCH", "", user, reserve(user, alias))));
+  assert.equal(race.filter(({ status }) => status === "fulfilled").length, 1);
+  const winner = race[0].status === "fulfilled" ? owner : rival;
+  const loser = winner === owner ? rival : owner;
+  assert.equal(await database("GET", handlePath(alias), loser), winner.uid);
+  assert.equal(await database("GET", uidPath(loser), loser), null);
+  await database("GET", handlePath(alias), null, undefined, 401);
+  await database("GET", "profileHandles", loser, undefined, 401);
+  await database("PATCH", "", loser, reserve(loser, alias), 401);
+  await database("DELETE", handlePath(alias), loser, undefined, 401);
+  await database("DELETE", handlePath(alias), winner, undefined, 401);
+  await database("DELETE", uidPath(winner), winner, undefined, 401);
+  await database("DELETE", `profiles/${winner.uid}`, winner, undefined, 401);
+  await database("PATCH", "", winner, reserve(winner, "new_film_fan"), 401);
+  await database("PATCH", "", winner, { ...reserve(winner, "new_film_fan"), [handlePath(alias)]: null });
+  assert.equal(await database("GET", handlePath(alias), loser), null);
+  assert.equal(await database("GET", handlePath("new_film_fan"), loser), winner.uid);
+  await database("PATCH", "", winner, { [uidPath(winner)]: null, [handlePath("new_film_fan")]: null });
+  assert.equal(await database("GET", handlePath("new_film_fan"), loser), null);
+
+  await database("PUT", uidPath(loser), { idToken: "owner" }, "legacy_fan");
+  await database("PATCH", `profiles/${loser.uid}`, loser, { nickname: "Existing account" });
+  await database("PATCH", "", loser, reserve(loser, "legacy_fan"));
+  assert.equal(await database("GET", handlePath("legacy_fan"), winner), loser.uid);
 });

@@ -97,20 +97,57 @@ function setSettingsImage(kind, value) {
   renderSettingsImages();
 }
 
+function showHandleTaken() {
+  settingsHandle.setCustomValidity("Этот короткий ник уже занят.");
+  settingsHandle.reportValidity();
+}
+
+settingsHandle.addEventListener("input", () => settingsHandle.setCustomValidity(""));
+
+async function saveSettingsProfile(draft, nickname, handle) {
+  const { uid } = draft;
+  const db = firebase.database();
+  const profileRef = db.ref(`profiles/${uid}`);
+  const previous = normalizeProfileHandle((await profileRef.child("handle").once("value")).val());
+  const updates = {
+    [`profiles/${uid}/nickname`]: nickname,
+    [`profiles/${uid}/handle`]: handle,
+    [`profiles/${uid}/avatar`]: draft.avatar || null,
+    [`profileBanners/${uid}`]: draft.banner || null,
+  };
+  if (previous && previous !== handle) {
+    const reservation = await db.ref(`profileHandles/${previous}`).once("value");
+    if (reservation.val() === uid) updates[`profileHandles/${previous}`] = null;
+  }
+  if (handle) updates[`profileHandles/${handle}`] = uid;
+  try {
+    await db.ref().update(updates);
+    return true;
+  } catch (error) {
+    if (handle && error.code === "PERMISSION_DENIED") {
+      const owner = (await db.ref(`profileHandles/${handle}`).once("value")).val();
+      if (owner && owner !== uid) return false;
+    }
+    throw error;
+  }
+}
+
 settingsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const draft = settingsDraft;
   if (!draft || settingsForm.inert) return;
   settingsForm.inert = true;
   const nickname = settingsNickname.value.trim() || null;
-  const handle = settingsHandle.value.toLowerCase() || null;
+  const handle = normalizeProfileHandle(settingsHandle.value) || null;
   try {
-    await firebase.database().ref().update({
-      [`profiles/${draft.uid}/nickname`]: nickname,
-      [`profiles/${draft.uid}/handle`]: handle,
-      [`profiles/${draft.uid}/avatar`]: draft.avatar || null,
-      [`profileBanners/${draft.uid}`]: draft.banner || null,
-    });
+    const saved = await saveSettingsProfile(draft, nickname, handle);
+    if (settingsDraft !== draft) return;
+    if (!saved) {
+      settingsForm.inert = false;
+      showHandleTaken();
+      return;
+    }
+    settingsHandle.value = handle || "";
     if (settingsDraft === draft) {
       cacheProfile(draft.uid, { ...draft.profile, nickname, handle, avatar: draft.avatar });
       showProfileToast("Профиль сохранён.");

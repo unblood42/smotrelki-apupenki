@@ -29,10 +29,17 @@
       <div class="profile-grid" id="profile-content" hidden>
         <section class="profile-heading" aria-label="О пользователе">
             <div class="profile-avatar" id="profile-avatar" aria-hidden="true"></div>
-            <h1 id="profile-name"></h1>
-            <p class="profile-handle" id="profile-handle" hidden></p>
+            <div class="profile-name-row">
+              <h1 id="profile-name"></h1>
+              <button type="button" class="profile-share-control" id="profile-share" aria-label="Скопировать ссылку на профиль" title="Скопировать ссылку на профиль" hidden><i class="fas fa-link" aria-hidden="true"></i></button>
+            </div>
+            <button type="button" class="profile-share-control profile-handle" id="profile-handle" title="Скопировать ссылку на профиль" hidden></button>
             <div class="profile-stats" id="profile-stats" aria-label="Статистика профиля"></div>
             <a href="profile-settings.html" class="theme-button" id="profile-edit" hidden>Настроить профиль</a>
+            <div class="profile-share-fallback" id="profile-share-fallback" hidden>
+              <label for="profile-share-url">Ссылка на профиль</label>
+              <input id="profile-share-url" class="theme-field" type="url" readonly />
+            </div>
         </section>
         <div class="profile-hero">
           <div class="profile-banner" id="profile-banner"></div>

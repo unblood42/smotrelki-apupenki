@@ -15,7 +15,7 @@
     "profiles": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (newData.child('handle').val() === data.child('handle').val() || ((!data.child('handle').isString() || root.child('profileHandles').child(data.child('handle').val()).val() !== $uid || newData.parent().parent().child('profileHandles').child(data.child('handle').val()).val() !== $uid) && (!newData.child('handle').exists() || (newData.child('handle').isString() && newData.parent().parent().child('profileHandles').child(newData.child('handle').val()).val() === $uid))))",
         "nickname": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
         },
@@ -49,6 +49,12 @@
         "$other": {
           ".validate": false
         }
+      }
+    },
+    "profileHandles": {
+      "$handle": {
+        ".read": "auth != null",
+        ".write": "auth != null && $handle.matches(/^[a-z0-9_]{3,20}$/) && ((newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid) && newData.parent().parent().child('profiles').child(auth.uid).child('handle').val() === $handle) || (!newData.exists() && data.val() === auth.uid && newData.parent().parent().child('profiles').child(auth.uid).child('handle').val() !== $handle))"
       }
     },
     "profileBanners": {

@@ -772,6 +772,15 @@ function profileLink(uid) {
   return `profile.html?user=${encodeURIComponent(uid)}`;
 }
 
+function normalizeProfileHandle(value) {
+  const handle = typeof value === "string" ? value.trim().replace(/^@/, "").toLowerCase() : "";
+  return /^[a-z0-9_]{3,20}$/.test(handle) ? handle : "";
+}
+
+function profileHandleLink(handle) {
+  return `profile.html?nick=${encodeURIComponent(handle)}`;
+}
+
 function filmEntryLink(filmId, { entryId, uid } = {}) {
   const url = `film.html?id=${encodeURIComponent(filmId)}`;
   const anchor = entryId ? `film-comment-${entryId}` : uid ? `film-rating-${uid}` : "";
