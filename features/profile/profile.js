@@ -1,4 +1,4 @@
-const profileSections = { showcase: "Витрина", favorites: "Избранное", ratings: "Оценки", reviews: "Отзывы", lists: "Списки", marathons: "Марафоны" };
+const profileSections = { showcase: "Витрина", favorites: "Избранное", ratings: "Оценки", reviews: "Отзывы", lists: "Списки", marathons: "Марафоны", common: "Общие фильмы" };
 const profileShowcaseLabels = { films: "Фильмы", people: "Персоналии", lists: "Списки" };
 const profilePickerLabels = { picks: "Добавить любимый фильм", favorites: "Добавить в избранное", lists: "Добавить список" };
 const profileDefaultListId = "favorite-films";
@@ -23,7 +23,7 @@ let showcaseEditing = false;
 let showcasePicker = "";
 let showcaseQuery = "";
 let showcaseSaving = false;
-let activityDestination = "";
+let sectionDestination = "";
 let disposeFavoritesTrack;
 let profilePicksSortable;
 
@@ -31,16 +31,16 @@ firebase.auth().onAuthStateChanged(openProfile);
 window.addEventListener("hashchange", () => {
   if (!profileState) return;
   renderProfilePage();
-  if (activityDestination === location.hash) scrollToProfileSection();
-  activityDestination = "";
+  if (sectionDestination === location.hash) scrollToProfileSection();
+  sectionDestination = "";
 });
-profileActivity.addEventListener("click", (event) => {
-  const link = event.target.closest("a[data-activity-section]");
+profileContent.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-profile-section-jump]");
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
   if (link.hash === location.hash) {
     event.preventDefault();
     scrollToProfileSection();
-  } else activityDestination = link.hash;
+  } else sectionDestination = link.hash;
 });
 document.getElementById("profile-sign-in").addEventListener("click", signInWithGoogle);
 profileShare.addEventListener("click", copyProfileLink);
@@ -96,16 +96,19 @@ async function openProfile(viewer) {
     const own = viewer.uid === uid;
     const listsRef = db.ref(`profileLists/${uid}`);
     const listQuery = own ? listsRef : listsRef.orderByChild("shared").equalTo(true);
-    const [profile, catalog, ratings, comments, lists, banner, posters, collections, marathons] = await Promise.all([
+    const [profile, catalog, activity, lists, banner, posters, collections, marathons, viewerActivity] = await Promise.all([
       readProfile(uid),
       loadAllFilmsFromFirebase(),
-      readProfileValue(db.ref(`users/${uid}/ratings`)),
-      readProfileValue(db.ref("comments").orderByChild("uid").equalTo(uid)),
+      readProfileActivity(db, uid),
       readProfileValue(listQuery),
       readProfileValue(db.ref(`profileBanners/${uid}`)),
       readProfileValue(db.ref(`profilePosters/${uid}`)),
       readProfileValue(db.ref("collections")),
       readProfileValue(db.ref("marathons")),
+      own ? null : readProfileActivity(db, viewer.uid).catch((error) => {
+        console.error("Не удалось загрузить данные для общих фильмов.", error);
+        return null;
+      }),
     ]);
     if (load !== profileLoad) return;
     if (byHandle && requestedHandle !== profile.handle) {
@@ -120,13 +123,15 @@ async function openProfile(viewer) {
       : null;
     if (load !== profileLoad) return;
 
+    const films = new Map(catalog.filter((film) => film?.title).map((film) => [String(film.id), film]));
+    const { ratings, comments } = activity;
     profileState = {
-      uid, own, profile, banner, posters: posters || {}, ratings: ratings || {},
+      uid, own, profile, banner, posters: posters || {}, ratings, films,
       shareLink: verifiedHandle ? profileHandleLink(handle) : profileLink(uid),
       collections: collections || {}, marathons: marathons || {}, favorites: normalizeProfileFavorites(favorites),
-      films: new Map(catalog.filter((film) => film?.title).map((film) => [String(film.id), film])),
-      comments: Object.entries(comments || {}).map(([id, entry]) => ({ ...entry, id }))
+      comments: Object.entries(comments).map(([id, entry]) => ({ ...entry, id }))
         .sort((a, b) => b.createdAt - a.createdAt),
+      commonFilms: viewerActivity ? findCommonProfileFilms(activity, viewerActivity, films) : null,
       lists: lists || {}, filmToAdd: params.get("film"),
     };
     activeListId = null;
@@ -155,6 +160,28 @@ function readProfileValue(ref) {
   return ref.once("value").then((snapshot) => snapshot.val());
 }
 
+async function readProfileActivity(db, uid) {
+  const [ratings, comments] = await Promise.all([
+    readProfileValue(db.ref(`users/${uid}/ratings`)),
+    readProfileValue(db.ref("comments").orderByChild("uid").equalTo(uid)),
+  ]);
+  return { ratings: ratings || {}, comments: comments || {} };
+}
+
+function profileActivityFilmIds({ ratings, comments }) {
+  const fromComments = Object.values(comments)
+    .filter((entry) => entry?.ratingSnapshot || (typeof entry?.text === "string" && entry.text.trim()))
+    .map((entry) => String(entry.filmId));
+  return new Set([...Object.keys(ratings), ...fromComments].filter((id) => /^\d+$/.test(id)));
+}
+
+function findCommonProfileFilms(activity, viewerActivity, films) {
+  const viewerFilms = profileActivityFilmIds(viewerActivity);
+  const title = (id) => films.get(id)?.title || id;
+  return [...profileActivityFilmIds(activity)].filter((id) => viewerFilms.has(id))
+    .sort((a, b) => title(a).localeCompare(title(b), "ru", { numeric: true }));
+}
+
 function normalizeProfileFavorites(favorites) {
   return [...new Set(Object.values(favorites || {}).filter((id) => /^\d+$/.test(String(id))).map(String))];
 }
@@ -170,13 +197,16 @@ function scrollToProfileSection() {
 }
 
 function renderProfilePage() {
-  const { uid, own, profile, banner } = profileState;
+  const { uid, own, profile, banner, commonFilms } = profileState;
   const { name } = getUserDisplayInfo(uid, profile);
   document.getElementById("profile-name").textContent = name;
   profileHandle.textContent = profile.handle ? `@${profile.handle}` : "";
   profileHandle.setAttribute("aria-label", `Скопировать ссылку на профиль ${profileHandle.textContent}`.trim());
   profileHandle.hidden = !profile.handle;
   profileShare.hidden = Boolean(profile.handle);
+  const phrase = document.getElementById("profile-phrase");
+  phrase.textContent = profile.phrase || "";
+  phrase.hidden = !profile.phrase;
   document.getElementById("profile-edit").hidden = !own;
   renderProfileAvatar(document.getElementById("profile-avatar"), uid, profile);
   const bannerElement = document.getElementById("profile-banner");
@@ -193,16 +223,24 @@ function renderProfilePage() {
     }
   } else bannerElement.replaceChildren();
   document.title = `${name} · Смотрелки-Апупенки`;
-  const allowed = Object.keys(profileSections).filter((key) => key !== "favorites" || own || profile.shareFavorites);
+  const allowed = Object.keys(profileSections).filter((key) => {
+    if (key === "favorites") return own || profile.shareFavorites;
+    return key !== "common" || commonFilms !== null;
+  });
   const [hash, listId] = location.hash.slice(1).split("/");
   const active = allowed.includes(hash) ? hash : "showcase";
+  const commonLink = document.getElementById("profile-common-link");
+  commonLink.hidden = commonFilms === null;
+  document.getElementById("profile-common-count").textContent = commonFilms?.length ?? "";
+  if (active === "common") commonLink.setAttribute("aria-current", "page");
+  else commonLink.removeAttribute("aria-current");
   if (active !== "showcase") {
     showcaseEditing = false;
     showcasePicker = "";
   }
   renderProfileSidebar();
   if (active === "lists") activeListId = listId || null;
-  document.getElementById("profile-nav").innerHTML = allowed.map((key) =>
+  document.getElementById("profile-nav").innerHTML = allowed.filter((key) => key !== "common").map((key) =>
     `<a href="#${key}" class="theme-button${key === active ? " theme-button--primary" : ""}"${key === active ? ' aria-current="page"' : ""}>${profileSections[key]}</a>`).join("");
   renderProfileSection(active);
 }
@@ -282,6 +320,8 @@ function renderProfileBlock(key) {
   if (key === "reviews") return renderProfileReviews();
   if (key === "favorites") return renderProfileFilms(profileState.favorites, profileState.own ? "remove-favorite" : "");
   if (key === "marathons") return renderProfileMarathonCards(profileParticipantMarathons());
+  if (key === "common") return profileState.commonFilms.length ? renderProfileFilms(profileState.commonFilms)
+    : '<p class="profile-muted">У вас пока нет общих фильмов.</p>';
   return renderProfileLists();
 }
 
@@ -399,8 +439,8 @@ function renderProfileSidebar() {
       </div>
     </a>`).join("") || '<p class="profile-muted">Пока здесь пусто.</p>'}
     <div class="profile-actions">
-      ${mode !== "reviews" ? '<a class="theme-button" data-activity-section href="#ratings">Все оценки</a>' : ""}
-      ${mode !== "ratings" ? '<a class="theme-button" data-activity-section href="#reviews">Все отзывы</a>' : ""}
+      ${mode !== "reviews" ? '<a class="theme-button" data-profile-section-jump href="#ratings">Все оценки</a>' : ""}
+      ${mode !== "ratings" ? '<a class="theme-button" data-profile-section-jump href="#reviews">Все отзывы</a>' : ""}
     </div>`;
 }
 

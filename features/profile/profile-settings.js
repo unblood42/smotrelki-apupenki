@@ -2,6 +2,7 @@ const settingsShell = document.getElementById("settings-shell");
 const settingsForm = document.getElementById("settings-profile-form");
 const settingsStatus = document.getElementById("settings-status");
 const settingsNickname = document.getElementById("settings-nickname");
+const settingsPhrase = document.getElementById("settings-phrase");
 const settingsHandle = document.getElementById("settings-handle");
 const settingsSignIn = document.getElementById("settings-sign-in");
 let settingsDraft;
@@ -23,6 +24,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
     if (load !== settingsLoad) return;
     settingsDraft = { uid: user.uid, profile, avatar: profile.avatar, banner: banner.val() };
     settingsNickname.value = profile.nickname || "";
+    settingsPhrase.value = profile.phrase || "";
     settingsHandle.value = profile.handle || "";
     settingsNickname.placeholder = getUserDisplayInfo(user.uid, profile).name;
     renderSettingsImages();
@@ -104,13 +106,14 @@ function showHandleTaken() {
 
 settingsHandle.addEventListener("input", () => settingsHandle.setCustomValidity(""));
 
-async function saveSettingsProfile(draft, nickname, handle) {
+async function saveSettingsProfile(draft, { nickname, handle, phrase }) {
   const { uid } = draft;
   const db = firebase.database();
   const profileRef = db.ref(`profiles/${uid}`);
   const previous = normalizeProfileHandle((await profileRef.child("handle").once("value")).val());
   const updates = {
     [`profiles/${uid}/nickname`]: nickname,
+    [`profiles/${uid}/phrase`]: phrase,
     [`profiles/${uid}/handle`]: handle,
     [`profiles/${uid}/avatar`]: draft.avatar || null,
     [`profileBanners/${uid}`]: draft.banner || null,
@@ -138,9 +141,10 @@ settingsForm.addEventListener("submit", async (event) => {
   if (!draft || settingsForm.inert) return;
   settingsForm.inert = true;
   const nickname = settingsNickname.value.trim() || null;
+  const phrase = settingsPhrase.value.trim() || null;
   const handle = normalizeProfileHandle(settingsHandle.value) || null;
   try {
-    const saved = await saveSettingsProfile(draft, nickname, handle);
+    const saved = await saveSettingsProfile(draft, { nickname, handle, phrase });
     if (settingsDraft !== draft) return;
     if (!saved) {
       settingsForm.inert = false;
@@ -148,10 +152,9 @@ settingsForm.addEventListener("submit", async (event) => {
       return;
     }
     settingsHandle.value = handle || "";
-    if (settingsDraft === draft) {
-      cacheProfile(draft.uid, { ...draft.profile, nickname, handle, avatar: draft.avatar });
-      showProfileToast("Профиль сохранён.");
-    }
+    settingsPhrase.value = phrase || "";
+    cacheProfile(draft.uid, { ...draft.profile, nickname, handle, phrase, avatar: draft.avatar });
+    showProfileToast("Профиль сохранён.");
   } catch {
     if (settingsDraft === draft) showProfileToast("Не удалось сохранить профиль. Попробуй ещё раз.");
   } finally {

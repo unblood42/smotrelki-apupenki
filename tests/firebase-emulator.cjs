@@ -298,6 +298,15 @@ test("profiles and opted-in data are readable only by signed-in users", async ()
   await database("PATCH", profile, owner, { layout: "" });
   await database("PATCH", profile, owner, { avatar: "https://example.test/avatar.jpg" }, 401);
   assert.equal((await database("GET", profile, viewer)).nickname, "Tester");
+  const phrasePath = `${profile}/phrase`;
+  await database("PUT", phrasePath, owner, "До встречи в кино 🍿");
+  assert.equal(await database("GET", phrasePath, viewer), "До встречи в кино 🍿");
+  await database("GET", phrasePath, null, undefined, 401);
+  await database("PUT", phrasePath, viewer, "Чужая фраза", 401);
+  await database("PUT", phrasePath, owner, "а".repeat(101), 401);
+  await database("PUT", phrasePath, owner, 42, 401);
+  await database("DELETE", phrasePath, owner);
+  assert.equal(await database("GET", phrasePath, viewer), null);
   await database("GET", profile, null, undefined, 401);
   await database("GET", `${profile}/avatar`, null, undefined, 401);
   await database("PUT", favorites, owner, [501]);

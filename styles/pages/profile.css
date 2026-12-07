@@ -63,6 +63,22 @@
 }
 .profile-share-control:is(:hover, :focus-visible) { color: var(--theme-accent); }
 .profile-handle { margin: -8px 0 0; font-size: 0.9rem; }
+.profile-phrase {
+  max-width: 100%;
+  margin: 0;
+  color: var(--theme-muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.profile-common-link,
+#profile-edit { margin-block: auto; }
+.profile-common-link {
+  width: 100%;
+  justify-content: space-between;
+}
+.profile-common-link strong { font-variant-numeric: tabular-nums; }
+.profile-common-link[aria-current="page"] { border-color: var(--theme-accent); }
 .profile-heading > .profile-avatar { width: 88px; height: 88px; }
 .profile-stats {
   display: flex;
