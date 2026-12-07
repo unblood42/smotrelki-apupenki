@@ -416,6 +416,7 @@ async function getMovieDataFromTMDB(film) {
       rating: movie.vote_average ? movie.vote_average.toFixed(1) : "",
       description: movie.overview || "",
       year: movie.release_date ? movie.release_date.split("-")[0] : year,
+      releaseDate: detailData.release_date || movie.release_date || "",
       director: director,
       duration: detailData.runtime
         ? `${Math.floor(detailData.runtime / 60)} ч ${detailData.runtime % 60} мин`
@@ -552,6 +553,8 @@ async function enrichFilmsProgressively(films, onUpdate) {
         if (!tmdbData) return;
         enriched[index] = {
           ...film,
+          releaseDate: film.releaseDate ||
+            ((!film.tmdbId || Number(film.tmdbId) === Number(tmdbData.tmdbId)) ? tmdbData.releaseDate : ""),
           poster: resolveFilmPoster(film, tmdbData.poster),
           genres:
             film.genres && film.genres.length > 0

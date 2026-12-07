@@ -307,7 +307,7 @@ async function loadCatalogCollectionLabels() {
 
 function refreshCatalog() {
   updateCatalogControls();
-  if (isCollectionPage) {
+  if (isCollectionPage || currentSortType === "default") {
     filteredFilms = applyFilters();
     renderFilmCards();
     return;
@@ -493,15 +493,33 @@ function renderFilmCards(appendFrom = 0) {
   }
 }
 
+function catalogReleaseDate(film) {
+  const date = film.releaseDate;
+  return typeof date === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date) &&
+    Number(date.slice(0, 4)) === Number(film.year) ? date : "";
+}
+
+function compareDefaultCatalogCards(a, b) {
+  return (Number(b.year) || 0) - (Number(a.year) || 0) ||
+    (b.releaseDate || "").localeCompare(a.releaseDate || "") ||
+    a.title.localeCompare(b.title, "ru") ||
+    a.id - b.id;
+}
+
 function getCatalogCards() {
-  const films = filteredFilms.map((film) => ({ id: film.id, year: film.year, title: film.title, film }));
-  if (isCollectionPage || activeGenres.length || yearFrom || yearTo || showOnlyFavorites || durationFilter) return films;
+  const films = filteredFilms.map((film) => ({
+    id: film.id, year: film.year, title: film.title, releaseDate: catalogReleaseDate(film), film,
+  }));
+  const sortDefault = (cards) => currentSortType === "default" && !isCollectionPage
+    ? cards.sort(compareDefaultCatalogCards)
+    : cards;
+  if (isCollectionPage || activeGenres.length || yearFrom || yearTo || showOnlyFavorites || durationFilter) return sortDefault(films);
 
   const query = searchQuery.trim();
   const collections = catalogCollections.filter((collection) => query
     ? collection.type === "franchise" && matchesSearch({ title: collection.name }, query)
     : (currentSortType === "default" || currentSortType === "year") && collection.showOnHome);
-  if (!collections.length) return films;
+  if (!collections.length) return sortDefault(films);
 
   const hidden = new Set();
   const visible = new Set();
@@ -518,10 +536,15 @@ function getCatalogCards() {
     return {
       id: members[0]?.id ?? Number.MAX_SAFE_INTEGER,
       year: members[0]?.year, title: collection.name, collection, members,
+      releaseDate: members.reduce((latest, member) => {
+        const date = Number(member.year) === Number(members[0].year) ? catalogReleaseDate(member) : "";
+        return date > latest ? date : latest;
+      }, ""),
     };
   });
   const cards = [...films.filter(({ id }) => !hidden.has(String(id)) || visible.has(String(id))), ...collectionCards];
   if (currentSortType === "title") return sortFilms(cards);
+  if (currentSortType === "default") return sortDefault(cards);
 
   const direction = currentSortType === "year" && sortDirection === "asc" ? 1 : -1;
   return cards.sort((a, b) =>
