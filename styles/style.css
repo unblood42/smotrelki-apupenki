@@ -40,6 +40,8 @@ img {
   --glass-panel-background: color-mix(in srgb, var(--theme-surface, #fff) 84%, transparent);
   --glass-panel-blur: blur(16px);
   --glass-menu-background: var(--theme-surface, #fff);
+  --glass-field-background: var(--theme-surface, #fff);
+  --glass-field-blur: blur(16px) saturate(145%);
   --glass-menu-blur: blur(22px) saturate(125%);
   --floating-button-offset: clamp(12px, 1.6vw, 36px);
   --floating-button-size: clamp(44px, calc(39px + 0.9vw), 64px);
@@ -49,6 +51,7 @@ img {
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   :root {
+    --glass-field-background: light-dark(rgb(30 41 59 / 9%), rgb(0 0 0 / 18%));
     --glass-menu-background: color-mix(in srgb, var(--theme-surface, #fff) 76%, transparent);
   }
 }
@@ -518,29 +521,10 @@ html {
 #search-input {
   width: 100%;
   padding: 10px 40px 10px 40px;
-  border: 2px solid #3498db;
-  border-radius: 30px;
   font-size: 1rem;
-  outline: none;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-  background-color: white;
-  color: #1e293b;
-}
-
-#search-input:hover {
-  border-color: #2980b9;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
-#search-input:focus {
-  border-color: #9b59b6;
-  box-shadow: 0 0 0 3px rgba(155, 89, 182, 0.2);
 }
 
 #search-input::placeholder {
-  color: #94a3b8;
   font-weight: normal;
 }
 
@@ -609,20 +593,8 @@ html {
 .year-input {
   width: 90px;
   padding: 10px 10px;
-  border: 2px solid #3498db;
-  border-radius: 30px;
   font-size: 1rem;
-  outline: none;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-  background-color: white;
   color: #1e293b;
-}
-
-.year-input:focus {
-  border-color: #9b59b6;
-  box-shadow: 0 0 0 3px rgba(155, 89, 182, 0.2);
 }
 
 /* Нижний ряд */
@@ -663,17 +635,9 @@ html {
 .genre-search {
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 20px;
   margin-bottom: 10px;
   font-size: 0.9rem;
-  outline: none;
-  transition: border 0.2s;
   flex-shrink: 0;
-}
-
-.genre-search:focus {
-  border-color: #3498db;
 }
 
 .genre-list {
@@ -1327,20 +1291,6 @@ input[type="checkbox"]:disabled {
   /* чтобы текст не залезал под стрелки */
 }
 
-#create-modal input,
-#create-modal textarea {
-  font-family: inherit;
-  font-size: 1rem;
-  color: #1e293b;
-}
-
-/* Особенно для placeholder, чтобы цвет совпадал */
-#create-modal input::placeholder,
-#create-modal textarea::placeholder {
-  color: #94a3b8;
-  font-weight: normal;
-}
-
 /* ===== Объединённый блок «Ваш отзыв» ===== */
 .review-section {
   margin-top: 30px;
@@ -1377,33 +1327,11 @@ input[type="checkbox"]:disabled {
 #review-comment-input {
   width: 100%;
   padding: 14px;
-  border: 2px solid #9b59b6;
-  border-radius: 16px;
   resize: vertical;
   min-height: 90px;
   box-sizing: border-box;
   font-family: inherit;
   font-size: 0.95rem;
-  background: rgba(155, 89, 182, 0.05);
-  color: #1e293b;
-  transition:
-    border-color 0.2s,
-    background 0.2s,
-    box-shadow 0.2s;
-}
-
-#review-comment-input:focus {
-  outline: none;
-  border-color: #3498db;
-  background: rgba(52, 152, 219, 0.05);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.12);
-}
-
-#review-comment-input:disabled {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #94a3b8;
-  cursor: not-allowed;
 }
 
 .review-auth-hint {
@@ -1646,23 +1574,6 @@ input[type="checkbox"]:disabled {
 
 .comment-action-btn.danger:hover {
   color: #ef4444;
-}
-
-.comment-edit-textarea {
-  width: 100%;
-  padding: 10px;
-  border: 2px solid #3498db;
-  border-radius: 10px;
-  resize: vertical;
-  min-height: 70px;
-  box-sizing: border-box;
-  font-family: inherit;
-  font-size: 0.95rem;
-}
-
-.comment-edit-textarea:focus {
-  outline: none;
-  border-color: #9b59b6;
 }
 
 /* ===== Плашка оценки внутри записи ===== */
@@ -1987,23 +1898,10 @@ input[type="checkbox"]:disabled {
 .spin-duration-input {
   width: 64px;
   padding: 6px 10px;
-  border: 2px solid #e2e8f0;
-  border-radius: 10px;
   font-size: 0.9rem;
   font-family: inherit;
   text-align: center;
-  color: #1e293b;
-  background: white;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
   box-sizing: border-box;
-}
-
-.spin-duration-input:focus {
-  outline: none;
-  border-color: #3498db;
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.12);
 }
 
 .spin-duration-sep {
@@ -2124,20 +2022,9 @@ input[type="checkbox"]:disabled {
 .pool-modal-search input {
   width: 100%;
   padding: 10px 14px 10px 38px;
-  border: 2px solid #e2e8f0;
-  border-radius: 30px;
   font-size: 0.95rem;
   font-family: inherit;
-  outline: none;
   box-sizing: border-box;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-
-.pool-modal-search input:focus {
-  border-color: #9b59b6;
-  box-shadow: 0 0 0 3px rgba(155, 89, 182, 0.12);
 }
 
 .pool-modal-list {
@@ -2443,26 +2330,9 @@ input[type="checkbox"]:disabled {
 #available-search-input {
   width: 100%;
   padding: 8px 34px 8px 34px;
-  border: 2px solid #e2e8f0;
-  border-radius: 30px;
   font-size: 0.9rem;
   font-family: inherit;
-  outline: none;
-  background: white;
-  color: #1e293b;
   box-sizing: border-box;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-
-#available-search-input:focus {
-  border-color: #3498db;
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.12);
-}
-
-#available-search-input::placeholder {
-  color: #94a3b8;
 }
 
 .available-search-clear {

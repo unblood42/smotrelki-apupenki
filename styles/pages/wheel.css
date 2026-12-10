@@ -64,11 +64,6 @@
 .wheel-page :is(.year-input, .spin-duration-input, .genre-search, #available-search-input),
 .pool-modal .pool-modal-search input {
   min-height: 44px;
-  border: 1px solid var(--theme-control-border);
-  border-radius: 9px;
-  background: var(--theme-surface);
-  color: var(--theme-text);
-  box-shadow: none;
 }
 
 .wheel-page .year-input {
@@ -94,8 +89,8 @@
   color: var(--theme-muted);
 }
 
-.wheel-page :is(input, button):focus-visible,
-.pool-modal :is(input, button):focus-visible {
+.wheel-page :is(input[type="checkbox"], button):focus-visible,
+.pool-modal :is(input[type="checkbox"], button):focus-visible {
   outline: 2px solid var(--theme-focus);
   outline-offset: 2px;
 }
@@ -108,10 +103,6 @@
 
 .wheel-page .genre-clear {
   margin-top: 6px;
-  border: 1px solid var(--theme-control-border);
-  border-radius: 9px;
-  background: var(--theme-surface);
-  color: var(--theme-text);
 }
 
 .wheel-page .genre-item label {

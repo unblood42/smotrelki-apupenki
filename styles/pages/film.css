@@ -586,23 +586,7 @@
 .film-detail .film-comment-editor {
   width: 100%;
   min-height: 88px;
-  border: 1px solid var(--theme-control-border);
-  border-radius: 10px;
-  background: var(--theme-surface);
-  color: var(--theme-text);
   resize: vertical;
-}
-
-.film-detail #review-comment-input:disabled {
-  border-color: var(--theme-border);
-  background: var(--theme-inset);
-  color: var(--theme-muted);
-}
-
-.film-detail #review-comment-input:focus {
-  outline: 2px solid var(--theme-focus);
-  outline-offset: 2px;
-  box-shadow: none;
 }
 
 .film-detail .review-actions {

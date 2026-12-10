@@ -23,6 +23,8 @@
   --theme-card-hover-background: color-mix(in srgb, var(--theme-surface) 89%, var(--theme-card-hover-tint));
   --theme-card-hover-border: color-mix(in srgb, var(--theme-border) 52%, var(--theme-card-hover-tint));
   --theme-card-hover-shadow: 0 0 18px color-mix(in srgb, var(--theme-card-hover-tint) 18%, transparent);
+  --theme-field-hover-glow: 0 0 9px color-mix(in srgb, var(--theme-card-hover-tint) 30%, transparent);
+  --theme-field-focus-glow: 0 0 14px color-mix(in srgb, var(--theme-card-hover-tint) 52%, transparent);
   --theme-brand-stops: #0056a8 0%, var(--theme-brand-indigo-light) 52%, #7635ae 100%;
   --theme-header:
     radial-gradient(ellipse at 9% 0%, rgb(90 209 255 / 22%), transparent 52%),

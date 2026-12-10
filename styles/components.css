@@ -278,13 +278,81 @@
     background: color-mix(in srgb, var(--theme-accent) 23%, transparent);
   }
 }
+.typing-field-anchor { position: relative; }
+
+.typing-field-text {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--theme-text);
+  pointer-events: none;
+}
+
+.is-typing {
+  --typing-input-color: transparent;
+}
+
+.typing-field-line {
+  position: absolute;
+}
+
+.typing-field-slot { color: transparent; }
+
+.typing-field-letter {
+  position: absolute;
+  white-space: pre;
+  --typing-glow-core: light-dark(rgb(65 75 177 / 72%), rgb(213 205 255 / 100%));
+  --typing-glow-edge: light-dark(rgb(83 94 213 / 65%), rgb(139 151 255 / 96%));
+}
+
+.site-theme :is(input:not([type]), input:is([type="text"], [type="search"], [type="number"], [type="url"], [type="email"], [type="password"], [type="tel"]), textarea) {
+  --text-field-fill: var(--glass-field-background);
+  --text-field-rim: light-dark(rgb(91 103 153 / 46%), rgb(182 198 248 / 36%));
+  --text-field-bevel: inset 0 1px 0 light-dark(rgb(255 255 255 / 52%), rgb(223 233 255 / 12%));
+  background-color: var(--text-field-fill);
+  border: 1px solid var(--text-field-rim);
+  border-radius: 999px;
+  box-shadow: var(--text-field-bevel);
+  -webkit-backdrop-filter: var(--glass-field-blur);
+  backdrop-filter: var(--glass-field-blur);
+  color: var(--typing-input-color, var(--theme-text));
+  caret-color: var(--theme-text);
+
+  &:is(textarea) { border-radius: 16px; }
+
+  &::placeholder { color: var(--theme-muted); }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  &:focus:not(:disabled) {
+    --text-field-fill: color-mix(in srgb, var(--glass-field-background) 96%, var(--theme-card-hover-tint));
+    outline: none;
+    box-shadow: var(--text-field-bevel), var(--theme-field-focus-glow);
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:focus, :disabled) { box-shadow: var(--text-field-bevel), var(--theme-field-hover-glow); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  @media (forced-colors: active) {
+    &:focus { outline: 2px solid Highlight; }
+  }
+}
+
 
 @media (forced-colors: active) {
   .site-theme select:is(.theme-field, .glass-select) { appearance: auto; background-image: none; }
 }
 
 .theme-button:focus-visible,
-.theme-field:focus {
+.theme-field:not(input, textarea):focus {
   outline: 2px solid var(--theme-focus);
   outline-offset: 2px;
 }
