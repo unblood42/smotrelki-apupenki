@@ -289,6 +289,69 @@
   font-size: clamp(0.82rem, calc(0.76rem + 0.12vw), 0.95rem);
 }
 
+.theme-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  inline-size: 44px;
+  block-size: 36px;
+  flex: none;
+}
+
+.theme-switch > input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-switch-track {
+  position: relative;
+  inline-size: 44px;
+  block-size: 25px;
+  border: 1px solid var(--theme-control-border);
+  border-radius: 999px;
+  background: var(--glass-field-background);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+  pointer-events: none;
+}
+
+.theme-switch-track::before {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 17px;
+  block-size: 17px;
+  border-radius: 50%;
+  background: light-dark(#fff, #dce1ea);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  content: "";
+}
+
+.theme-switch > input:checked + .theme-switch-track {
+  background: linear-gradient(115deg, var(--theme-brand-stops));
+  border-color: var(--theme-brand-indigo);
+}
+
+.theme-switch > input:checked + .theme-switch-track::before { inset-inline-start: 22px; }
+.theme-switch > input:focus-visible + .theme-switch-track {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-switch-track::before { transition: inset-inline-start 0.16s ease; }
+}
+
+@media (forced-colors: active) {
+  .theme-switch-track::before { background: ButtonText; }
+  .theme-switch > input:checked + .theme-switch-track { border-color: Highlight; }
+  .theme-switch > input:focus-visible + .theme-switch-track { outline-color: Highlight; }
+}
+
 .theme-field::placeholder {
   color: var(--theme-muted);
 }

@@ -17,7 +17,6 @@
   <body>
     <header class="header" id="main-header"></header>
     <main class="profile-page profile-settings-page">
-      <a href="profile.html" class="theme-button theme-button--glass"><span class="button-back-arrow" aria-hidden="true"></span> К моему профилю</a>
       <h1>Настройки</h1>
       <div class="profile-settings-shell" id="settings-shell">
         <nav class="profile-nav glass-button-group" aria-label="Разделы настроек">
@@ -25,6 +24,7 @@
           <a class="theme-button theme-button--glass" href="#appearance" data-settings-section="appearance">Оформление</a>
         </nav>
         <section class="profile-section profile-form" data-settings-panel="profile">
+          <a href="profile.html" class="theme-button theme-button--glass settings-profile-back"><span class="button-back-arrow" aria-hidden="true"></span> К моему профилю</a>
           <p class="profile-state" id="settings-status" role="status" hidden></p>
           <div class="profile-form profile-skeleton" id="settings-loading" aria-hidden="true">
             <div class="skeleton-line profile-skeleton-name"></div>
@@ -81,10 +81,17 @@
               <option value="dark">Тёмная</option>
             </select>
           </div>
-          <label class="settings-appearance-row" for="settings-typing-motion">
-            <span>Анимация ввода текста</span>
-            <input id="settings-typing-motion" type="checkbox" data-typing-motion checked />
-          </label>
+          <div class="settings-typing-preview">
+            <label class="settings-typing-label" for="settings-typing-motion">
+              <span>Анимация ввода текста</span>
+              <span class="theme-switch">
+                <input id="settings-typing-motion" type="checkbox" role="switch" data-typing-motion checked />
+                <span class="theme-switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+            <input id="settings-typing-preview" type="text" class="theme-field"
+              aria-label="Поле для пробы анимации ввода" placeholder="Напиши пару букв" maxlength="60" autocomplete="off" />
+          </div>
           <small class="profile-muted">Настройки сохраняются в этом браузере.</small>
         </section>
       </div>
