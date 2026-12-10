@@ -341,8 +341,7 @@ function openPoolModal() {
   const searchInput = document.getElementById("pool-search-input");
   if (searchInput) searchInput.value = "";
 
-  const onlySelectedCb = document.getElementById("pool-only-selected");
-  if (onlySelectedCb) onlySelectedCb.checked = false;
+  document.getElementById("pool-only-selected")?.setAttribute("aria-pressed", "false");
 
   renderPoolModalList();
   updatePoolModalCounter();
@@ -361,11 +360,10 @@ function closePoolModal() {
 function renderPoolModalList() {
   const container = document.getElementById("pool-modal-list");
   const searchInput = document.getElementById("pool-search-input");
-  const onlySelectedCb = document.getElementById("pool-only-selected");
   if (!container) return;
 
   const query = (searchInput?.value || "").trim().toLowerCase();
-  const onlySelected = !!onlySelectedCb?.checked;
+  const onlySelected = document.getElementById("pool-only-selected")?.getAttribute("aria-pressed") === "true";
 
   let available = getPoolChoices();
 
@@ -1181,7 +1179,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const poolOnlySelected = document.getElementById("pool-only-selected");
   if (poolOnlySelected) {
-    poolOnlySelected.addEventListener("change", renderPoolModalList);
+    poolOnlySelected.addEventListener("click", () => {
+      const active = poolOnlySelected.getAttribute("aria-pressed") === "true";
+      poolOnlySelected.setAttribute("aria-pressed", String(!active));
+      renderPoolModalList();
+    });
   }
 
   const poolRandomBtn = document.getElementById("pool-random-btn");

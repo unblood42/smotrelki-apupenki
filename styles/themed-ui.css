@@ -75,6 +75,16 @@
   block-size: 58%;
 }
 
+.site-theme .header-profile > .header-avatar {
+  width: calc(var(--header-account-height) - 12px);
+  height: calc(var(--header-account-height) - 12px);
+}
+
+.header-profile-identity .header-avatar {
+  width: calc(var(--header-account-height) * 1.12);
+  height: calc(var(--header-account-height) * 1.12);
+  font-size: 1.05rem;
+}
 :root[data-theme="system"] .header-settings-toggle [data-theme-glyph="system"],
 :root[data-theme="light"] .header-settings-toggle [data-theme-glyph="light"],
 :root[data-theme="dark"] .header-settings-toggle [data-theme-glyph="dark"] {

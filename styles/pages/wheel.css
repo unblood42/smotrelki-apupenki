@@ -114,23 +114,18 @@
   background: var(--theme-secondary-hover);
 }
 
-.wheel-page :is(.spin-duration-settings, .excluded-item),
-.pool-modal .pool-modal-only-selected {
+.wheel-page :is(.spin-duration-settings, .excluded-item) {
   border: 1px solid var(--theme-border);
   border-radius: 10px;
   background: var(--theme-inset);
   color: var(--theme-card-meta);
 }
 
-.wheel-page .wheel-pool-edit,
-.pool-modal .pool-modal-only-selected:has(input:checked) {
+.wheel-page .wheel-pool-edit {
   border: 1px solid var(--theme-control-border);
   background: var(--theme-surface);
   color: var(--theme-accent);
   box-shadow: none;
-}
-
-.wheel-page .wheel-pool-edit {
   width: 44px;
   height: 44px;
   border-radius: 9px;

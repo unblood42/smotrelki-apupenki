@@ -55,13 +55,14 @@
               placeholder="Фильм или коллекция"
             />
           </div>
-          <label
-            class="pool-modal-only-selected"
+          <button type="button"
+            id="pool-only-selected"
+            class="theme-button theme-button--glass pool-modal-only-selected"
+            aria-pressed="false"
             title="Показать только выбранные"
           >
-            <input type="checkbox" id="pool-only-selected" />
             Только выбранные
-          </label>
+          </button>
           <button
             class="theme-button theme-button--glass"
             id="pool-random-btn"
@@ -271,7 +272,10 @@
                 class="spin-duration-random-toggle"
                 title="Крутить случайное время в диапазоне"
               >
-                <input type="checkbox" id="spin-duration-random" />
+                <span class="theme-switch">
+                  <input type="checkbox" role="switch" id="spin-duration-random" />
+                  <span class="theme-switch-track" aria-hidden="true"></span>
+                </span>
                 случайно из диапазона
               </label>
             </div>

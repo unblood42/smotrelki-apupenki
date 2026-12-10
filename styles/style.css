@@ -2137,36 +2137,6 @@ input[type="checkbox"]:disabled {
   flex-wrap: wrap;
 }
 
-.pool-modal-only-selected {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 2px solid #e2e8f0;
-  border-radius: 30px;
-  cursor: pointer;
-  font-size: 0.85rem;
-  color: #64748b;
-  font-weight: 500;
-  user-select: none;
-  white-space: nowrap;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
-}
-
-.pool-modal-only-selected:hover {
-  border-color: #cbd5e1;
-  background: #f8fafc;
-}
-
-.pool-modal-only-selected:has(input:checked) {
-  border-color: #9b59b6;
-  background: rgba(155, 89, 182, 0.06);
-  color: #9b59b6;
-}
-
 .spin-duration-random-toggle {
   display: inline-flex;
   align-items: center;

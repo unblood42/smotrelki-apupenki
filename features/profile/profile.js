@@ -382,8 +382,14 @@ function renderShowcaseFilms() {
     ${renderProfileFilms(ids, editing ? `showcase-remove-${kind}` : "", showFavorites ? "profile-grid-scroll" : "profile-grid-top-five",
       showFavorites && ids.length ? renderFavoriteCollectionCard() : editing && !showFavorites && ids.length < 5 ? renderAddPickCard() : "")}
     ${editing ? `<div class="profile-actions">
-      <label class="profile-check"><input type="checkbox" data-action="${showFavorites ? "share-favorites" : "share-picks"}"
-        ${(showFavorites ? profile.shareFavorites : picks?.shared) ? "checked" : ""} /> ${showFavorites ? "Открыть избранное вошедшим" : "Открыть любимые фильмы вошедшим"}</label>
+      <label class="profile-check">
+        <span class="theme-switch">
+          <input type="checkbox" role="switch" data-action="${showFavorites ? "share-favorites" : "share-picks"}"
+            ${(showFavorites ? profile.shareFavorites : picks?.shared) ? "checked" : ""} />
+          <span class="theme-switch-track" aria-hidden="true"></span>
+        </span>
+        ${showFavorites ? "Открыть избранное вошедшим" : "Открыть любимые фильмы вошедшим"}
+      </label>
       ${kind === "picks" && Object.keys(picks?.films || {}).length > ids.length ? '<a href="#lists/favorite-films" class="theme-button theme-button--glass">Прежний список</a>' : ""}
     </div>` : ""}
     ${renderShowcasePicker(kind)}
@@ -726,8 +732,15 @@ function renderProfileLists() {
       <a class="theme-button theme-button--glass" href="#lists"><span class="button-back-arrow" aria-hidden="true"></span> К спискам</a>
       <h3 class="profile-list-title">${escapeHtml(profileListTitle(list))}</h3>
       ${own ? `<div class="profile-actions">
-        <label class="profile-check"><input type="checkbox" data-action="share-list" ${list.shared ? "checked" : ""} /> Открыть список вошедшим участникам</label>
-        ${isPicks ? "" : `${list.source?.type !== "marathon" ? `<label class="profile-check"><input type="checkbox" data-action="feature-list" ${list.featured ? "checked" : ""} /> На витрине</label>` : ""}
+        <label class="profile-check">
+          <span class="theme-switch">
+            <input type="checkbox" role="switch" data-action="share-list" ${list.shared ? "checked" : ""} />
+            <span class="theme-switch-track" aria-hidden="true"></span>
+          </span>
+          Открыть список вошедшим участникам
+        </label>
+        ${isPicks ? "" : `${list.source?.type !== "marathon" ? `<button class="theme-button theme-button--glass" type="button"
+          data-action="feature-list" aria-pressed="${Boolean(list.featured)}">На витрине</button>` : ""}
           <button class="theme-button theme-button--capsule theme-button--danger" type="button" data-action="delete-list">${list.source ? "Убрать из моих списков" : "Удалить список"}</button>`}
       </div>
       ${!isPicks && !list.source ? `<form class="profile-list-editor" data-action="rename-list">
@@ -864,7 +877,7 @@ profileSection.addEventListener("click", (event) => {
     const linked = profileState.lists[activeListId]?.source;
     if (!confirm(linked ? "Убрать ссылку из моих списков?" : "Удалить этот список?")) return;
   }
-  changeProfileData(action, film);
+  changeProfileData(action, action === "feature-list" ? button.getAttribute("aria-pressed") !== "true" : film);
 });
 profileSection.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -875,7 +888,7 @@ profileSection.addEventListener("submit", (event) => {
 });
 profileSection.addEventListener("change", (event) => {
   const { action } = event.target.dataset;
-  if (action === "share-list" || action === "feature-list") changeProfileData(action, event.target.checked);
+  if (action === "share-list") changeProfileData(action, event.target.checked);
   if (action === "share-favorites" || action === "share-picks") changeShowcase(action, event.target.checked);
   if (action === "featured-limit") changeShowcase(action, Number(event.target.value));
   if (event.target.id === "profile-list-cover-file") {
