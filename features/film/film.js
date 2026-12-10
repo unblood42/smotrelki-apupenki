@@ -731,7 +731,7 @@ function createScale(id, name, variant = "base") {
         <label class="scale-name" for="${id}">${name}</label>
         <span class="rating-circle scale-value" id="${id}-value" aria-hidden="true">5</span>
       </div>
-      <input type="range" id="${id}" min="1" max="10" step="1" value="5">
+      <input type="range" class="theme-range" id="${id}" min="1" max="10" step="1" value="5">
     </div>
   `;
 }

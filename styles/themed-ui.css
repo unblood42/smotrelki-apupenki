@@ -69,7 +69,12 @@
   block-size: 1.2rem;
 }
 
-.header-settings-toggle .theme-glyph { display: none; }
+.header-settings-toggle .theme-glyph {
+  display: none;
+  inline-size: 58%;
+  block-size: 58%;
+}
+
 :root[data-theme="system"] .header-settings-toggle [data-theme-glyph="system"],
 :root[data-theme="light"] .header-settings-toggle [data-theme-glyph="light"],
 :root[data-theme="dark"] .header-settings-toggle [data-theme-glyph="dark"] {

@@ -81,17 +81,30 @@
               <option value="dark">Тёмная</option>
             </select>
           </div>
-          <div class="settings-typing-preview">
-            <label class="settings-typing-label" for="settings-typing-motion">
-              <span>Анимация ввода текста</span>
-              <span class="theme-switch">
-                <input id="settings-typing-motion" type="checkbox" role="switch" data-typing-motion checked />
-                <span class="theme-switch-track" aria-hidden="true"></span>
-              </span>
-            </label>
-            <input id="settings-typing-preview" type="text" class="theme-field"
-              aria-label="Поле для пробы анимации ввода" placeholder="Напиши пару букв" maxlength="60" autocomplete="off" />
+          <label class="settings-typing-label" for="settings-typing-motion">
+            <span>Анимация ввода текста</span>
+            <span class="theme-switch">
+              <input id="settings-typing-motion" type="checkbox" role="switch" data-typing-motion checked />
+              <span class="theme-switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="settings-typing-label" for="settings-typing-sound">
+            <span>Звук при вводе и удалении</span>
+            <span class="theme-switch">
+              <input id="settings-typing-sound" type="checkbox" role="switch" data-typing-sound />
+              <span class="theme-switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <div class="settings-typing-volume">
+            <label for="settings-typing-volume">Громкость клавиш</label>
+            <div class="settings-typing-volume-control">
+              <input id="settings-typing-volume" class="theme-range" type="range" min="0" max="100" step="5" value="65"
+                data-typing-volume disabled />
+              <output for="settings-typing-volume" aria-hidden="true">65%</output>
+            </div>
           </div>
+          <input id="settings-typing-preview" type="text" class="theme-field settings-typing-sample"
+            aria-label="Поле для пробы анимации и звука" placeholder="Напиши пару букв" maxlength="60" autocomplete="off" />
           <small class="profile-muted">Настройки сохраняются в этом браузере.</small>
         </section>
       </div>

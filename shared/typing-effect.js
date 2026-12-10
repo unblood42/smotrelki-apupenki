@@ -1,5 +1,6 @@
 (() => {
   const selector = 'textarea, input:not([type]), input:is([type="text"], [type="search"], [type="number"], [type="url"], [type="email"], [type="tel"])';
+  const soundUrl = new URL("../assets/typing/ink-black.wav", document.currentScript.src);
   const character = /^[\p{L}\p{Nd}\p{P}\p{S}]\p{M}*$/u;
   const motionDisabled = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
   const preferenceKey = "smotrelki-typing-motion";
@@ -25,7 +26,141 @@
       }
     });
   }
+  setupTypingSound();
   if (!Element.prototype.animate) return;
+
+  function setupTypingSound() {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    const soundControl = document.querySelector("input[data-typing-sound]");
+    const volumeControl = document.querySelector("input[data-typing-volume]");
+    const soundKey = "smotrelki-typing-sound";
+    const volumeKey = "smotrelki-typing-volume";
+    let enabled = false;
+    let volume = 65;
+    let audio;
+    const clips = { key: [0, 1, 2, 3], space: [4], delete: [5] };
+    const clipDuration = 0.08;
+    let download;
+    let decoded;
+    const previousVariant = new Map();
+    let lastClick = -Infinity;
+
+    try {
+      enabled = localStorage.getItem(soundKey) === "on";
+      const savedVolume = localStorage.getItem(volumeKey);
+      if (savedVolume !== null && /^\d{1,3}$/.test(savedVolume)) {
+        volume = Math.min(100, Number(savedVolume));
+      }
+    } catch {
+      // Keep sound off when storage is unavailable.
+    }
+
+    function prepareAudio() {
+      audio ??= new AudioEngine();
+      return audio.state === "running" ? Promise.resolve() : audio.resume();
+    }
+
+    function fetchSamples() {
+      download ??= fetch(soundUrl).then((response) => {
+        if (!response.ok) throw new Error("Keyboard audio unavailable");
+        return response.arrayBuffer();
+      }).catch((error) => {
+        download = null;
+        throw error;
+      });
+      return download;
+    }
+
+    function loadSamples() {
+      decoded ??= fetchSamples().then((data) => audio.decodeAudioData(data.slice(0))).catch((error) => {
+        decoded = null;
+        throw error;
+      });
+      return decoded;
+    }
+
+    if (volumeControl) {
+      const reading = volumeControl.parentElement.querySelector("output");
+      const showVolume = () => {
+        reading.value = `${volume}%`;
+        volumeControl.setAttribute("aria-valuetext", reading.value);
+        volumeControl.style.setProperty("--range-progress", reading.value);
+      };
+      volumeControl.value = volume;
+      volumeControl.disabled = !enabled || !AudioEngine;
+      showVolume();
+      volumeControl.addEventListener("input", () => {
+        volume = volumeControl.valueAsNumber;
+        showVolume();
+      });
+      volumeControl.addEventListener("change", () => {
+        try {
+          localStorage.setItem(volumeKey, String(volume));
+        } catch {
+          // The selection still applies to the current page.
+        }
+      });
+    }
+
+    if (soundControl) {
+      soundControl.checked = enabled && Boolean(AudioEngine);
+      soundControl.disabled = !AudioEngine;
+      soundControl.addEventListener("change", (event) => {
+        enabled = soundControl.checked;
+        if (volumeControl) volumeControl.disabled = !enabled;
+        try {
+          localStorage.setItem(soundKey, enabled ? "on" : "off");
+        } catch {
+          // The selection still applies to the current page.
+        }
+        if (enabled && event.isTrusted) {
+          Promise.resolve().then(prepareAudio).then(loadSamples).catch(() => {});
+        }
+      });
+    }
+    if (!AudioEngine) return;
+
+    function nextClick(kind) {
+      const variants = clips[kind];
+      if (variants.length === 1) return variants[0];
+      const previous = previousVariant.get(kind);
+      let index = Math.floor(Math.random() * (variants.length - Number(previous !== undefined)));
+      if (previous !== undefined && index >= previous) index++;
+      previousVariant.set(kind, index);
+      return variants[index];
+    }
+
+    document.addEventListener("focusin", (event) => {
+      if (enabled && event.target.matches(selector)) fetchSamples().catch(() => {});
+    });
+
+    document.addEventListener("input", async (event) => {
+      if (!enabled || !volume || !event.isTrusted || event.isComposing || !event.target.matches(selector)) return;
+      const isDeletion = /^delete(?:Content|Word|SoftLine|HardLine)(?:Backward|Forward)$/.test(event.inputType);
+      if (event.inputType !== "insertText" && !isDeletion) return;
+
+      const triggeredAt = performance.now();
+      try {
+        const ready = prepareAudio();
+        const [buffer] = await Promise.all([loadSamples(), ready]);
+        if (!enabled || !volume || performance.now() - triggeredAt > 150 || audio.currentTime - lastClick < 0.035) return;
+        const source = audio.createBufferSource();
+        const kind = isDeletion ? "delete" : event.data === " " ? "space" : "key";
+        source.buffer = buffer;
+        const gain = audio.createGain();
+        gain.gain.value = volume * 0.024;
+        source.connect(gain).connect(audio.destination);
+        source.addEventListener("ended", () => {
+          source.disconnect();
+          gain.disconnect();
+        }, { once: true });
+        source.start(0, nextClick(kind) * clipDuration, clipDuration);
+        lastClick = audio.currentTime;
+      } catch {
+        // Text input remains usable when the browser blocks audio.
+      }
+    }, true);
+  }
 
   function clearWave() {
     if (!wave) return;
@@ -72,7 +207,16 @@
       left: -input.scrollLeft + "px",
       top: multiline ? parseFloat(style.paddingTop) - input.scrollTop + "px" : "50%",
       transform: multiline ? "none" : "translateY(-50%)",
-      font: style.font,
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      fontStyle: style.fontStyle,
+      fontWeight: style.fontWeight,
+      fontStretch: style.fontStretch,
+      fontVariant: style.fontVariant,
+      fontKerning: style.fontKerning,
+      fontFeatureSettings: style.fontFeatureSettings,
+      fontVariationSettings: style.fontVariationSettings,
+      fontOpticalSizing: style.fontOpticalSizing,
       lineHeight: style.lineHeight,
       letterSpacing: style.letterSpacing,
       wordSpacing: style.wordSpacing,

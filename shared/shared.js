@@ -850,7 +850,8 @@ function renderThemeGlyph(theme) {
     light: '<circle cx="12" cy="12" r="4.3"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"/>',
     dark: '<path d="M15.9 4.2a7.8 7.8 0 1 0 3.9 12.6 7.3 7.3 0 0 1-3.9-12.6Z"/><path d="M19.5 6.5v4m-2-2h4"/>',
   };
-  return `<svg class="theme-glyph" data-theme-glyph="${theme}" viewBox="0 0 24 24" fill="none"
+  const viewBoxes = { system: "0.5 -0.75 24 24", light: "0 0 24 24", dark: "1.79 -0.27 24 24" };
+  return `<svg class="theme-glyph" data-theme-glyph="${theme}" viewBox="${viewBoxes[theme]}" fill="none"
     stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
     aria-hidden="true" focusable="false">${shapes[theme]}</svg>`;
 }
