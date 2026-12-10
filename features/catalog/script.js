@@ -307,12 +307,8 @@ async function loadCatalogCollectionLabels() {
 
 function refreshCatalog() {
   updateCatalogControls();
-  if (isCollectionPage || currentSortType === "default") {
-    filteredFilms = applyFilters();
-    renderFilmCards();
-    return;
-  }
-  updateFilteredFilms(renderFilmCards);
+  filteredFilms = applyFilters();
+  renderFilmCards();
 }
 
 function resetCatalogPage() {
@@ -358,6 +354,12 @@ async function enrichCatalogCards(cards) {
   const targets = cards.flatMap(({ film, members }) =>
     film ? [film] : members.slice(0, 3),
   );
+  if (!isCollectionPage && (currentSortType === "default" || currentSortType === "year")) {
+    const visibleYears = new Set(cards.map(({ year }) => Number(year)).filter(Boolean));
+    for (const film of allFilms) {
+      if (visibleYears.has(Number(film.year)) && !catalogReleaseDate(film)) targets.push(film);
+    }
+  }
   // Поиск и жанры по-прежнему учитывают записи с неполными метаданными.
   if (searchQuery.trim() || activeGenres.length) {
     for (const film of allFilms) {
@@ -499,32 +501,41 @@ function catalogReleaseDate(film) {
     Number(date.slice(0, 4)) === Number(film.year) ? date : "";
 }
 
-function compareDefaultCatalogCards(a, b) {
-  return (Number(b.year) || 0) - (Number(a.year) || 0) ||
-    (b.releaseDate || "").localeCompare(a.releaseDate || "") ||
+function compareCatalogFilmDates(a, b, direction) {
+  const dateA = catalogReleaseDate(a);
+  const dateB = catalogReleaseDate(b);
+  return direction * ((Number(a.year) || 0) - (Number(b.year) || 0)) ||
+    Number(Boolean(dateB)) - Number(Boolean(dateA)) ||
+    direction * dateA.localeCompare(dateB) ||
     a.title.localeCompare(b.title, "ru") ||
     a.id - b.id;
 }
 
 function getCatalogCards() {
-  const films = filteredFilms.map((film) => ({
-    id: film.id, year: film.year, title: film.title, releaseDate: catalogReleaseDate(film), film,
-  }));
-  const sortDefault = (cards) => currentSortType === "default" && !isCollectionPage
-    ? cards.sort(compareDefaultCatalogCards)
-    : cards;
-  if (isCollectionPage || activeGenres.length || yearFrom || yearTo || showOnlyFavorites || durationFilter) return sortDefault(films);
+  const filmCard = (film) => ({ id: film.id, year: film.year, title: film.title, film });
+  if (isCollectionPage) return filteredFilms.map(filmCard);
+  const direction = currentSortType !== "default" && sortDirection === "asc" ? 1 : -1;
+  const sortCatalogFilms = (films) => currentSortType === "title"
+    ? sortFilms(films)
+    : films.sort((a, b) => compareCatalogFilmDates(a, b, direction));
+  if (activeGenres.length || yearFrom || yearTo || showOnlyFavorites || durationFilter) {
+    return sortCatalogFilms([...filteredFilms]).map(filmCard);
+  }
 
   const query = searchQuery.trim();
   const collections = catalogCollections.filter((collection) => query
     ? collection.type === "franchise" && matchesSearch({ title: collection.name }, query)
     : (currentSortType === "default" || currentSortType === "year") && collection.showOnHome);
-  if (!collections.length) return sortDefault(films);
+  if (!collections.length) return sortCatalogFilms([...filteredFilms]).map(filmCard);
 
   const hidden = new Set();
   const visible = new Set();
   const filmsById = new Map(allFilms.map((film) => [String(film.id), film]));
-  const collectionCards = collections.map((collection) => {
+  const collectionsByAnchor = new Map();
+  const emptyCollections = [];
+  const slots = new Map(filteredFilms.map((film) => [film.id, film]));
+  const matchingIds = new Set(slots.keys());
+  for (const collection of collections) {
     const members = getCollectionCardMembers(collection, filmsById);
     if (!query) {
       for (const [id, standalone] of Object.entries(collection.standaloneFilms || {})) {
@@ -533,25 +544,24 @@ function getCatalogCards() {
         else hidden.add(id);
       }
     }
-    return {
-      id: members[0]?.id ?? Number.MAX_SAFE_INTEGER,
-      year: members[0]?.year, title: collection.name, collection, members,
-      releaseDate: members.reduce((latest, member) => {
-        const date = Number(member.year) === Number(members[0].year) ? catalogReleaseDate(member) : "";
-        return date > latest ? date : latest;
-      }, ""),
-    };
-  });
-  const cards = [...films.filter(({ id }) => !hidden.has(String(id)) || visible.has(String(id))), ...collectionCards];
-  if (currentSortType === "title") return sortFilms(cards);
-  if (currentSortType === "default") return sortDefault(cards);
+    const anchor = direction === 1 ? members.at(-1) : members[0];
+    const card = { id: anchor?.id, year: anchor?.year, title: collection.name, collection, members };
+    if (!anchor) {
+      emptyCollections.push(card);
+      continue;
+    }
+    if (!collectionsByAnchor.has(anchor.id)) collectionsByAnchor.set(anchor.id, []);
+    collectionsByAnchor.get(anchor.id).push(card);
+    slots.set(anchor.id, anchor);
+  }
 
-  const direction = currentSortType === "year" && sortDirection === "asc" ? 1 : -1;
-  return cards.sort((a, b) =>
-    direction * ((Number(a.year) || 0) - (Number(b.year) || 0)) ||
-    a.id - b.id ||
-    direction * (Number(Boolean(a.collection)) - Number(Boolean(b.collection))),
-  );
+  const cards = sortCatalogFilms([...slots.values()]).flatMap((film) => {
+    const id = String(film.id);
+    const standalone = matchingIds.has(film.id) && (!hidden.has(id) || visible.has(id)) ? [filmCard(film)] : [];
+    const attached = collectionsByAnchor.get(film.id) || [];
+    return direction === 1 ? [...attached, ...standalone] : [...standalone, ...attached];
+  });
+  return [...cards, ...emptyCollections];
 }
 
 function createFilmCard(film, isFavorite) {

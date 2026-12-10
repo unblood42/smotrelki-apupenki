@@ -352,9 +352,20 @@ async function getMovieDataFromTMDB(film) {
 
   const cache = JSON.parse(localStorage.getItem(TMDB_CACHE_KEY) || "{}");
   const cacheKey = `${title}_${year}`;
+  const storeMovie = (data) => {
+    try {
+      const latestCache = JSON.parse(localStorage.getItem(TMDB_CACHE_KEY) || "{}");
+      latestCache[cacheKey] = { data, timestamp: Date.now() };
+      localStorage.setItem(TMDB_CACHE_KEY, JSON.stringify(latestCache));
+    } catch (error) {
+      warn("Не удалось обновить кеш TMDB:", error.message);
+    }
+    return data;
+  };
 
   if (
-    cache[cacheKey] &&
+    cache[cacheKey]?.data && Object.hasOwn(cache[cacheKey].data, "releaseDate") &&
+    (!film.tmdbId || Number(film.tmdbId) === Number(cache[cacheKey].data.tmdbId)) &&
     Date.now() - cache[cacheKey].timestamp < 7 * 24 * 60 * 60 * 1000
   ) {
     log(`✅ Из кеша: ${title}`);
@@ -366,6 +377,11 @@ async function getMovieDataFromTMDB(film) {
   }
 
   try {
+    if (film.tmdbId) {
+      const details = await getMovieDetailsFromTMDB(film.tmdbId);
+      if (details) return storeMovie(details);
+    }
+
     log(`🔍 Ищем: ${title} (${year})`);
 
     // Поиск фильма
@@ -424,10 +440,7 @@ async function getMovieDataFromTMDB(film) {
       durationMinutes: detailData.runtime || null,
     };
 
-    cache[cacheKey] = { data: result, timestamp: Date.now() };
-    localStorage.setItem(TMDB_CACHE_KEY, JSON.stringify(cache));
-    log(`💾 Сохранено в кеш: ${title}`);
-    return result;
+    return storeMovie(result);
   } catch (error) {
     console.error(`🔥 Ошибка для "${title}":`, error);
     return null;
@@ -518,6 +531,7 @@ async function getMovieDetailsFromTMDB(tmdbId) {
       year: detail.release_date
         ? parseInt(detail.release_date.split("-")[0], 10)
         : null,
+      releaseDate: detail.release_date || "",
       director: director,
       duration: detail.runtime
         ? `${Math.floor(detail.runtime / 60)} ч ${detail.runtime % 60} мин`
