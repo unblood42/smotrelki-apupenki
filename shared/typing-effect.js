@@ -2,10 +2,30 @@
   const selector = 'textarea, input:not([type]), input:is([type="text"], [type="search"], [type="number"], [type="url"], [type="email"], [type="tel"])';
   const character = /^[\p{L}\p{Nd}\p{P}\p{S}]\p{M}*$/u;
   const motionDisabled = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
-  if (!Element.prototype.animate) return;
-
+  const preferenceKey = "smotrelki-typing-motion";
   let previousValue;
   let wave;
+  let typingMotionEnabled = true;
+
+  try {
+    typingMotionEnabled = localStorage.getItem(preferenceKey) !== "off";
+  } catch {
+    // Keep the default when storage is unavailable.
+  }
+  const motionControl = document.querySelector("input[data-typing-motion]");
+  if (motionControl) {
+    motionControl.checked = typingMotionEnabled;
+    motionControl.addEventListener("change", () => {
+      typingMotionEnabled = motionControl.checked;
+      if (!typingMotionEnabled) clearWave();
+      try {
+        localStorage.setItem(preferenceKey, typingMotionEnabled ? "on" : "off");
+      } catch {
+        // The selection still applies to the current page.
+      }
+    });
+  }
+  if (!Element.prototype.animate) return;
 
   function clearWave() {
     if (!wave) return;
@@ -130,7 +150,7 @@
   document.addEventListener("input", (event) => {
     const { target: input, data } = event;
     if (!input.matches(selector)) return;
-    if (motionDisabled.matches || input.matches(":disabled, [readonly]") ||
+    if (!typingMotionEnabled || motionDisabled.matches || input.matches(":disabled, [readonly]") ||
         event.isComposing || event.inputType !== "insertText" || !data ||
         getComputedStyle(input).direction !== "ltr") {
       clearWave();

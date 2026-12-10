@@ -39,12 +39,12 @@
 .header-settings-toggle {
   display: grid;
   place-items: center;
-  width: var(--header-control-height);
+  width: 36px;
   min-height: var(--header-control-height);
   padding: 0;
-  border: var(--header-control-border);
-  border-radius: 12px;
-  background: linear-gradient(155deg, rgb(255 255 255 / 17%), rgb(255 255 255 / 5%));
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   color: white;
   font-size: var(--header-control-font);
   list-style: none;
@@ -71,9 +71,9 @@
   top: calc(100% + 10px);
   inset-inline-end: 0;
   display: grid;
-  gap: 7px;
-  width: 11.5rem;
-  padding: 10px;
+  gap: 3px;
+  width: 9.5rem;
+  padding: 5px;
   border: 1px solid var(--theme-border);
   border-radius: 12px;
   box-shadow: var(--theme-shadow);
@@ -93,13 +93,31 @@
   content: "";
 }
 
-.header-settings-panel select {
+.header-settings-panel button {
   width: 100%;
+  min-height: 36px;
+  padding-inline: 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
   cursor: pointer;
 }
 
-.header .header-settings-panel select:focus-visible {
-  outline-color: var(--theme-focus);
+.header-settings-panel button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--theme-accent) 20%, transparent);
+  font-weight: 600;
+}
+
+.header-settings-panel button:hover {
+  background: var(--theme-secondary-hover);
+}
+
+.header-settings-panel button:focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: -2px;
 }
 
 @media (max-width: 600px) {

@@ -429,13 +429,31 @@
 }
 .profile-settings-page { width: min(1000px, 100% - 32px); }
 .profile-settings-page h1 { margin: 16px 0; }
-.profile-settings-shell:not([hidden]) {
+.profile-settings-shell {
   display: grid;
-  grid-template-columns: minmax(140px, 185px) minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
   gap: 16px;
 }
-.profile-settings-nav { display: grid; gap: 8px; }
+.profile-settings-shell > [data-settings-panel="profile"] { width: 100%; }
+.profile-settings-shell #settings-sign-in { justify-self: start; }
+.settings-appearance {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 28rem);
+}
+.settings-appearance-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.settings-appearance-row select { min-height: 34px; }
+.settings-appearance-row:has(input) {
+  min-height: 36px;
+  cursor: pointer;
+}
 .profile-settings-field {
   display: grid;
   gap: 10px;
@@ -461,8 +479,8 @@
 .profile-skeleton .profile-skeleton-banner { height: 100%; border-radius: 16px; align-self: stretch; }
 .profile-skeleton .profile-skeleton-nav { height: 44px; width: min(550px, 100%); }
 .profile-skeleton .profile-skeleton-row { height: 96px; margin-top: 12px; }
-#settings-loading .profile-form .skeleton-title { width: min(120px, 60%); }
-#settings-loading .profile-form .profile-skeleton-nav { width: 100%; }
+#settings-loading .skeleton-title { width: min(120px, 60%); }
+#settings-loading .profile-skeleton-nav { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   .profile-skeleton .skeleton-line::after { animation: none; }
@@ -480,7 +498,7 @@
 }
 
 @media (max-width: 680px) {
-  .profile-section.profile-showcase, .profile-settings-shell:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .profile-section.profile-showcase { grid-template-columns: minmax(0, 1fr); }
   .profile-showcase-lists { grid-column: 1; }
   .profile-page .profile-grid:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   .profile-hero { grid-template-rows: auto auto; }

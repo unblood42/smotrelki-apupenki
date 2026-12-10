@@ -867,6 +867,9 @@ function renderHeader() {
     })
     .join("");
 
+  const themed = document.documentElement.classList.contains("site-theme");
+  const activeTheme = document.documentElement.dataset.theme || "system";
+
   header.innerHTML = `
     <div class="header-inner">
       <a href="index.html" class="header-logo">🍿 Апупенные смотрелки</a>
@@ -876,21 +879,6 @@ function renderHeader() {
       </nav>
 
       <div class="header-account">
-        ${document.documentElement.classList.contains("site-theme") ? `
-          <details class="header-settings">
-            <summary class="header-settings-toggle" aria-label="Настройки оформления" title="Настройки оформления">
-              <i class="fas fa-cog" aria-hidden="true"></i>
-            </summary>
-            <div class="header-settings-panel">
-              <label for="theme-select">Тема оформления</label>
-              <select id="theme-select" class="theme-button theme-button--glass glass-select">
-                <option value="system">Системная</option>
-                <option value="light">Светлая</option>
-                <option value="dark">Тёмная</option>
-              </select>
-            </div>
-          </details>
-        ` : ""}
         <details class="header-profile-menu" hidden>
           <summary class="header-profile" aria-controls="header-profile-panel">
             <span class="header-avatar" aria-hidden="true"></span>
@@ -911,6 +899,19 @@ function renderHeader() {
           </div>
         </details>
         <button id="auth-button" class="filter-btn">Войти</button>
+        ${themed ? `
+          <details class="header-settings">
+            <summary class="header-settings-toggle" aria-label="Тема оформления" title="Тема оформления"
+              aria-controls="header-theme-options">
+              <i class="fas fa-adjust" aria-hidden="true"></i>
+            </summary>
+            <div class="header-settings-panel" id="header-theme-options" role="group" aria-label="Тема оформления">
+              ${[["system", "Системная"], ["light", "Светлая"], ["dark", "Тёмная"]]
+                .map(([value, label]) => `<button type="button" data-theme-choice="${value}"
+                  aria-pressed="${value === activeTheme}">${label}</button>`).join("")}
+            </div>
+          </details>
+        ` : ""}
       </div>
 
       <button type="button" class="header-burger" id="header-burger" aria-label="Меню"
@@ -920,11 +921,14 @@ function renderHeader() {
     </div>
   `;
 
-  const themeSelect = document.getElementById("theme-select");
-  if (themeSelect) {
-    themeSelect.value = document.documentElement.dataset.theme || "system";
-    const settings = themeSelect.closest(".header-settings");
+  const settings = header.querySelector(".header-settings");
+  if (settings) {
     const settingsToggle = settings.querySelector("summary");
+    settings.addEventListener("click", (event) => {
+      if (!event.target.closest("[data-theme-choice]")) return;
+      settings.open = false;
+      settingsToggle.focus();
+    });
     document.addEventListener("click", (event) => {
       if (settings.open && !settings.contains(event.target)) settings.open = false;
     });
@@ -944,7 +948,7 @@ function renderHeader() {
     }
   });
   accountMenu.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !accountMenu.open) return;
+    if (event.key !== "Escape" || !accountMenu.open || event.defaultPrevented) return;
     event.preventDefault();
     accountMenu.open = false;
     accountMenu.querySelector("summary").focus();

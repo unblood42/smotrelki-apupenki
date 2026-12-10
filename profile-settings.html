@@ -19,27 +19,25 @@
     <main class="profile-page profile-settings-page">
       <a href="profile.html" class="theme-button theme-button--glass"><span class="button-back-arrow" aria-hidden="true"></span> К моему профилю</a>
       <h1>Настройки</h1>
-      <p class="profile-state" id="settings-status" role="status" hidden></p>
-      <div class="profile-settings-shell profile-skeleton" id="settings-loading" aria-hidden="true">
-        <div class="skeleton-line profile-skeleton-nav"></div>
-        <div class="profile-section profile-form">
-          <div class="skeleton-line profile-skeleton-name"></div>
-          <div class="skeleton-line skeleton-title"></div>
-          <div class="skeleton-line profile-skeleton-nav"></div>
-          <div class="skeleton-line skeleton-title"></div>
-          <div class="skeleton-line profile-skeleton-nav"></div>
-          <div class="skeleton-line skeleton-title"></div>
-          <div class="skeleton-line profile-skeleton-nav"></div>
-          <div class="skeleton-line profile-skeleton-row"></div>
-        </div>
-      </div>
-      <button class="theme-button theme-button--capsule theme-button--primary" id="settings-sign-in" type="button" hidden>Войти</button>
-      <div class="profile-settings-shell" id="settings-shell" hidden>
-        <nav class="profile-settings-nav" aria-label="Разделы настроек">
+      <div class="profile-settings-shell" id="settings-shell">
+        <nav class="profile-nav glass-button-group" aria-label="Разделы настроек">
           <a class="theme-button theme-button--glass" href="#profile" data-settings-section="profile" aria-current="page">Профиль</a>
+          <a class="theme-button theme-button--glass" href="#appearance" data-settings-section="appearance">Оформление</a>
         </nav>
-        <section class="profile-section" data-settings-panel="profile">
-          <form class="profile-form" id="settings-profile-form">
+        <section class="profile-section profile-form" data-settings-panel="profile">
+          <p class="profile-state" id="settings-status" role="status" hidden></p>
+          <div class="profile-form profile-skeleton" id="settings-loading" aria-hidden="true">
+            <div class="skeleton-line profile-skeleton-name"></div>
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line profile-skeleton-nav"></div>
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line profile-skeleton-nav"></div>
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-line profile-skeleton-nav"></div>
+            <div class="skeleton-line profile-skeleton-row"></div>
+          </div>
+          <button class="theme-button theme-button--capsule theme-button--primary" id="settings-sign-in" type="button" hidden>Войти</button>
+          <form class="profile-form" id="settings-profile-form" hidden>
             <h2>Профиль</h2>
             <label for="settings-nickname">Имя</label>
             <input id="settings-nickname" class="theme-field" maxlength="32" />
@@ -72,6 +70,22 @@
             </fieldset>
             <button type="submit" class="theme-button theme-button--capsule theme-button--primary">Сохранить</button>
           </form>
+        </section>
+        <section class="profile-section settings-appearance" data-settings-panel="appearance" aria-labelledby="settings-appearance-title" hidden>
+          <h2 id="settings-appearance-title">Оформление</h2>
+          <div class="settings-appearance-row">
+            <label for="settings-theme-select">Тема оформления</label>
+            <select id="settings-theme-select" class="theme-button theme-button--glass glass-select" data-theme-control>
+              <option value="system">Системная</option>
+              <option value="light">Светлая</option>
+              <option value="dark">Тёмная</option>
+            </select>
+          </div>
+          <label class="settings-appearance-row" for="settings-typing-motion">
+            <span>Анимация ввода текста</span>
+            <input id="settings-typing-motion" type="checkbox" data-typing-motion checked />
+          </label>
+          <small class="profile-muted">Настройки сохраняются в этом браузере.</small>
         </section>
       </div>
     </main>

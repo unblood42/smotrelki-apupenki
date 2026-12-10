@@ -12,7 +12,7 @@ let settingsLoad = 0;
 firebase.auth().onAuthStateChanged(async (user) => {
   const load = ++settingsLoad;
   settingsDraft = null;
-  settingsShell.hidden = true;
+  settingsForm.hidden = true;
   if (profileCrop.open) profileCrop.close();
   settingsSignIn.hidden = Boolean(user);
   settingsLoading.hidden = !user;
@@ -30,9 +30,8 @@ firebase.auth().onAuthStateChanged(async (user) => {
     settingsHandle.value = profile.handle || "";
     settingsNickname.placeholder = getUserDisplayInfo(user.uid, profile).name;
     renderSettingsImages();
-    renderSettingsSection();
     setSettingsStatus("");
-    settingsShell.hidden = false;
+    settingsForm.hidden = false;
   } catch {
     if (load === settingsLoad) setSettingsStatus("Не удалось загрузить настройки. Попробуй обновить страницу.");
   } finally {
@@ -42,6 +41,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
 
 settingsSignIn.addEventListener("click", signInWithGoogle);
 window.addEventListener("hashchange", renderSettingsSection);
+renderSettingsSection();
 
 function renderSettingsSection() {
   const panels = [...settingsShell.querySelectorAll("[data-settings-panel]")];

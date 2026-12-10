@@ -11,15 +11,31 @@
   }
   root.dataset.theme = theme;
 
-  document.addEventListener("change", (event) => {
-    if (event.target.id !== "theme-select") return;
+  function syncThemeControls() {
+    document.querySelectorAll("select[data-theme-control]").forEach((control) => {
+      control.value = root.dataset.theme;
+    });
+    document.querySelectorAll("button[data-theme-choice]").forEach((choice) => {
+      choice.setAttribute("aria-pressed", String(choice.dataset.themeChoice === root.dataset.theme));
+    });
+  }
 
-    const selected = event.target.value;
+  function applyTheme(selected) {
     root.dataset.theme = selected;
+    syncThemeControls();
     try {
       localStorage.setItem(key, selected);
     } catch {
       // The selection applies to the current page.
     }
+  }
+
+  document.addEventListener("DOMContentLoaded", syncThemeControls);
+  document.addEventListener("change", (event) => {
+    if (event.target.matches("select[data-theme-control]")) applyTheme(event.target.value);
+  });
+  document.addEventListener("click", (event) => {
+    const choice = event.target.closest("button[data-theme-choice]");
+    if (choice) applyTheme(choice.dataset.themeChoice);
   });
 })();
