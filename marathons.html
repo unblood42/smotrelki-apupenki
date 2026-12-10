@@ -37,7 +37,7 @@
     <main class="marathons-page">
       <div class="marathons-header">
         <h2>Все киномарафоны</h2>
-        <button type="button" id="create-marathon-btn" class="theme-button theme-button--primary">
+        <button type="button" id="create-marathon-btn" class="theme-button theme-button--capsule theme-button--primary">
           <i class="fas fa-plus" aria-hidden="true"></i> Создать марафон
         </button>
       </div>
@@ -92,38 +92,40 @@
       <div id="marathons-list" class="marathons-grid"></div>
 
       <div id="create-modal" class="theme-dialog" role="dialog" aria-labelledby="create-marathon-title" style="display: none">
-        <div class="theme-dialog-panel marathon-create-panel">
-          <h3 id="create-marathon-title">Создать киномарафон</h3>
+        <div class="marathon-create-frame">
+          <div class="theme-dialog-panel marathon-create-panel">
+            <h3 id="create-marathon-title">Создать киномарафон</h3>
 
-          <div class="marathon-create-fields">
-            <label for="marathon-name">Название</label>
-            <input type="text" id="marathon-name" class="theme-field" />
-            <label for="marathon-cover">URL обложки (необязательно)</label>
-            <input type="text" id="marathon-cover" class="theme-field" />
-            <label for="marathon-desc">Описание (необязательно)</label>
-            <textarea id="marathon-desc" class="theme-field"></textarea>
-          </div>
-
-          <div class="marathon-create-permissions">
-            <label><input type="checkbox" id="editable-all" checked /> Разрешить другим добавлять и удалять фильмы</label>
-            <label><input type="checkbox" id="mark-all" checked /> Разрешить другим отмечать просмотры</label>
-          </div>
-
-          <div class="marathon-create-films">
-            <label for="marathon-film-search">Добавить фильмы (необязательно)</label>
-            <div class="marathon-create-search">
-              <input type="text" id="marathon-film-search" class="theme-field" placeholder="Название или режиссёр" />
-              <button type="button" id="marathon-add-film-btn" class="theme-button theme-button--primary">Добавить</button>
+            <div class="marathon-create-fields">
+              <label for="marathon-name">Название</label>
+              <input type="text" id="marathon-name" class="theme-field" />
+              <label for="marathon-cover">URL обложки (необязательно)</label>
+              <input type="text" id="marathon-cover" class="theme-field" />
+              <label for="marathon-desc">Описание (необязательно)</label>
+              <textarea id="marathon-desc" class="theme-field"></textarea>
             </div>
-            <div id="marathon-search-suggestions">
-              <div id="suggestions-list" class="marathon-suggestions" style="display: none"></div>
-            </div>
-            <div id="marathon-selected-films" class="marathon-selected-films"></div>
-          </div>
 
-          <div class="marathon-create-actions">
-            <button type="button" class="theme-button" id="modal-cancel">Отмена</button>
-            <button type="button" class="theme-button theme-button--primary" id="modal-submit">Создать</button>
+            <div class="marathon-create-permissions">
+              <label><input type="checkbox" id="editable-all" checked /> Разрешить другим добавлять и удалять фильмы</label>
+              <label><input type="checkbox" id="mark-all" checked /> Разрешить другим отмечать просмотры</label>
+            </div>
+
+            <div class="marathon-create-films">
+              <label for="marathon-film-search">Добавить фильмы (необязательно)</label>
+              <div class="marathon-create-search">
+                <input type="text" id="marathon-film-search" class="theme-field" placeholder="Название или режиссёр" />
+                <button type="button" id="marathon-add-film-btn" class="theme-button theme-button--glass">Добавить</button>
+              </div>
+              <div id="marathon-search-suggestions">
+                <div id="suggestions-list" class="marathon-suggestions" style="display: none"></div>
+              </div>
+              <div id="marathon-selected-films" class="marathon-selected-films"></div>
+            </div>
+
+            <div class="marathon-create-actions">
+              <button type="button" class="theme-button theme-button--glass" id="modal-cancel">Отмена</button>
+              <button type="button" class="theme-button theme-button--capsule theme-button--primary" id="modal-submit">Создать</button>
+            </div>
           </div>
         </div>
       </div>

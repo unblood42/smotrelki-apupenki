@@ -104,6 +104,8 @@
   margin-bottom: 12px;
 }
 
+.film-poster-gallery-nav .step-button { inline-size: var(--theme-control-height); }
+
 .film-poster-gallery-header {
   z-index: 1;
   flex-shrink: 0;
@@ -238,7 +240,7 @@
   min-height: 0;
   padding: 0;
   border: 1px solid rgb(255 255 255 / 28%);
-  border-radius: 50%;
+  border-radius: 10px;
   background: rgb(20 24 33 / 56%);
   backdrop-filter: var(--glass-panel-blur);
   color: #fff;
@@ -385,6 +387,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
+}
+
+.film-source-row > a.theme-button {
+  width: var(--theme-control-height);
+  padding: 0;
 }
 
 .film-detail .film-sources {

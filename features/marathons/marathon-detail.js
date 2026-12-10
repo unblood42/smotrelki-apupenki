@@ -251,7 +251,7 @@ function renderMarathon(data) {
               : "—"}
           </div>
           ${renderWatchersAvatars(filmData)}
-          <button type="button" class="watched-btn theme-button"
+          <button type="button" class="watched-btn theme-button theme-button--capsule"
             data-film-id="${filmId}" data-watched="${Boolean(isWatched)}"
             aria-pressed="${Boolean(isWatched)}">
             <span class="watched-icon" aria-hidden="true">

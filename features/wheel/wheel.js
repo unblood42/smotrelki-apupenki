@@ -85,7 +85,7 @@ function createWheelCollectionCard(entry, expanded) {
         <details class="wheel-collection-members" data-collection-id="${escapeHtml(entry.collectionId)}"${expanded ? " open" : ""}>
           <summary>${entry.memberCountLabel} в колесе</summary>
           ${entry.collectionType === "franchise" ? `
-            <button type="button" class="theme-button wheel-exclude-franchise"
+            <button type="button" class="theme-button theme-button--glass wheel-exclude-franchise"
               data-exclude-franchise="${escapeHtml(entry.collectionId)}">Исключить франшизу целиком</button>` : ""}
           <ul>${entry.members.map((film) => `
             <li><span>${escapeHtml(film.title)}</span>

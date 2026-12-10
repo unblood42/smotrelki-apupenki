@@ -287,7 +287,7 @@ function renderProfileShowcase() {
   const { own } = profileState;
   return `<header class="profile-showcase-header">
     <h2>Витрина</h2>
-    ${own ? `<button type="button" class="theme-button" data-action="toggle-showcase" aria-pressed="${showcaseEditing}">
+    ${own ? `<button type="button" class="theme-button theme-button--glass" data-action="toggle-showcase" aria-pressed="${showcaseEditing}">
       <i class="fas ${showcaseEditing ? "fa-check" : "fa-pen"}" aria-hidden="true"></i> ${showcaseEditing ? "Готово" : "Редактировать витрину"}</button>` : ""}
   </header>
   ${canShowProfileSegment("films") ? renderShowcaseFilms() : ""}
@@ -374,8 +374,8 @@ function renderShowcaseFilms() {
   return `<section class="profile-module profile-film-module profile-segment" aria-label="${showFavorites ? "Избранное" : "Любимые фильмы"}">
     <div class="profile-module-heading">${picker}<div class="profile-actions">
     ${showFavorites && ids.length ? `<div class="profile-actions profile-favorites-controls" hidden>
-      <button class="theme-button profile-icon-button" type="button" data-card-step="-1" aria-controls="profile-favorites-track" aria-label="Предыдущий фильм">‹</button>
-      <button class="theme-button profile-icon-button" type="button" data-card-step="1" aria-controls="profile-favorites-track" aria-label="Следующий фильм">›</button>
+      <button class="theme-button profile-icon-button step-button" type="button" data-card-step="-1" aria-controls="profile-favorites-track" aria-label="Предыдущий фильм"></button>
+      <button class="theme-button profile-icon-button step-button" type="button" data-card-step="1" aria-controls="profile-favorites-track" aria-label="Следующий фильм"></button>
     </div>` : ""}
     ${renderSegmentEye("films")}</div></div>
     ${editing && showFavorites ? renderShowcaseAdd("favorites") : ""}
@@ -384,7 +384,7 @@ function renderShowcaseFilms() {
     ${editing ? `<div class="profile-actions">
       <label class="profile-check"><input type="checkbox" data-action="${showFavorites ? "share-favorites" : "share-picks"}"
         ${(showFavorites ? profile.shareFavorites : picks?.shared) ? "checked" : ""} /> ${showFavorites ? "Открыть избранное вошедшим" : "Открыть любимые фильмы вошедшим"}</label>
-      ${kind === "picks" && Object.keys(picks?.films || {}).length > ids.length ? '<a href="#lists/favorite-films" class="theme-button">Прежний список</a>' : ""}
+      ${kind === "picks" && Object.keys(picks?.films || {}).length > ids.length ? '<a href="#lists/favorite-films" class="theme-button theme-button--glass">Прежний список</a>' : ""}
     </div>` : ""}
     ${renderShowcasePicker(kind)}
   </section>`;
@@ -457,8 +457,8 @@ function renderProfileSidebar() {
       </div>
     </a>`).join("") || '<p class="profile-muted">Пока здесь пусто.</p>'}
     <div class="profile-actions">
-      ${mode !== "reviews" ? '<a class="theme-button" data-profile-section-jump href="#ratings">Все оценки</a>' : ""}
-      ${mode !== "ratings" ? '<a class="theme-button" data-profile-section-jump href="#reviews">Все отзывы</a>' : ""}
+      ${mode !== "reviews" ? '<a class="theme-button theme-button--glass" data-profile-section-jump href="#ratings">Все оценки</a>' : ""}
+      ${mode !== "ratings" ? '<a class="theme-button theme-button--glass" data-profile-section-jump href="#reviews">Все отзывы</a>' : ""}
     </div>`;
 }
 
@@ -571,7 +571,7 @@ function renderProfileFilms(ids, removeAction = "", gridClass = "", actionCard =
       <span class="profile-card-caption"><strong>${escapeHtml(profileFilmName(id))}</strong>${film?.year ? ` <span class="profile-muted">${escapeHtml(String(film.year))}</span>` : ""}</span>
     </a>${sortablePicks ? `<button type="button" class="theme-button profile-pick-handle" aria-label="Перетащить «${escapeHtml(profileFilmName(id))}»">
       <i class="fas fa-grip-vertical" aria-hidden="true"></i></button>` : ""}${removeAction.startsWith("showcase-") ? renderShowcaseRemove(removeAction, id, profileFilmName(id))
-      : removeAction ? `<button class="theme-button" type="button" data-action="${removeAction}" data-film="${escapeHtml(id)}">Убрать</button>` : ""}</li>`;
+      : removeAction ? `<button class="theme-button theme-button--glass" type="button" data-action="${removeAction}" data-film="${escapeHtml(id)}">Убрать</button>` : ""}</li>`;
   }).join("")}${actionCard}</ul>`;
 }
 
@@ -652,7 +652,7 @@ function renderShowcaseLists() {
 }
 
 function renderShowcaseAdd(kind) {
-  return `<button type="button" class="theme-button profile-showcase-add" data-action="open-showcase-picker" data-kind="${kind}"
+  return `<button type="button" class="theme-button theme-button--glass profile-showcase-add" data-action="open-showcase-picker" data-kind="${kind}"
     aria-expanded="${showcasePicker === kind}">
     <i class="fas fa-plus" aria-hidden="true"></i> ${profilePickerLabels[kind]}</button>`;
 }
@@ -669,7 +669,7 @@ function renderShowcasePicker(kind) {
     <label for="profile-showcase-search">${kind === "lists" ? "Название списка" : "Название фильма"}</label>
     <input id="profile-showcase-search" class="theme-field" type="search" autocomplete="off" value="${escapeHtml(showcaseQuery)}" />
     <div class="profile-search-results" id="profile-showcase-results"></div>
-    ${kind === "lists" ? '<a href="#lists" class="theme-button">Создать список</a>' : ""}
+    ${kind === "lists" ? '<a href="#lists" class="theme-button theme-button--glass">Создать список</a>' : ""}
   </div>`;
 }
 
@@ -700,7 +700,7 @@ function updateShowcaseSearch() {
   const results = document.getElementById("profile-showcase-results");
   results.innerHTML = options.filter(([, name, note]) => `${name} ${note}`.toLocaleLowerCase("ru").includes(query))
     .slice(0, 12).map(([id, name, note]) =>
-      `<button class="theme-button" type="button" data-action="showcase-choose" data-film="${escapeHtml(id)}">
+      `<button class="theme-button theme-button--glass" type="button" data-action="showcase-choose" data-film="${escapeHtml(id)}">
       ${escapeHtml(name)} ${note ? `<small>${escapeHtml(note)}</small>` : ""}</button>`).join("") || '<p class="profile-muted">Ничего не найдено.</p>';
 }
 
@@ -715,7 +715,7 @@ function renderProfileLists() {
     ${own ? `<form class="profile-list-editor" data-action="create-list">
       <label for="profile-list-title">Название нового списка</label>
       <div class="profile-actions"><input class="theme-field" id="profile-list-title" name="name" maxlength="80" required />
-        <button class="theme-button" type="submit">Создать список</button></div>
+        <button class="theme-button theme-button--glass" type="submit">Создать список</button></div>
     </form>${renderLinkListForm()}` : ""}`;
 
   const isPicks = activeListId === profileDefaultListId;
@@ -728,12 +728,12 @@ function renderProfileLists() {
       ${own ? `<div class="profile-actions">
         <label class="profile-check"><input type="checkbox" data-action="share-list" ${list.shared ? "checked" : ""} /> Открыть список вошедшим участникам</label>
         ${isPicks ? "" : `${list.source?.type !== "marathon" ? `<label class="profile-check"><input type="checkbox" data-action="feature-list" ${list.featured ? "checked" : ""} /> На витрине</label>` : ""}
-          <button class="theme-button theme-button--danger" type="button" data-action="delete-list">${list.source ? "Убрать из моих списков" : "Удалить список"}</button>`}
+          <button class="theme-button theme-button--capsule theme-button--danger" type="button" data-action="delete-list">${list.source ? "Убрать из моих списков" : "Удалить список"}</button>`}
       </div>
       ${!isPicks && !list.source ? `<form class="profile-list-editor" data-action="rename-list">
         <label for="profile-list-rename">Название списка</label><div class="profile-actions">
         <input class="theme-field" id="profile-list-rename" name="name" maxlength="80" required value="${escapeHtml(list.name)}" />
-        <button class="theme-button" type="submit">Переименовать</button></div>
+        <button class="theme-button theme-button--glass" type="submit">Переименовать</button></div>
       </form>` : ""}
       ${!isPicks ? renderListCoverEditor(list) : ""}
       ${isPicks ? `<p class="profile-muted">Выбрано ${ids.length} из 5 фильмов.</p>` : ""}
@@ -742,7 +742,7 @@ function renderProfileLists() {
         <input class="theme-field" type="search" id="profile-list-search" value="${selectedFilm ? escapeHtml(selectedFilm.title) : ""}" />
         <div class="profile-actions">
           <select class="theme-field" name="film" aria-label="Фильм для списка" required></select>
-          <button class="theme-button theme-button--primary" type="submit">Добавить фильм</button>
+          <button class="theme-button theme-button--capsule theme-button--primary" type="submit">Добавить фильм</button>
         </div>
       </form>` : ""}` : ""}
       ${list.source ? renderListSourceLink(list.source, source) : renderProfileFilms(ids, own ? "remove-film" : "")}
@@ -758,14 +758,14 @@ function renderLinkListForm() {
     <label for="profile-list-source">Добавить коллекцию</label>
     <div class="profile-actions"><select class="theme-field" id="profile-list-source" name="source" required>
       <option value="">Выбрать</option>${options}
-    </select><button class="theme-button" type="submit">Добавить в мои списки</button></div>
+    </select><button class="theme-button theme-button--glass" type="submit">Добавить в мои списки</button></div>
   </form>`;
 }
 
 function renderListSourceLink(source, item) {
   if (!item) return '<p class="profile-muted">Этот список больше недоступен.</p>';
   const collection = source.type === "collection";
-  return `<p><a class="theme-button" href="${collection ? "collection" : "marathon"}.html?id=${encodeURIComponent(source.id)}">${collection ? "Открыть коллекцию" : "Открыть марафон"}</a></p>
+  return `<p><a class="theme-button theme-button--glass" href="${collection ? "collection" : "marathon"}.html?id=${encodeURIComponent(source.id)}">${collection ? "Открыть коллекцию" : "Открыть марафон"}</a></p>
     ${renderProfileFilms(profileSourceFilmIds(source, item))}`;
 }
 
@@ -779,15 +779,15 @@ function renderListCoverEditor(list) {
       <div>
         <div class="profile-actions">
           <input type="file" id="profile-list-cover-file" accept="image/*" hidden />
-          <button class="theme-button" type="button" data-action="upload-cover">Загрузить обложку</button>
-          ${list.coverImage || list.coverFilmId ? '<button class="theme-button" type="button" data-action="reset-cover">Сбросить обложку</button>' : ""}
+          <button class="theme-button theme-button--glass" type="button" data-action="upload-cover">Загрузить обложку</button>
+          ${list.coverImage || list.coverFilmId ? '<button class="theme-button theme-button--glass" type="button" data-action="reset-cover">Сбросить обложку</button>' : ""}
         </div>
         <form class="profile-cover-form" data-action="cover-film">
           <label for="profile-list-cover-film">Постер фильма</label>
           <select class="theme-field" id="profile-list-cover-film" name="film" required>
             <option value="">Выбрать фильм</option>${options}
           </select>
-          <button class="theme-button" type="submit">Использовать постер</button>
+          <button class="theme-button theme-button--glass" type="submit">Использовать постер</button>
         </form>
       </div>
     </div>

@@ -142,10 +142,10 @@ function renderCommentItem(c) {
     : "";
 
   const editBtnHtml = canEdit && hasText
-    ? `<button type="button" class="theme-button" data-edit-comment="${c.id}">Редактировать</button>`
+    ? `<button type="button" class="theme-button theme-button--glass" data-edit-comment="${c.id}">Редактировать</button>`
     : "";
   const deleteBtnHtml = canEdit && hasText
-    ? `<button type="button" class="theme-button theme-button--danger" data-delete-comment="${c.id}" data-keep-rating="${hasRating}">Удалить отзыв</button>`
+    ? `<button type="button" class="theme-button theme-button--capsule theme-button--danger" data-delete-comment="${c.id}" data-keep-rating="${hasRating}">Удалить отзыв</button>`
     : "";
 
   const actionsHtml =
@@ -164,10 +164,10 @@ function renderCommentItem(c) {
       <div class="comment-edit-form" data-comment-edit-form="${c.id}" style="display:none;">
         <textarea class="theme-field film-comment-editor" aria-label="Редактировать комментарий" data-comment-edit-textarea="${c.id}">${escapeHtml(c.text)}</textarea>
         <div class="film-comment-actions">
-          <button type="button" class="theme-button theme-button--primary" data-save-edit="${c.id}">
+          <button type="button" class="theme-button theme-button--capsule theme-button--primary" data-save-edit="${c.id}">
             Сохранить
           </button>
-          <button type="button" class="theme-button" data-cancel-edit="${c.id}">
+          <button type="button" class="theme-button theme-button--glass" data-cancel-edit="${c.id}">
             Отмена
           </button>
         </div>

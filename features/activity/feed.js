@@ -196,7 +196,7 @@ function renderFeed() {
     listEl.innerHTML = `
       <div class="feed-empty">
         <p>Пока никто не оставил ни отзыва, ни оценки.</p>
-        <a href="index.html" class="theme-button">К фильмам</a>
+        <a href="index.html" class="theme-button theme-button--glass">К фильмам</a>
       </div>
     `;
     return;

@@ -227,10 +227,10 @@ function renderPreview(film) {
         <div>${genresHtml}</div>
         <p class="admin-preview-description">${escapeHtml(film.description || "")}</p>
         <div class="admin-actions">
-          <button type="button" id="admin-poster-choose" class="theme-button" aria-haspopup="dialog">
+          <button type="button" id="admin-poster-choose" class="theme-button theme-button--glass" aria-haspopup="dialog">
             ${film.tmdbPosterPath ? "Сменить постер" : "Выбрать постер"}
           </button>
-          <button id="admin-save-btn" class="theme-button theme-button--primary">
+          <button id="admin-save-btn" class="theme-button theme-button--capsule theme-button--primary">
             <i class="fas fa-save"></i> Сохранить в Firebase
           </button>
           <button id="admin-cancel-btn" class="theme-button theme-button--glass">
@@ -674,10 +674,10 @@ async function loadSuggestions() {
             ${s.comment ? `<div class="admin-note">${escapeHtml(s.comment)}</div>` : ""}
           </div>
           <div class="admin-actions">
-            <button class="suggestion-approve theme-button theme-button--primary" data-id="${s.id}">
+            <button class="suggestion-approve theme-button theme-button--capsule theme-button--primary" data-id="${s.id}">
               <i class="fas fa-check"></i> Одобрить
             </button>
-            <button class="suggestion-reject theme-button theme-button--danger" data-id="${s.id}">
+            <button class="suggestion-reject theme-button theme-button--capsule theme-button--danger" data-id="${s.id}">
               <i class="fas fa-times"></i> Отклонить
             </button>
           </div>

@@ -98,6 +98,10 @@
   cursor: pointer;
 }
 
+.header .header-settings-panel select:focus-visible {
+  outline-color: var(--theme-focus);
+}
+
 @media (max-width: 600px) {
   .header-inner,
   .header-account {

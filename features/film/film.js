@@ -278,11 +278,11 @@ function renderFilmViewingLinks(film, hasSources) {
   return `
     <div class="film-viewing-actions">
       ${hasSources
-        ? '<button type="button" class="theme-button theme-button--primary" id="film-show-sources" aria-controls="film-sources" aria-expanded="false"><i class="fas fa-play" aria-hidden="true"></i> Смотреть фильм</button>'
+        ? '<button type="button" class="theme-button theme-button--capsule theme-button--primary" id="film-show-sources" aria-controls="film-sources" aria-expanded="false"><i class="fas fa-play" aria-hidden="true"></i> Смотреть фильм</button>'
         : '<p class="film-state">Источники для просмотра фильма пока не добавлены.</p>'}
-      ${recording ? `<a class="theme-button" href="${escapeHtml(recording)}" target="_blank" rel="noopener noreferrer"><i class="fab fa-telegram" aria-hidden="true"></i> Запись нашего просмотра</a>` : ""}
-      ${legacyVideo ? `<a class="theme-button" href="${escapeHtml(legacyVideo.href)}" target="_blank" rel="noopener noreferrer">Видео</a>` : ""}
-      <a class="theme-button film-add-to-list" href="profile.html?film=${encodeURIComponent(film.id)}#lists">В мой список</a>
+      ${recording ? `<a class="theme-button theme-button--glass" href="${escapeHtml(recording)}" target="_blank" rel="noopener noreferrer"><i class="fab fa-telegram" aria-hidden="true"></i> Запись нашего просмотра</a>` : ""}
+      ${legacyVideo ? `<a class="theme-button theme-button--glass" href="${escapeHtml(legacyVideo.href)}" target="_blank" rel="noopener noreferrer">Видео</a>` : ""}
+      <a class="theme-button theme-button--glass film-add-to-list" href="profile.html?film=${encodeURIComponent(film.id)}#lists">В мой список</a>
     </div>
   `;
 }
@@ -316,7 +316,7 @@ function renderFilmSources(sources) {
       <div class="film-sources-content">
         <div class="film-links-header">
           <h3 id="film-sources-title" tabindex="-1">Где смотреть</h3>
-          <button type="button" class="theme-button" id="film-hide-sources">Свернуть</button>
+          <button type="button" class="theme-button theme-button--glass" id="film-hide-sources">Свернуть</button>
         </div>
         <div class="film-embed-player" id="film-embed-player" hidden></div>
         <div class="film-sources-list${capsuleGroup ? " glass-button-group" : ""}">${sourceLinks}</div>
@@ -344,7 +344,7 @@ function renderFilmDetail(film, container) {
     <div class="film-detail-card">
       <div class="film-poster-column">
         <div class="film-detail-poster">${posterHtml}</div>
-        ${film.tmdbId ? `<button type="button" class="theme-button film-poster-gallery-trigger" aria-haspopup="dialog">
+        ${film.tmdbId ? `<button type="button" class="theme-button theme-button--glass film-poster-gallery-trigger" aria-haspopup="dialog">
           <i class="fas fa-images" aria-hidden="true"></i> Другие постеры
         </button>` : ""}
       </div>
@@ -374,7 +374,7 @@ function renderFilmDetail(film, container) {
 
       <!-- Кнопка «Оценить фильм» (показывается когда оценки нет и ползунки закрыты) -->
       <div id="open-rating-block">
-        <button type="button" id="open-rating-btn" class="theme-button theme-button--primary">
+        <button type="button" id="open-rating-btn" class="theme-button theme-button--capsule theme-button--primary">
           <i class="fas fa-star"></i> Оценить фильм
         </button>
       </div>
@@ -385,7 +385,7 @@ function renderFilmDetail(film, container) {
           <div class="rating-summary-label">Ваша оценка</div>
           <div class="rating-circle rating-summary-score" id="saved-score-badge">0</div>
         </div>
-        <button type="button" id="edit-rating-btn" class="theme-button film-rating-edit">
+        <button type="button" id="edit-rating-btn" class="theme-button theme-button--glass film-rating-edit">
           <i class="fas fa-pen"></i> Изменить оценку
         </button>
       </div>
@@ -423,13 +423,13 @@ function renderFilmDetail(film, container) {
       </div>
 
       <div class="review-actions">
-        <button type="button" id="review-save-btn" class="theme-button theme-button--primary" disabled>
+        <button type="button" id="review-save-btn" class="theme-button theme-button--capsule theme-button--primary" disabled>
           Сохранить отзыв
         </button>
-        <button type="button" id="cancel-edit-rating-btn" class="theme-button" style="display: none;">
+        <button type="button" id="cancel-edit-rating-btn" class="theme-button theme-button--glass" style="display: none;">
           Отмена
         </button>
-        <button type="button" id="rating-delete-btn" class="theme-button theme-button--danger" style="display: none;">
+        <button type="button" id="rating-delete-btn" class="theme-button theme-button--capsule theme-button--danger" style="display: none;">
           Удалить оценку
         </button>
       </div>
@@ -467,7 +467,7 @@ function renderFilmPosterGallery() {
           <summary>Язык постеров <span class="film-poster-language-selection">Все языки</span></summary>
           <div class="film-poster-language-menu">
             <fieldset class="film-poster-language-options" aria-label="Языки постеров"></fieldset>
-            <button type="button" class="theme-button film-poster-language-reset" hidden>Сбросить выбор</button>
+            <button type="button" class="theme-button theme-button--glass film-poster-language-reset" hidden>Сбросить выбор</button>
           </div>
         </details>
       </div>
@@ -480,12 +480,12 @@ function renderFilmPosterGallery() {
           <button type="button" class="theme-button theme-button--glass film-poster-gallery-back"><span class="button-back-arrow" aria-hidden="true"></span> К списку</button>
           <span class="film-poster-gallery-position" role="status"></span>
           <div class="film-poster-gallery-nav">
-            <button type="button" class="theme-button" data-poster-step="-1" aria-label="Предыдущий постер">←</button>
-            <button type="button" class="theme-button" data-poster-step="1" aria-label="Следующий постер">→</button>
+            <button type="button" class="theme-button step-button" data-poster-step="-1" aria-label="Предыдущий постер"></button>
+            <button type="button" class="theme-button step-button" data-poster-step="1" aria-label="Следующий постер"></button>
           </div>
         </div>
         <div class="film-poster-profile">
-          <button type="button" class="theme-button film-poster-profile-button" hidden>Использовать в моём профиле</button>
+          <button type="button" class="theme-button theme-button--glass film-poster-profile-button" hidden>Использовать в моём профиле</button>
           <p class="film-poster-profile-status" role="status"></p>
         </div>
         <img class="film-poster-gallery-image" alt="">

@@ -130,7 +130,7 @@ function renderAdminCollectionOrder() {
       const target = index + offset;
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "theme-button";
+      button.className = "theme-button theme-button--glass";
       button.textContent = arrow;
       button.title = label;
       button.setAttribute("aria-label", `${label}: ${film.title}`);
@@ -254,7 +254,7 @@ async function loadAdminCollections() {
       type.textContent = collectionShowsOnHome(collection) ? `${typeLabel} · На главной` : typeLabel;
       const edit = document.createElement("button");
       edit.type = "button";
-      edit.className = "theme-button";
+      edit.className = "theme-button theme-button--glass";
       edit.textContent = "Редактировать";
       edit.setAttribute("aria-label", `Редактировать коллекцию «${collection.name}»`);
       edit.addEventListener("click", () => {

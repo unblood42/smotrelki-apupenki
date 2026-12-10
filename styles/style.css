@@ -37,12 +37,12 @@ img {
 }
 
 :root {
-  --glass-panel-background: color-mix(in srgb, var(--theme-surface, #fff) 84%, transparent);
-  --glass-panel-blur: blur(16px);
+  --glass-panel-background: var(--theme-surface, #fff);
+  --glass-panel-blur: blur(18px) saturate(155%) brightness(1.07);
   --glass-menu-background: var(--theme-surface, #fff);
+  --glass-menu-blur: blur(22px) saturate(165%) brightness(1.08);
   --glass-field-background: var(--theme-surface, #fff);
   --glass-field-blur: blur(16px) saturate(145%);
-  --glass-menu-blur: blur(22px) saturate(125%);
   --floating-button-offset: clamp(12px, 1.6vw, 36px);
   --floating-button-size: clamp(44px, calc(39px + 0.9vw), 64px);
   --floating-button-icon-size: clamp(1.05rem, calc(0.9rem + 0.45vw), 1.6rem);
@@ -51,8 +51,9 @@ img {
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   :root {
+    --glass-panel-background: color-mix(in srgb, var(--theme-surface, #fff) 80%, transparent);
+    --glass-menu-background: color-mix(in srgb, var(--theme-surface, #fff) 72%, transparent);
     --glass-field-background: light-dark(rgb(30 41 59 / 9%), rgb(0 0 0 / 18%));
-    --glass-menu-background: color-mix(in srgb, var(--theme-surface, #fff) 76%, transparent);
   }
 }
 
@@ -1166,11 +1167,6 @@ input[type="checkbox"]:disabled {
 .wheel-display h2 {
   margin-bottom: 20px;
   color: #1e293b;
-}
-
-.spin-btn {
-  font-size: 1.2rem;
-  padding: 12px 30px;
 }
 
 /* Панель исключённых */

@@ -101,14 +101,14 @@
           <div class="marathon-actions">
             <button
               id="edit-marathon"
-              class="theme-button"
+              class="theme-button theme-button--glass"
               style="display: none"
             >
               <i class="fas fa-pen"></i> Редактировать
             </button>
             <button
               id="delete-marathon"
-              class="theme-button theme-button--danger"
+              class="theme-button theme-button--capsule theme-button--danger"
               style="display: none"
             >
               <i class="fas fa-trash" aria-hidden="true"></i> Удалить
@@ -127,7 +127,7 @@
                 placeholder="Название или режиссёр"
                 class="theme-field"
               />
-              <button id="add-film-btn" class="theme-button theme-button--primary">
+              <button id="add-film-btn" class="theme-button theme-button--capsule theme-button--primary">
                 <i class="fas fa-plus"></i> Добавить
               </button>
             </div>
@@ -175,11 +175,11 @@
             <button
               type="button"
               id="edit-marathon-cover-btn"
-              class="theme-button"
+              class="theme-button theme-button--glass"
             >
               <i class="fas fa-image" aria-hidden="true"></i> Выбрать файл
             </button>
-            <button type="button" id="edit-marathon-cover-crop" class="theme-button" hidden>
+            <button type="button" id="edit-marathon-cover-crop" class="theme-button theme-button--glass" hidden>
               <i class="fas fa-crop-alt" aria-hidden="true"></i> Кадрировать обложку
             </button>
             <span id="edit-marathon-cover-filename" class="cover-filename"
@@ -188,7 +188,7 @@
             <button
               type="button"
               id="edit-marathon-cover-remove"
-              class="theme-button theme-button--danger"
+              class="theme-button theme-button--capsule theme-button--danger"
               style="display: none"
             >
               Удалить обложку
@@ -214,11 +214,11 @@
           <div id="edit-marathon-error" class="marathon-edit-error" role="alert"></div>
 
           <div class="marathon-edit-actions">
-            <button class="theme-button" id="edit-marathon-cancel">
+            <button class="theme-button theme-button--glass" id="edit-marathon-cancel">
               Отмена
             </button>
             <button
-              class="theme-button theme-button--primary" id="edit-marathon-save"
+              class="theme-button theme-button--capsule theme-button--primary" id="edit-marathon-save"
             >
               <i class="fas fa-save"></i> Сохранить
             </button>
@@ -235,16 +235,16 @@
           </figure>
         </div>
         <div class="cover-editor-controls" role="group" aria-label="Обработка изображения">
-          <button type="button" class="theme-button" data-zoom="0.15" disabled>Увеличить</button>
-          <button type="button" class="theme-button" data-zoom="-0.15" disabled>Уменьшить</button>
-          <button type="button" class="theme-button" data-rotate="-90" aria-label="Повернуть влево" disabled>↶ 90°</button>
-          <button type="button" class="theme-button" data-rotate="90" aria-label="Повернуть вправо" disabled>↷ 90°</button>
+          <button type="button" class="theme-button theme-button--glass" data-zoom="0.15" disabled>Увеличить</button>
+          <button type="button" class="theme-button theme-button--glass" data-zoom="-0.15" disabled>Уменьшить</button>
+          <button type="button" class="theme-button theme-button--glass" data-rotate="-90" aria-label="Повернуть влево" disabled>↶ 90°</button>
+          <button type="button" class="theme-button theme-button--glass" data-rotate="90" aria-label="Повернуть вправо" disabled>↷ 90°</button>
         </div>
         <div id="cover-editor-error" class="marathon-edit-error" role="status"></div>
         <div class="cover-editor-controls">
-          <button type="button" class="theme-button" id="cover-editor-cancel" autofocus>Отмена</button>
-          <button type="button" class="theme-button" id="cover-editor-original" disabled>Использовать целиком</button>
-          <button type="button" class="theme-button theme-button--primary" id="cover-editor-apply" disabled>Применить кадр</button>
+          <button type="button" class="theme-button theme-button--glass" id="cover-editor-cancel" autofocus>Отмена</button>
+          <button type="button" class="theme-button theme-button--glass" id="cover-editor-original" disabled>Использовать целиком</button>
+          <button type="button" class="theme-button theme-button--capsule theme-button--primary" id="cover-editor-apply" disabled>Применить кадр</button>
         </div>
       </dialog>
     </main>

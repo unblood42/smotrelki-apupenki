@@ -27,7 +27,7 @@ function ensureSuggestModal() {
         <div id="suggest-tab-form" class="suggest-form">
           <div class="suggest-search">
             <input type="search" id="suggest-title" class="theme-field" aria-label="Название фильма" placeholder="Название фильма" />
-            <button type="button" id="suggest-search-btn" class="theme-button">
+            <button type="button" id="suggest-search-btn" class="theme-button theme-button--glass">
               <i class="fas fa-search" aria-hidden="true"></i> Найти
             </button>
           </div>
@@ -39,8 +39,8 @@ function ensureSuggestModal() {
           <div id="suggest-error" class="suggest-message" role="status"></div>
 
           <div class="suggest-actions">
-            <button type="button" id="suggest-cancel" class="theme-button">Закрыть</button>
-            <button type="button" id="suggest-submit" class="theme-button theme-button--primary">
+            <button type="button" id="suggest-cancel" class="theme-button theme-button--glass">Закрыть</button>
+            <button type="button" id="suggest-submit" class="theme-button theme-button--capsule theme-button--primary">
               <i class="fas fa-paper-plane" aria-hidden="true"></i> Отправить
             </button>
           </div>
@@ -49,7 +49,7 @@ function ensureSuggestModal() {
         <div id="suggest-tab-list" style="display: none">
           <div id="suggest-list-container"></div>
           <div class="suggest-actions">
-            <button type="button" id="suggest-list-close" class="theme-button">Закрыть</button>
+            <button type="button" id="suggest-list-close" class="theme-button theme-button--glass">Закрыть</button>
           </div>
         </div>
       </div>
@@ -141,7 +141,7 @@ function updateSuggestButton(user) {
     const btn = document.createElement("button");
     btn.id = "suggest-btn";
     btn.type = "button";
-    btn.className = "theme-button theme-button--primary";
+    btn.className = "theme-button theme-button--capsule theme-button--primary";
     btn.title = "Предложить фильм";
     btn.innerHTML =
       '<i class="fas fa-lightbulb"></i> <span class="suggest-btn-text">Предложить фильм</span>';

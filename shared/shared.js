@@ -883,7 +883,7 @@ function renderHeader() {
             </summary>
             <div class="header-settings-panel">
               <label for="theme-select">Тема оформления</label>
-              <select id="theme-select" class="theme-field glass-select">
+              <select id="theme-select" class="theme-button theme-button--glass glass-select">
                 <option value="system">Системная</option>
                 <option value="light">Светлая</option>
                 <option value="dark">Тёмная</option>

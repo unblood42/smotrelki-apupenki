@@ -263,7 +263,7 @@
 .profile-grid-scroll.is-dragging a { cursor: inherit; }
 .profile-grid-scroll .profile-film { scroll-snap-align: start; }
 .profile-favorites-controls { justify-content: flex-end; }
-.profile-favorites-controls button { min-width: 32px; min-height: 32px; padding: 0 6px; font-size: 1.2rem; line-height: 1; }
+.profile-favorites-controls .step-button { width: 32px; min-width: 32px; min-height: 32px; }
 .profile-film.profile-action-card { border-style: dashed; box-shadow: none; }
 .profile-action-card button { padding: 0; border: 0; background: none; text-align: start; font: inherit; cursor: pointer; }
 .profile-action-card .profile-poster { color: var(--theme-accent); font-size: clamp(1.2rem, 3vw, 2.1rem); }

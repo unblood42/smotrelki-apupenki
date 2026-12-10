@@ -166,8 +166,36 @@
   text-align: center;
 }
 
-.marathon-create-panel {
+.marathon-create-frame {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
   width: min(100%, 580px);
+  max-height: 100%;
+  border-radius: 16px;
+}
+
+.marathon-create-panel {
+  width: 100%;
+  min-height: 0;
+  background: transparent;
+}
+
+#create-modal {
+  background: rgb(0 0 0 / 34%);
+}
+
+.marathon-create-frame::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-menu-background);
+  -webkit-backdrop-filter: var(--glass-menu-blur);
+  backdrop-filter: var(--glass-menu-blur);
+  pointer-events: none;
+  content: "";
 }
 
 .marathon-create-fields {

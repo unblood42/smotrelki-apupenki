@@ -330,7 +330,7 @@ function setupCatalogPagination() {
   new ResizeObserver(updatePageSize).observe(container);
   catalogMoreButton = document.createElement("button");
   catalogMoreButton.type = "button";
-  catalogMoreButton.className = "theme-button catalog-more";
+  catalogMoreButton.className = "theme-button theme-button--glass catalog-more";
   catalogMoreButton.setAttribute("aria-controls", container.id);
   catalogMoreButton.hidden = true;
   container.after(catalogMoreButton);

@@ -4,14 +4,14 @@ document.body.insertAdjacentHTML("beforeend", `<div class="profile-toast" id="pr
   <div class="profile-crop-stage"><img id="profile-crop-image" alt="Изображение для кадрирования" /></div>
   <div class="profile-actions profile-crop-controls">
     <div class="profile-avatar profile-crop-preview theme-crop-preview" id="profile-crop-preview" aria-hidden="true"></div>
-    <button class="theme-button" type="button" data-zoom="0.15" disabled>Увеличить</button>
-    <button class="theme-button" type="button" data-zoom="-0.15" disabled>Уменьшить</button>
-    <button class="theme-button" type="button" data-rotate="90" disabled>Повернуть</button>
+    <button class="theme-button theme-button--glass" type="button" data-zoom="0.15" disabled>Увеличить</button>
+    <button class="theme-button theme-button--glass" type="button" data-zoom="-0.15" disabled>Уменьшить</button>
+    <button class="theme-button theme-button--glass" type="button" data-rotate="90" disabled>Повернуть</button>
   </div>
   <p id="profile-crop-status" class="profile-state" role="status"></p>
   <div class="profile-actions">
-    <button class="theme-button" type="button" data-close-dialog>Отмена</button>
-    <button class="theme-button theme-button--primary" type="button" id="profile-crop-apply" disabled>Применить кадр</button>
+    <button class="theme-button theme-button--glass" type="button" data-close-dialog>Отмена</button>
+    <button class="theme-button theme-button--capsule theme-button--primary" type="button" id="profile-crop-apply" disabled>Применить кадр</button>
   </div>
 </dialog>`);
 

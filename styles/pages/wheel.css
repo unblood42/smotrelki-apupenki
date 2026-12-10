@@ -452,9 +452,8 @@
 }
 
 .wheel-page .spin-btn {
-  min-width: min(100%, 190px);
+  min-width: min(100%, 156px);
   margin-top: 8px;
-  font-size: 1rem;
 }
 
 .wheel-page .spin-duration-settings {
