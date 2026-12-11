@@ -2,7 +2,7 @@
 <html lang="ru" class="site-theme">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <title>Колесо фортуны</title>
     <script src="shared/theme.js"></script>
     <script defer src="shared/typing-effect.js"></script>
@@ -36,7 +36,7 @@
     </header>
 
     <!-- Модалка «Собрать пул» -->
-    <div id="pool-modal" class="pool-modal" role="dialog" aria-labelledby="pool-modal-title" style="display: none">
+    <div id="pool-modal" class="pool-modal" role="dialog" aria-labelledby="pool-modal-title" tabindex="-1" style="display: none">
       <div class="pool-modal-window">
         <div class="pool-modal-header">
           <h3 id="pool-modal-title">Собрать пул</h3>
@@ -47,12 +47,12 @@
 
         <div class="pool-modal-toolbar">
           <div class="pool-modal-search">
-            <i class="fas fa-search"></i>
+            <i class="fas fa-search" aria-hidden="true"></i>
             <input
               type="text"
               id="pool-search-input"
               aria-label="Поиск фильма или коллекции для пула"
-              placeholder="Фильм или коллекция"
+              placeholder="Поиск"
             />
           </div>
           <button type="button"
@@ -64,10 +64,13 @@
             Только выбранные
           </button>
           <button
+            type="button"
             class="theme-button theme-button--glass"
             id="pool-random-btn"
+            title="Случайные участники"
+            aria-label="Случайные участники"
           >
-            <i class="fas fa-dice"></i> Случайные
+            <i class="fas fa-dice" aria-hidden="true"></i> Случайные
           </button>
         </div>
 
@@ -237,37 +240,33 @@
             </button>
 
             <div class="spin-duration-settings">
-              <label class="spin-duration-label" for="spin-duration-min">
-                <i class="fas fa-hourglass-half"></i>
-                Длительность:
-              </label>
-              <input
-                type="number"
-                id="spin-duration-min"
-                class="spin-duration-input"
-                min="0.5"
-                max="15"
-                step="0.5"
-                value="2"
-              />
-              <span
-                class="spin-duration-sep"
-                id="spin-duration-sep"
-                style="display: none"
-                >—</span
-              >
-              <input
-                type="number"
-                id="spin-duration-max"
-                aria-label="Максимальная длительность вращения"
-                class="spin-duration-input"
-                min="0.5"
-                max="15"
-                step="0.5"
-                value="2"
-                style="display: none"
-              />
-              <span class="spin-duration-unit">сек</span>
+              <div class="spin-duration-range">
+                <label class="spin-duration-label" for="spin-duration-min">
+                  Время вращения
+                </label>
+                <input
+                  type="number"
+                  id="spin-duration-min"
+                  class="spin-duration-input"
+                  min="0.5"
+                  max="15"
+                  step="0.5"
+                  value="2"
+                />
+                <span class="spin-duration-sep" id="spin-duration-sep" style="display: none">—</span>
+                <input
+                  type="number"
+                  id="spin-duration-max"
+                  aria-label="Максимальная длительность вращения"
+                  class="spin-duration-input"
+                  min="0.5"
+                  max="15"
+                  step="0.5"
+                  value="2"
+                  style="display: none"
+                />
+                <span class="spin-duration-unit">сек</span>
+              </div>
               <label
                 class="spin-duration-random-toggle"
                 title="Крутить случайное время в диапазоне"
@@ -279,6 +278,11 @@
                 случайно из диапазона
               </label>
             </div>
+            <details class="wheel-settings" hidden>
+              <summary class="theme-button theme-button--glass">
+                Фильтры и настройки <span class="disclosure-chevron" aria-hidden="true"></span>
+              </summary>
+            </details>
           </div>
 
           <!-- Участники колеса с кнопками исключения фильмов -->

@@ -3143,27 +3143,6 @@ input[type="checkbox"]:disabled {
   }
 }
 
-@media (max-width: 600px) {
-  .pool-modal-toolbar {
-    flex-wrap: wrap;
-  }
-  .pool-modal-only-selected {
-    order: 3;
-    width: 100%;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 500px) {
-  .pool-modal-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .pool-modal-actions {
-    justify-content: flex-end;
-  }
-}
-
 @media (max-width: 640px) {
   .review-action-btn {
     min-width: 100%;

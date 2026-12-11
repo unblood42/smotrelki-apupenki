@@ -175,6 +175,7 @@ function shuffleArray(arr) {
 
 // ---------- Состояние пула ----------
 const POOL_STORAGE_KEY = "spinPool";
+const narrowWheel = window.matchMedia("(max-width: 600px)");
 const POOL_MAX_SIZE = 50;
 
 // Поиск в блоке «Доступные фильмы»
@@ -347,9 +348,7 @@ function openPoolModal() {
   updatePoolModalCounter();
 
   modal.style.display = "flex";
-  setTimeout(() => {
-    if (searchInput) searchInput.focus();
-  }, 50);
+  (narrowWheel.matches ? modal : searchInput)?.focus();
 }
 
 function closePoolModal() {
@@ -946,6 +945,25 @@ function getSpinDurationSeconds() {
 
 // ---------- Инициализация ----------
 document.addEventListener("DOMContentLoaded", function () {
+  const wheelSettings = document.querySelector(".wheel-settings");
+  const filters = document.querySelector(".wheel-page .filters");
+  const wheelContainer = document.querySelector(".wheel-container");
+  const spinDuration = document.querySelector(".spin-duration-settings");
+
+  function placeWheelSettings() {
+    if (narrowWheel.matches) {
+      wheelSettings.hidden = false;
+      wheelSettings.append(filters, spinDuration);
+    } else {
+      wheelContainer.before(filters);
+      wheelSettings.before(spinDuration);
+      wheelSettings.hidden = true;
+    }
+  }
+
+  if (narrowWheel.matches) placeWheelSettings();
+  narrowWheel.addEventListener("change", placeWheelSettings);
+
   const filmsContainer = document.getElementById("films-container");
   const stageSkeleton = document.getElementById("wheel-stage-skeleton");
   renderSkeletons(filmsContainer, 5);
