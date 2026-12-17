@@ -3267,3 +3267,25 @@ button.film-watch-toggle[aria-pressed="true"]:hover {
   }
   .header-logo { font-size: .88rem; }
 }
+.database-notice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 16px auto;
+  padding: 16px;
+  max-width: 860px;
+  text-align: center;
+  border: 1px solid var(--theme-border);
+  border-radius: 16px;
+  background: var(--glass-panel-background, var(--theme-surface));
+  backdrop-filter: var(--glass-panel-blur);
+  color: var(--theme-text);
+}
+
+.database-pending :is(.skeleton-card, .film-detail-skeleton, .profile-skeleton,
+  .feed-item-skeleton, .marathon-loading, .wheel-stage-skeleton, .recent-card-skeleton,
+  #collections-loading, #series-detail[aria-busy="true"], #film-detail:has(.film-detail-skeleton)) {
+  display: none !important;
+}

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
   <head>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Backfill tmdbId + переименование</title>
@@ -145,9 +146,9 @@
       </button>
     </main>
 
-    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-database-compat.js"></script>
+    <script src="vendor/firebase/10.0.0/firebase-app-compat.js"></script>
+    <script src="vendor/firebase/10.0.0/firebase-auth-compat.js"></script>
+    <script src="vendor/firebase/10.0.0/firebase-database-compat.js"></script>
 
     <script>
       const firebaseConfig = {
@@ -162,6 +163,7 @@
       firebase.initializeApp(firebaseConfig);
     </script>
     <script src="shared/shared.js"></script>
+    <script src="shared/database-status.js"></script>
 
     <script>
       const ADMIN_UID = "FCX08Xm9e0ZKhkwe3qESrtP0ey13";

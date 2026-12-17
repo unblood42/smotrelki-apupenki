@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru" class="site-theme">
   <head>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Киномарафон</title>
@@ -254,9 +255,9 @@
     </footer>
 
     <!-- Firebase SDK и конфигурация -->
-    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-database-compat.js"></script>
+    <script src="vendor/firebase/10.0.0/firebase-app-compat.js"></script>
+    <script src="vendor/firebase/10.0.0/firebase-auth-compat.js"></script>
+    <script src="vendor/firebase/10.0.0/firebase-database-compat.js"></script>
 
     <script>
       const firebaseConfig = {
@@ -273,6 +274,7 @@
 
     <script src="shared/auth.js"></script>
     <script src="shared/shared.js"></script>
+    <script src="shared/database-status.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
     <script
       defer
