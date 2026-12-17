@@ -130,6 +130,75 @@
         }
       }
     },
+    "seriesRatings": {
+      ".read": "auth != null",
+      "$key": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['s1','s2','s3','s4','s5','m','total','updatedAt']) && newData.child('contentKey').val() === $key && newData.child('historyId').isString() && newData.child('historyId').val().matches(/^[a-zA-Z0-9_-]+$/) && newData.parent().parent().parent().child('seriesComments').child(newData.child('historyId').val()).child('uid').val() === $uid && newData.parent().parent().parent().child('seriesComments').child(newData.child('historyId').val()).child('contentKey').val() === $key && newData.parent().parent().parent().child('users').child($uid).child('seriesRatings').child($key).child('historyId').val() === newData.child('historyId').val() && newData.child('seriesId').isString() && newData.child('seriesId').val().matches(/^[a-zA-Z0-9_-]{1,120}$/) && root.child('series').child(newData.child('seriesId').val()).exists() && ((!newData.hasChild('season') && newData.child('contentKey').val() === 'series:' + newData.child('seriesId').val()) || (newData.child('season').isString() && newData.child('season').val().matches(/^(0|[1-9][0-9]*)$/) && newData.child('contentKey').val() === 'season:' + newData.child('seriesId').val() + ':' + newData.child('season').val() && root.child('seriesSeasons').child(newData.child('seriesId').val()).child(newData.child('season').val()).exists()))",
+          "historyId": {
+            ".validate": true
+          },
+          "seriesId": {
+            ".validate": true
+          },
+          "season": {
+            ".validate": true
+          },
+          "contentKey": {
+            ".validate": true
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() === newData.parent().parent().parent().parent().child('seriesComments').child(newData.parent().child('historyId').val()).child('ratingSnapshot').child('savedAt').val()"
+          },
+          "$score": {
+            ".validate": "$score.matches(/^(s[1-5]|m|total)$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 10 && newData.val() === newData.parent().parent().parent().parent().child('seriesComments').child(newData.parent().child('historyId').val()).child('ratingSnapshot').child($score).val()"
+          }
+        }
+      }
+    },
+    "seriesComments": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "contentKey",
+        "uid",
+        "createdAt"
+      ],
+      "$commentId": {
+        ".write": "auth != null && (!data.child('ratingSnapshot').exists() || (newData.child('ratingSnapshot').exists() && newData.child('contentKey').val() === data.child('contentKey').val())) && ( (!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && newData.exists() && data.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13')) || (data.exists() && newData.exists() && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13') )",
+        ".validate": "newData.hasChildren(['uid','createdAt','contentKey','seriesId']) && (newData.hasChild('text') || newData.hasChild('ratingSnapshot')) && (!data.exists() || (newData.child('contentKey').val() === data.child('contentKey').val() && newData.hasChild('ratingSnapshot') === data.hasChild('ratingSnapshot'))) && newData.child('seriesId').isString() && newData.child('seriesId').val().matches(/^[a-zA-Z0-9_-]{1,120}$/) && root.child('series').child(newData.child('seriesId').val()).exists() && ((!newData.hasChild('season') && newData.child('contentKey').val() === 'series:' + newData.child('seriesId').val()) || (newData.child('season').isString() && newData.child('season').val().matches(/^(0|[1-9][0-9]*)$/) && newData.child('contentKey').val() === 'season:' + newData.child('seriesId').val() + ':' + newData.child('season').val() && root.child('seriesSeasons').child(newData.child('seriesId').val()).child(newData.child('season').val()).exists()))",
+        "contentKey": {
+          ".validate": true
+        },
+        "seriesId": {
+          ".validate": true
+        },
+        "season": {
+          ".validate": true
+        },
+        "uid": {
+          ".validate": "!data.exists() ? newData.val() === auth.uid : newData.val() === data.val()"
+        },
+        "text": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 1000)"
+        },
+        "createdAt": {
+          ".validate": "!data.exists() ? newData.isNumber() : newData.val() === data.val()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "ratingSnapshot": {
+          ".validate": "newData.hasChildren(['s1','s2','s3','s4','s5','m','total','savedAt'])",
+          "$score": {
+            ".validate": "$score.matches(/^(s[1-5]|m|total|savedAt)$/) && newData.isNumber() && (!data.exists() || newData.val() === data.val()) && ($score === 'savedAt' || (newData.val() >= 0 && newData.val() <= 10))"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "filmRatings": {
       ".read": "auth != null",
       "$filmId": {
@@ -152,6 +221,137 @@
         },
         "id": {
           ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "series": {
+      ".read": true,
+      "$seriesId": {
+        ".write": "auth != null && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13' && (newData.exists() || (!newData.parent().parent().child('seriesSeasons').child($seriesId).exists() && !newData.parent().parent().child('seriesEpisodes').child($seriesId).exists()))",
+        ".validate": "$seriesId.matches(/^[a-zA-Z0-9_-]{1,120}$/) && newData.hasChildren(['tmdbId', 'title', 'seasonCount', 'episodeCount', 'showOnHome'])",
+        "tmdbId": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991" },
+        "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+        "description": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20000" },
+        "poster": { ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/^\\/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp)$/)" },
+        "tmdbPosterPath": { ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/^\\/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp)$/)" },
+        "rating": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 10" },
+        "originalTitle": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+        "genres": {
+          ".validate": "newData.hasChildren()",
+          "$index": { ".validate": "$index.matches(/^(0|[1-9][0-9]*)$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 300" }
+        },
+        "creators": {
+          ".validate": "newData.hasChildren()",
+          "$index": { ".validate": "$index.matches(/^(0|[1-9][0-9]*)$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 300" }
+        },
+        "firstAirDate": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)" },
+        "lastAirDate": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)" },
+        "status": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+        "seasonCount": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991" },
+        "episodeCount": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991" },
+        "showOnHome": { ".validate": "newData.isBoolean()" },
+        "standaloneSeasons": {
+          ".validate": "newData.hasChildren()",
+          "$season": { ".validate": "newData.val() === true && newData.parent().parent().parent().parent().child('seriesSeasons').child($seriesId).child($season).exists()" }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "seriesSeasons": {
+      ".read": true,
+      "$seriesId": {
+        "$season": {
+          ".write": "auth != null && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13' && (newData.exists() || (!newData.parent().parent().parent().child('series').child($seriesId).child('standaloneSeasons').child($season).exists() && !newData.parent().parent().parent().child('seriesEpisodes').child($seriesId).child($season).exists()))",
+          ".validate": "newData.parent().parent().parent().child('series').child($seriesId).exists() && newData.hasChildren(['tmdbId', 'seasonNumber', 'title', 'episodeCount'])",
+          "tmdbId": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991" },
+          "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+          "description": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20000" },
+          "poster": { ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/^\\/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp)$/)" },
+          "tmdbPosterPath": { ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/^\\/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp)$/)" },
+          "rating": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 10" },
+          "seasonNumber": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() + '' === $season" },
+          "airDate": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)" },
+          "episodeCount": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "seriesSources": {
+      ".read": true,
+      "$id": {
+        "main": {
+          ".write": "auth != null && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13'",
+          ".validate": "root.child('series').child($id).exists() && newData.hasChildren()",
+          "links": {
+            ".validate": "newData.hasChildren()",
+            "$index": {
+              ".validate": "$index.matches(/^(0|[1-9][0-9]?)$/) && newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/[^ ]+$/)"
+            }
+          },
+          "recording": {
+            ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/t\\.me\\/(c\\/[0-9]+|(s\\/)?[a-zA-Z0-9_]+)\\/[0-9]+\\/?([?#][^ ]*)?$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "seasons": {
+          "$n": {
+            ".write": "auth != null && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13'",
+            ".validate": "root.child('seriesSeasons').child($id).child($n).exists() && newData.hasChildren()",
+            "links": {
+              ".validate": "newData.hasChildren()",
+              "$index": {
+                ".validate": "$index.matches(/^(0|[1-9][0-9]?)$/) && newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/[^ ]+$/)"
+              }
+            },
+            "recording": {
+              ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/t\\.me\\/(c\\/[0-9]+|(s\\/)?[a-zA-Z0-9_]+)\\/[0-9]+\\/?([?#][^ ]*)?$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "episodes": {
+          "$n": {
+            "$e": {
+              ".write": "auth != null && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13'",
+              ".validate": "root.child('seriesEpisodes').child($id).child($n).child($e).exists() && newData.hasChildren()",
+              "links": {
+                ".validate": "newData.hasChildren()",
+                "$index": {
+                  ".validate": "$index.matches(/^(0|[1-9][0-9]?)$/) && newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/[^ ]+$/)"
+                }
+              },
+              "recording": {
+                ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/t\\.me\\/(c\\/[0-9]+|(s\\/)?[a-zA-Z0-9_]+)\\/[0-9]+\\/?([?#][^ ]*)?$/)"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "seriesEpisodes": {
+      ".read": true,
+      "$seriesId": {
+        "$season": {
+          ".write": "auth != null && auth.uid === 'FCX08Xm9e0ZKhkwe3qESrtP0ey13'",
+          ".validate": "newData.parent().parent().parent().child('seriesSeasons').child($seriesId).child($season).exists() && newData.hasChildren()",
+          "$episode": {
+            ".validate": "newData.hasChildren(['tmdbId', 'episodeNumber', 'title'])",
+            "tmdbId": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991" },
+            "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+            "description": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20000" },
+            "episodeNumber": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991 && newData.val() + '' === $episode" },
+            "airDate": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)" },
+            "durationMinutes": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991" },
+            "still": { ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/^\\/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp)$/)" },
+            "$other": { ".validate": false }
+          }
         }
       }
     },
@@ -188,6 +388,42 @@
           ".validate": "newData.hasChildren()",
           "$filmId": {
             ".validate": "(newData.val() === true || (newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0)) && newData.parent().parent().parent().parent().child('films').child($filmId).exists()"
+          }
+        },
+        "seriesItems": {
+          ".validate": "newData.hasChildren()",
+          "$id": {
+            ".validate": "root.child('series').child($id).exists() && (newData.hasChild('whole') !== newData.hasChild('seasons'))",
+            "whole": {
+              ".validate": "newData.hasChildren(['order','standalone'])",
+              "order": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+              },
+              "standalone": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "seasons": {
+              ".validate": "newData.hasChildren()",
+              "$number": {
+                ".validate": "newData.hasChildren(['order','standalone']) && root.child('seriesSeasons').child($id).child($number).exists()",
+                "order": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+                },
+                "standalone": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "standaloneFilms": {

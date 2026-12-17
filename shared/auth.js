@@ -78,7 +78,10 @@ function initAuth() {
     });
 
   firebase.auth().onAuthStateChanged(async (user) => {
-    if (currentUser?.uid !== user?.uid) profileRequests.clear();
+    if (currentUser?.uid !== user?.uid) {
+      profileRequests.clear();
+      window.filmWatchStatus?.reset();
+    }
     if (user) {
       currentUser = user;
       window.currentUser = user;
@@ -237,6 +240,7 @@ async function loadUserData(uid) {
   if (firebase.auth().currentUser?.uid !== uid) return;
   const userData = snapshot.val() || {};
 
+  window.filmWatchStatus?.connect(uid, userData);
   window.userFavorites = userData.favorites || [];
   window.userExcluded = new Set(userData.excluded || []);
 
@@ -317,7 +321,7 @@ async function saveRatingToFirebase(filmId, ratingData, { text, previousRating }
     },
   };
   await preserveLegacyRating(db, user, filmId, previousRating, updates);
-  await db.ref().update(updates);
+  await saveWithFilmWatch(user.uid, filmId, "rating", updates);
   return updates[`users/${user.uid}/ratings/${filmId}`];
 }
 

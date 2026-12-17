@@ -69,6 +69,66 @@
             <div id="admin-poster-options" class="admin-poster-options"></div>
           </dialog>
 
+        <details id="admin-series" class="admin-panel admin-disclosure">
+          <summary>Сериалы <span class="admin-count" id="series-count">0</span></summary>
+          <fieldset id="series-controls" disabled>
+            <div id="series-browser">
+              <form id="series-search" class="admin-search">
+                <div class="admin-search-title">
+                  <label for="series-title">Название сериала</label>
+                  <input id="series-title" class="theme-field" placeholder="Например, Фарго" required maxlength="300" />
+                </div>
+                <div class="admin-search-year">
+                  <label for="series-year">Год премьеры</label>
+                  <input id="series-year" type="number" class="theme-field" placeholder="ГГГГ" min="1888" max="2100" />
+                </div>
+                <button class="theme-button theme-button--capsule theme-button--primary">Найти в TMDB</button>
+              </form>
+              <div id="series-results" class="admin-candidates" hidden>
+                <div class="admin-collection-picker-heading">
+                  <strong>Результаты TMDB</strong>
+                  <button type="button" class="theme-button theme-button--glass" id="series-clear">Закрыть поиск</button>
+                </div>
+                <div class="admin-candidate-list admin-list" id="series-candidates"></div>
+              </div>
+              <div class="admin-catalog-heading">
+                <h2>Сериалы в каталоге</h2>
+                <input type="search" class="theme-field" id="series-filter" placeholder="Поиск по названию" aria-label="Поиск по сериалам каталога" />
+              </div>
+              <div class="admin-list" id="series-list"></div>
+            </div>
+            <form id="series-editor" hidden>
+              <div class="admin-collection-picker-heading">
+                <button type="button" class="theme-button theme-button--glass" id="series-back">← Назад</button>
+                <a class="theme-button theme-button--glass" id="series-sources" hidden>Источники просмотра</a>
+                <button type="button" class="theme-button theme-button--glass" id="series-refresh">Обновить из TMDB</button>
+              </div>
+              <div class="admin-preview-card" id="series-preview"></div>
+              <div class="admin-collection-picker-heading">
+                <h3>Карточки на главной</h3>
+                <output class="admin-count" id="series-total"></output>
+              </div>
+              <label class="series-check"><input type="checkbox" id="series-home" /> Показывать сериал целиком</label>
+              <div class="admin-collection-picker-heading">
+                <strong>Сезоны</strong>
+                <div class="admin-actions">
+                  <button type="button" class="theme-button theme-button--glass" id="series-all">Выбрать все</button>
+                  <button type="button" class="theme-button theme-button--glass" id="series-none">Снять выбор</button>
+                </div>
+              </div>
+              <p class="admin-meta">«Отдельно» добавляет карточку сезона в общую сетку независимо от показа сериала.</p>
+              <div class="admin-list" id="series-seasons"></div>
+              <p class="admin-warning" id="series-warning" hidden>На главной не будет ни одной карточки этого сериала.</p>
+              <div class="admin-actions">
+                <button id="series-save" class="theme-button theme-button--capsule theme-button--primary">Сохранить</button>
+                <button type="button" id="series-cancel" class="theme-button theme-button--glass">Отмена</button>
+              </div>
+            </form>
+          </fieldset>
+          <p role="status" id="series-status"></p>
+          <button type="button" class="theme-button theme-button--glass" id="series-retry" hidden>Загрузить снова</button>
+        </details>
+
         <details id="admin-suggestions-block" class="admin-panel admin-disclosure">
           <summary>Предложения друзей <span class="admin-count" id="admin-suggestions-count">0</span></summary>
           <div id="admin-suggestions-list" class="admin-list">
@@ -101,7 +161,7 @@
               </div>
               <div class="admin-collection-field">
                 <label><input type="checkbox" id="admin-collection-show-on-home" /> Показывать карточку на главной</label>
-                <span class="admin-meta">В каталоге карточка занимает место крайнего фильма коллекции по году, в зависимости от направления сортировки.</span>
+                <span class="admin-meta">В каталоге карточка занимает место крайней карточки коллекции по году, в зависимости от направления сортировки.</span>
               </div>
               <div class="admin-collection-field">
                 <label for="admin-collection-icon">Иконка коллекции (необязательно)</label>
@@ -117,16 +177,16 @@
                 <label for="admin-collection-cover">Обложка карточки (необязательно)</label>
                 <input type="file" id="admin-collection-cover" class="theme-field admin-collection-compact"
                   accept="image/png,image/webp,image/jpeg" aria-describedby="admin-collection-cover-formats" />
-                <span id="admin-collection-cover-formats" class="admin-meta">PNG, WebP или JPG до 5 МБ. По умолчанию используется постер самого нового фильма.</span>
+                <span id="admin-collection-cover-formats" class="admin-meta">PNG, WebP или JPG до 5 МБ. По умолчанию используется самый новый постер.</span>
                 <div id="admin-collection-cover-preview" class="admin-actions" hidden>
                   <img id="admin-collection-cover-image" class="admin-collection-cover-preview" alt="Предпросмотр обложки" />
                   <button type="button" class="theme-button theme-button--glass" id="admin-collection-cover-remove">Убрать обложку</button>
                 </div>
               </div>
               <div id="admin-collection-order" class="admin-collection-field" hidden>
-                <span>Фильмы в коллекции</span>
-                <span class="admin-meta">Перетащите фильмы за ручки, чтобы изменить порядок.</span>
-                <span class="admin-meta">«Отдельно» оставляет карточку фильма на главной, если там показана коллекция.</span>
+                <span>Порядок в коллекции</span>
+                <span class="admin-meta">Перетащите карточки за ручки, чтобы изменить порядок.</span>
+                <span class="admin-meta">«Отдельно» оставляет карточку на главной, если её показ включён в каталоге и там показана коллекция.</span>
                 <div class="admin-actions">
                   <button type="button" class="theme-button theme-button--glass" id="admin-collection-show-all">Выбрать все</button>
                   <button type="button" class="theme-button theme-button--glass" id="admin-collection-hide-all">Снять выбор</button>
@@ -135,10 +195,10 @@
               </div>
               <div class="admin-collection-field">
                 <div class="admin-collection-picker-heading">
-                  <label for="admin-collection-search">Фильмы коллекции</label>
+                  <label for="admin-collection-search">Состав коллекции</label>
                   <output id="admin-collection-count" class="admin-count">Выбрано 0</output>
                 </div>
-                <input type="search" id="admin-collection-search" class="theme-field" placeholder="Найти фильм или режиссёра" />
+                <input type="search" id="admin-collection-search" class="theme-field" placeholder="Найти фильм, сериал или сезон" />
                 <div id="admin-collection-films" class="admin-collection-films"></div>
               </div>
               <div class="admin-actions">
@@ -203,8 +263,13 @@
 
     <script src="shared/shared.js"></script>
     <script src="shared/auth.js"></script>
+    <script src="shared/collection-items.js"></script>
+    <script src="features/catalog/series-cards.js"></script>
+    <script src="shared/content.js"></script>
+    <script src="shared/series.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
     <script src="features/admin/collections.js"></script>
+    <script src="features/admin/series.js"></script>
     <script src="features/admin/admin.js"></script>
   </body>
 </html>

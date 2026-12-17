@@ -1,6 +1,5 @@
 // comments.js
-// Список комментариев к фильму + редактирование/удаление.
-// Создание комментария теперь в film.js (объединённая форма «отзыв»).
+// Отзывы о фильмах, сериалах и сезонах. Форма публикации — в shared/reviews.js.
 
 let commentsFilmId = null;
 let commentsCurrentUser = null;
@@ -37,7 +36,9 @@ function initCommentsForFilm(filmId) {
   const list = document.getElementById("comments-list");
   if (!list) return;
   const count = document.getElementById("comments-count");
-  const query = firebase.database().ref("comments").orderByChild("filmId").equalTo(filmId);
+  const query = isSeriesKey(filmId)
+    ? firebase.database().ref("seriesComments").orderByChild("contentKey").equalTo(filmId)
+    : firebase.database().ref("comments").orderByChild("filmId").equalTo(filmId);
 
   stopComments = observeSignedInQuery(query, {
     onSession(user) {
@@ -302,7 +303,7 @@ async function saveEditComment(commentId) {
   }
 
   try {
-    await firebase.database().ref(`comments/${commentId}`).update({
+    await firebase.database().ref(`${isSeriesKey(commentsFilmId) ? "seriesComments" : "comments"}/${commentId}`).update({
       text: newText,
       updatedAt: Date.now(),
     });
@@ -321,7 +322,7 @@ async function deleteComment(commentId, keepRating) {
   const message = keepRating ? "Удалить текст отзыва? Оценка останется в истории." : "Удалить отзыв?";
   if (!confirm(message)) return;
   try {
-    const ref = firebase.database().ref(`comments/${commentId}`);
+    const ref = firebase.database().ref(`${isSeriesKey(commentsFilmId) ? "seriesComments" : "comments"}/${commentId}`);
     if (keepRating) await ref.update({ text: null, updatedAt: Date.now() });
     else await ref.remove();
   } catch (e) {

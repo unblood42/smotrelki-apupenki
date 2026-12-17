@@ -39,7 +39,7 @@ async function database(method, location, user, value, expectedStatus = 200, que
   return body;
 }
 
-test("catalog and collections are public, with administrator-only writes", async () => {
+async function signInAsAdmin() {
   const rules = require("../database.rules.json").rules;
   const uid = rules.films[".write"].match(/auth\.uid === '([^']+)'/)[1];
   // The local Auth emulator accepts a JSON payload as a fake custom token.
@@ -54,7 +54,11 @@ test("catalog and collections are public, with administrator-only writes", async
   );
   assert.ok(response.ok, "Cannot sign in as the configured administrator in the Auth emulator");
   const { idToken } = await response.json();
-  const admin = { idToken };
+  return { idToken };
+}
+
+test("catalog and collections are public, with administrator-only writes", async () => {
+  const admin = await signInAsAdmin();
   const viewer = await createUser();
   const franchise = "collections/test-franchise";
   const theme = "collections/test-theme";
@@ -137,6 +141,121 @@ test("catalog and collections are public, with administrator-only writes", async
   assert.equal(await database("GET", `${theme}/standaloneFilms`, null), null);
 });
 
+test("series import is atomic, public to readers and restricted to the catalog administrator", async () => {
+  const { seriesClient } = require("./series-fixture.cjs");
+  const { tmdb, context } = seriesClient();
+  const [admin, viewer] = await Promise.all([signInAsAdmin(), createUser()]);
+  const preview = await tmdb.details(501);
+  const updates = await context.prepareNewSeriesImport("501", preview, {
+    showOnHome: false, standaloneSeasons: [1],
+  });
+  const series = "series/501";
+  const season = "seriesSeasons/501/1";
+  const episodes = "seriesEpisodes/501/1";
+  const chosen = series + "/standaloneSeasons/1";
+  const read = (location) => database("GET", location, null);
+  const rejected = (changes) => database("PATCH", "", admin, changes, 401);
+
+  // A single invalid episode must roll back the entire multi-location creation.
+  const invalid = structuredClone(updates);
+  invalid[episodes][1].episodeNumber = 2;
+  await rejected(invalid);
+  assert.equal(await read(series), null);
+  assert.equal(await read(season), null);
+  await rejected({ [season]: updates[season] });
+  await rejected({ [episodes]: updates[episodes] });
+  await database("PATCH", "", admin, updates);
+  const source = "seriesSources/501/";
+  const links = { links: ["https://example.org/watch"], recording: "https://t.me/c/123/34" };
+  for (const path of ["main", "seasons/0", "episodes/1/1"]) {
+    await database("PUT", source + path, viewer, links, 401);
+    await database("PUT", source + path, admin, links);
+    assert.deepEqual(await read(source + path), links);
+    await database("PATCH", source + path, admin, { links: ["javascript:alert(1)"] }, 401);
+    await database("PATCH", source + path, admin, { recording: "https://t.me.evil.org/channel/1" }, 401);
+  }
+  await database("PUT", source + "episodes/1/99", admin, links, 401);
+  await database("PUT", source + "seasons/99", admin, links, 401);
+  await database("DELETE", source + "main", viewer, null, 401);
+  await database("DELETE", source + "main", admin);
+  const mixed = "collections/mixed";
+  const item = { order: 0, standalone: false };
+  const group = "seriesItems/501";
+  await database("PUT", "films/777", admin, { id: 777, title: "Тестовый фильм", year: 2020 });
+  await database("PUT", mixed, admin, {
+    name: "Подборка", type: "theme", films: { 777: 2 }, seriesItems: { 501: { whole: item } },
+  });
+  await database("PUT", mixed + "/seriesItems/missing", admin, { whole: item }, 401);
+  await database("PUT", mixed + "/" + group + "/whole/order", admin, -1, 401);
+  await database("PUT", mixed + "/" + group + "/seasons/1", admin, item, 401);
+  await database("PUT", mixed + "/" + group, viewer, { seasons: {1:item} }, 401);
+  await database("PUT", mixed + "/" + group, admin, { seasons: {99:item} }, 401);
+  await database("PUT", mixed + "/" + group, admin, { seasons: {0:item,1:{...item,order:1}} });
+  assert.equal((await read(mixed + "/" + group + "/seasons/0")).standalone, false);
+  assert.equal(await read(mixed + "/films/777"), 2);
+  assert.equal((await read(series)).showOnHome, false);
+  assert.equal(await read(chosen), true);
+  assert.equal(await read(series + "/standaloneSeasons/0"), null);
+  assert.equal((await read(season)).title, "Начало");
+  assert.equal((await read(episodes + "/1")).durationMinutes, 43);
+  assert.equal((await read("seriesEpisodes/501/0/1")).title, "Спецвыпуск");
+  for (const user of [null, viewer]) {
+    for (const location of [series, season, episodes + "/1"]) {
+      await database("PATCH", location, user, { title: "Not allowed" }, 401);
+      await database("DELETE", location, user, undefined, 401);
+    }
+  }
+
+  const settings = { series: await read(series), seasons: await read("seriesSeasons/501") };
+  settings.series.tmdbPosterPath = "/user.jpg";
+  settings.seasons[1].tmdbPosterPath = "/season.jpg";
+  const config = context.prepareSeriesSettings("501", settings, { showOnHome: false, standaloneSeasons: [1] });
+  await database("PATCH", "", viewer, config, 401);
+  await database("PATCH", "", admin, config);
+  await rejected({ [series + "/tmdbPosterPath"]: "https://example.test/invalid.jpg" });
+  await rejected({ [season + "/tmdbPosterPath"]: "../bad.jpg" });
+  const existing = {
+    series: await read(series), seasons: await read("seriesSeasons/501"), episodes: await read("seriesEpisodes/501"),
+  };
+  assert.equal(existing.series.tmdbPosterPath, "/user.jpg");
+  assert.equal(existing.seasons[1].tmdbPosterPath, "/season.jpg");
+  preview.series.title = "Обновлённое название";
+  const changes = await context.prepareSeriesRefresh("501", existing, preview);
+  await database("PATCH", "", admin, changes);
+  assert.equal((await read(series)).title, preview.series.title);
+  assert.equal((await read(series)).tmdbPosterPath, "/user.jpg");
+  assert.equal((await read(season)).tmdbPosterPath, "/season.jpg");
+  assert.equal((await read(series)).showOnHome, false);
+  assert.equal(await read(chosen), true);
+  assert.deepEqual(await read("seriesEpisodes/501"), existing.episodes);
+  assert.deepEqual(await read(source + "episodes/1/1"), links);
+  await database("PATCH", "", admin, context.prepareSeriesSettings("501", preview, {
+    showOnHome: true, standaloneSeasons: [1],
+  }));
+  assert.equal(await read(series + "/tmdbPosterPath"), null);
+  assert.equal(await read(season + "/tmdbPosterPath"), null);
+  assert.equal(await read(series + "/showOnHome"), true);
+
+  await rejected({ [series + "/showOnHome"]: 1 });
+  await rejected({ [series + "/standaloneSeasons/2"]: true });
+  await rejected({ [chosen]: "true" });
+  await rejected({ [series + "/poster"]: "https://example.test/cover.jpg" });
+  await rejected({ [series + "/episodes"]: true });
+  await rejected({ [season + "/seasonNumber"]: 0 });
+  await rejected({ [season + "/episodeCount"]: -1 });
+  await rejected({ [episodes + "/0"]: { ...updates[episodes][1], episodeNumber: 0 } });
+  await rejected({ [episodes + "/1/durationMinutes"]: 0 });
+  await rejected({ [series]: null });
+  await rejected({ [season]: null, [episodes]: null });
+  await rejected({ [season]: null, [chosen]: null });
+  assert.equal(await read(chosen), true);
+  await database("PATCH", series, admin, { showOnHome: true, "standaloneSeasons/1": null });
+  assert.equal(await read(chosen), null);
+  assert.equal((await read(season)).seasonNumber, 1);
+  await database("PATCH", "", admin, Object.fromEntries(Object.keys(updates).map((key) => [key, null])));
+  for (const key of Object.keys(updates)) assert.equal(await read(key), null);
+});
+
 test("marathon roles, version conflicts and preservation of viewing marks", async () => {
   const [owner, editor, viewer] = await Promise.all([createUser(), createUser(), createUser()]);
   const location = "marathons/test-order";
@@ -194,7 +313,7 @@ function loadRatingClient(user) {
       auth: () => ({ currentUser: user }),
       database: () => ({
         ref(location) {
-          if (location === "comments") {
+          if (location === "comments" || location === "seriesComments") {
             return {
               push: () => ({ key: `test-rating-${user.uid}-${++publication}` }),
               orderByChild: (field) => ({
@@ -219,11 +338,14 @@ function loadRatingClient(user) {
       }),
     },
   });
-  for (const file of ["shared.js", "auth.js"]) {
+  for (const file of ["shared.js", "auth.js", "content.js"]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "shared", file), "utf8"), context);
   }
   return {
+    saveSeries: context.saveSeriesReview,
+    removeSeries: context.deleteSeriesRating,
     save: context.saveRatingToFirebase,
+    saveWithWatch: context.saveWithFilmWatch,
     remove: context.deleteRatingFromFirebase,
     updates: () => updates,
     expectStatus: (value) => { expectedStatus = value; },
@@ -282,6 +404,26 @@ test("the surviving legacy vote is included once when re-rating", async () => {
   const query = { orderBy: "filmId", equalTo: filmId };
   const history = await database("GET", "comments", owner, undefined, 200, query);
   assert.deepEqual(Object.values(history).map((entry) => entry.ratingSnapshot.s1).sort(), [5, 7, 9]);
+});
+
+test("series favorites and watched flags are private and split independently", async () => {
+  const [owner, other] = await Promise.all([createUser(), createUser()]);
+  const context = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../shared/series-marks.js"), "utf8"), context);
+  for (const kind of ["seriesFavorites", "seriesWatched"]) {
+    const location = `users/${owner.uid}/${kind}/example`;
+    const whole = context.changeSeriesMark(null, undefined, true, [0, 1, 2]);
+    await database("PUT", location, owner, whole);
+    await database("GET", location, other, undefined, 401);
+    await database("DELETE", location, other, undefined, 401);
+    const stored = await database("GET", location, owner);
+    for (const n of [0, 1, 2]) assert.ok(context.seriesIsMarked(stored, n));
+    await database("PUT", location, owner, context.changeSeriesMark(stored, 1, false, [0, 1, 2]));
+    const split = await database("GET", location, owner);
+    assert.equal(context.seriesIsMarked(split), false);
+    assert.equal(context.seriesIsMarked(split, 1), false);
+    assert.ok(context.seriesIsMarked(split, 0) && context.seriesIsMarked(split, 2));
+  }
 });
 
 test("profiles and opted-in data are readable only by signed-in users", async () => {
@@ -431,4 +573,144 @@ test("short profile links are uniquely reserved, renamed and released with the p
   await database("PATCH", `profiles/${loser.uid}`, loser, { nickname: "Existing account" });
   await database("PATCH", "", loser, reserve(loser, "legacy_fan"));
   assert.equal(await database("GET", handlePath("legacy_fan"), winner), loser.uid);
+});
+
+test("watch status is private, automatic writes are atomic and manual choices win", async () => {
+  const [user, other] = await Promise.all([createUser(), createUser()]);
+  const client = loadRatingClient(user);
+  const base = `users/${user.uid}/watched`;
+  const film = base + "/film/77";
+  const comment = "comments/watch-test";
+  const rating = { s1: 5, s2: 5, s3: 5, s4: 5, s5: 5, m: 5 };
+  await client.save(77, rating);
+  await client.remove(77);
+  const mark = await database("GET", film, user);
+  assert.equal(mark.automatic.source, "rating");
+  assert.ok(mark.automatic.at > 0);
+  await database("GET", base, other, undefined, 401);
+  await database("GET", film, null, undefined, 401);
+  await database("PUT", film + "/manual", other, { value: false, at: 1 }, 401);
+  await database("PUT", film + "/manual", user, { value: false, at: 1 });
+  await client.saveWithWatch(user.uid, 77, "review", {
+    [comment]: { uid: user.uid, filmId: 77, createdAt: 1, text: "Review" },
+  });
+  await database("DELETE", comment, user);
+  const updated = await database("GET", film, user);
+  assert.equal(updated.automatic.source, "review");
+  assert.equal(updated.manual.value, false);
+  const marathon = "marathons/watch-test";
+  await database("PUT", marathon, user, { name: "Test", createdBy: user.uid, createdAt: 1 });
+  await database("PATCH", marathon, user, {
+    filmsRevision: 1, "films/78": { addedBy: user.uid, addedAt: 1, order: 0 },
+  });
+  const watchedBy = marathon + "/films/78/watchedBy/";
+  await client.saveWithWatch(user.uid, 78, "marathon", { [watchedBy + user.uid]: true });
+  await database("DELETE", watchedBy + user.uid, user);
+  assert.equal((await database("GET", base + "/film/78/automatic", user)).source, "marathon");
+  client.expectStatus(401);
+  await assert.rejects(client.saveWithWatch(user.uid, 79, "marathon", { [watchedBy + other.uid]: true }));
+  assert.equal(await database("GET", base + "/film/79", user), null);
+  await database("DELETE", marathon, user);
+
+  const context = vm.createContext({ window: {}, document: { addEventListener() {} } });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../shared/watched.js"), "utf8"), context);
+  const { isWatched } = context.window.filmWatchStatus;
+  const data = await database("GET", base, user);
+  assert.equal(isWatched(77, data), false);
+  assert.equal(isWatched(78, data), true);
+  assert.equal(isWatched(79, data), false);
+});
+
+test("watch history imports only personal activity once, preserving manual choices", async () => {
+  const snapshot = (data) => ({ val: () => data });
+  const data = { film: { 12: { manual: { value: false } } } };
+  let reads = 0;
+  let notify;
+  const watched = {
+    on(event, listener) { notify = listener; notify(snapshot(data)); },
+    off() {},
+    child(key) {
+      assert.equal(key, "history");
+      return {
+        transaction(update) {
+          data.history = update(null);
+          assert.equal(update(data.history), undefined);
+          notify(snapshot(data));
+        },
+      };
+    },
+  };
+  const db = {
+    ref(location) {
+      if (location === "users/me/watched") return watched;
+      reads++;
+      if (location === "comments") return {
+        orderByChild: () => ({ equalTo: () => ({ once: () => snapshot([
+          { uid: "me", filmId: 12, text: "Review" },
+          { uid: "me", filmId: 13, ratingSnapshot: { total: 7 } },
+          { uid: "other", filmId: 14, text: "Review" },
+        ]) }) }),
+      };
+      assert.equal(location, "marathons");
+      return { once: () => snapshot({ m: { films: {
+        15: { watchedBy: { me: true } }, 16: { watchedBy: { other: true } },
+      } } }) };
+    },
+  };
+  const context = vm.createContext({
+    window: {}, document: { addEventListener() {}, querySelectorAll: () => [] },
+    firebase: { database: Object.assign(() => db, { ServerValue: { TIMESTAMP: 1 } }) },
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../shared/watched.js"), "utf8"), context);
+  const api = context.window.filmWatchStatus;
+  api.connect("me", { watched: data, ratings: { 11: { total: 8 } } });
+  await new Promise(setImmediate);
+  assert.deepEqual({ ...data.history.film }, { 11: "rating", 12: "review", 13: "rating", 15: "marathon" });
+  assert.equal(api.isWatched(12), false);
+  assert.equal(api.isWatched(15), true);
+  api.connect("me", { watched: data });
+  assert.equal(reads, 2);
+  api.reset();
+  assert.equal(api.isWatched(15), false);
+});
+
+test("series and season ratings stay independent, private and atomic, with immutable history", async () => {
+  const [user, other, admin] = await Promise.all([createUser(), createUser(), signInAsAdmin()]);
+  const { tmdb, context } = require("./series-fixture.cjs").seriesClient();
+  await database("PATCH", "", admin, await context.prepareNewSeriesImport("show", await tmdb.details(501), {
+    showOnHome: true, standaloneSeasons: [],
+  }));
+  const client = loadRatingClient(user);
+  const a = { s1: 5, s2: 5, s3: 5, s4: 5, s5: 5, m: 5, updatedAt: 1 };
+  const key = "season:show:0";
+  const personal = "users/" + user.uid + "/seriesRatings/" + key;
+  const summary = "seriesRatings/" + key + "/" + user.uid;
+  const whole = await client.saveSeries("series:show", a, "Сериал");
+  const first = await client.saveSeries(key, a, "Сезон");
+  const post = "seriesComments/" + first.historyId;
+  await database("GET", personal, other, undefined, 401);
+  await database("GET", summary, null, undefined, 401);
+  await database("GET", post, null, undefined, 401);
+  assert.equal((await database("GET", post, other)).contentKey, key);
+  await database("PATCH", post, other, { text: "Чужой" }, 401);
+  await database("PATCH", post, user, { "ratingSnapshot/s1": 9 }, 401);
+  await database("PATCH", post, user, { text: "Правка" });
+  await database("DELETE", post, user, undefined, 401);
+  const second = await client.saveSeries(key, { ...a, s1: 9, updatedAt: 2 });
+  await client.saveSeries(key, null, "Только отзыв");
+  client.expectStatus(401);
+  await assert.rejects(client.saveSeries(key, a, "x".repeat(1001)));
+  await assert.rejects(client.saveSeries("season:show:99", a));
+  assert.equal((await database("GET", personal, user)).historyId, second.historyId);
+  assert.equal((await database("GET", summary, other)).s1, 9);
+  await database("PATCH", summary, user, { s1: 1 }, 401);
+  await database("DELETE", summary, other, undefined, 401);
+  await database("PATCH", post, user, { text: null, updatedAt: 4 });
+  assert.equal((await database("GET", post, other)).text, undefined);
+  client.expectStatus(200);
+  await client.removeSeries(key);
+  assert.equal(await database("GET", summary, other), null);
+  assert.equal(await database("GET", personal, user), null);
+  assert.equal((await database("GET", post, other)).ratingSnapshot.s1, 5);
+  assert.equal((await database("GET", "seriesRatings/series:show/" + user.uid, other)).historyId, whole.historyId);
 });

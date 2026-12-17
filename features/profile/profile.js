@@ -124,9 +124,19 @@ async function openProfile(viewer) {
     if (load !== profileLoad) return;
 
     const films = new Map(catalog.filter((film) => film?.title).map((film) => [String(film.id), film]));
+    const [cards, marks] = await Promise.all([
+      collectionSeriesCards(db).catch(() => []),
+      own ? readProfileValue(db.ref(`users/${uid}/seriesFavorites`)) : null,
+    ]);
+    if (load !== profileLoad) return;
+    const seriesTitles = activityTitles(cards);
+    const seriesFavorites = cards.filter(({ ref }) => {
+      const flags = marks?.[ref.id];
+      return flags?.whole ? ref.type === "series" : flags?.seasons?.[ref.seasonNumber] === true;
+    }).map(card => card.key);
     const { ratings, comments } = activity;
     profileState = {
-      uid, own, profile, banner, posters: posters || {}, ratings, films,
+      uid, own, profile, banner, seriesTitles, seriesFavorites, posters: posters || {}, ratings, films,
       shareLink: verifiedHandle ? profileHandleLink(handle) : profileLink(uid),
       collections: collections || {}, marathons: marathons || {}, favorites: normalizeProfileFavorites(favorites),
       comments: Object.entries(comments).map(([id, entry]) => ({ ...entry, id }))
@@ -161,17 +171,23 @@ function readProfileValue(ref) {
 }
 
 async function readProfileActivity(db, uid) {
-  const [ratings, comments] = await Promise.all([
+  const [ratings, comments, summaries, reviews] = await Promise.all([
     readProfileValue(db.ref(`users/${uid}/ratings`)),
     readProfileValue(db.ref("comments").orderByChild("uid").equalTo(uid)),
+    readProfileValue(db.ref("seriesRatings")).catch(() => null),
+    readProfileValue(db.ref("seriesComments").orderByChild("uid").equalTo(uid)).catch(() => null),
   ]);
-  return { ratings: ratings || {}, comments: comments || {} };
+  const current = {};
+  for (const [key, index] of Object.entries(summaries || {})) {
+    if (index?.[uid]) current[key] = index[uid];
+  }
+  return { ratings: { ...ratings, ...current }, comments: { ...comments, ...reviews } };
 }
 
 function profileActivityFilmIds({ ratings, comments }) {
   const fromComments = Object.values(comments)
     .filter((entry) => entry?.ratingSnapshot || (typeof entry?.text === "string" && entry.text.trim()))
-    .map((entry) => String(entry.filmId));
+    .map((entry) => String(entry.contentKey || entry.filmId));
   return new Set([...Object.keys(ratings), ...fromComments].filter((id) => /^\d+$/.test(id)));
 }
 
@@ -318,7 +334,7 @@ function renderShowcasePeople() {
 function renderProfileBlock(key) {
   if (key === "ratings") return renderProfileRatings();
   if (key === "reviews") return renderProfileReviews();
-  if (key === "favorites") return renderProfileFilms(profileState.favorites, profileState.own ? "remove-favorite" : "");
+  if (key === "favorites") return renderProfileFilms([...profileState.favorites, ...profileState.seriesFavorites], profileState.own ? "remove-favorite" : "");
   if (key === "marathons") return renderProfileMarathonCards(profileParticipantMarathons());
   if (key === "common") return profileState.commonFilms.length ? renderProfileFilms(profileState.commonFilms)
     : '<p class="profile-muted">У вас пока нет общих фильмов.</p>';
@@ -431,15 +447,15 @@ function renderProfileSidebar() {
   document.getElementById("profile-stats").innerHTML = stats.map(([section, count]) =>
     `<a class="text-link" href="#${section}"><strong>${count}</strong><span>${profileSections[section]}</span></a>`).join("");
   const mode = profile.activityMode || "all";
-  const filmsWithHistory = new Set(comments.filter((entry) => entry.ratingSnapshot).map((entry) => String(entry.filmId)));
+  const filmsWithHistory = new Set(comments.filter((entry) => entry.ratingSnapshot).map((entry) => String(entry.contentKey || entry.filmId)));
   const filmsWithRatings = new Set([...Object.keys(ratings), ...filmsWithHistory]);
-  const filmsWithReviews = new Set(reviews.map((entry) => String(entry.filmId)));
+  const filmsWithReviews = new Set(reviews.map((entry) => String(entry.contentKey || entry.filmId)));
   const activity = comments.filter((entry) => entry.ratingSnapshot || entry.text?.trim());
   for (const [filmId, rating] of Object.entries(ratings)) {
     if (!filmsWithHistory.has(filmId)) activity.push({ filmId, createdAt: rating.updatedAt || rating.createdAt, ratingSnapshot: makeRatingSnapshot(rating) });
   }
   const entries = activity.filter((entry) => {
-    const filmId = String(entry.filmId);
+    const filmId = String(entry.contentKey || entry.filmId);
     if (mode === "ratings") return entry.ratingSnapshot && !filmsWithReviews.has(filmId);
     if (mode === "reviews") return entry.text?.trim() && !filmsWithRatings.has(filmId);
     return true;
@@ -453,10 +469,10 @@ function renderProfileSidebar() {
       </select>
     </div>` : ""}
     ${entries.slice(0, 5).map((entry) => `<a class="profile-activity-entry profile-card-link" href="${profileEntryLink(entry)}"
-      aria-label="${entry.text?.trim() ? "Открыть отзыв" : "Открыть оценку"} · ${escapeHtml(profileFilmName(entry.filmId))}">
-      <span class="profile-activity-poster">${renderProfilePoster(profileFilmPoster(entry.filmId))}</span>
+      aria-label="${entry.text?.trim() ? "Открыть отзыв" : "Открыть оценку"} · ${escapeHtml(profileFilmName(entry.contentKey || entry.filmId))}">
+      <span class="profile-activity-poster">${renderProfilePoster(profileFilmPoster(entry.contentKey || entry.filmId))}</span>
       <div class="profile-activity-copy">
-        <strong>${escapeHtml(profileFilmName(entry.filmId))}</strong>
+        <strong>${escapeHtml(profileFilmName(entry.contentKey || entry.filmId))}</strong>
         <time>${profileDate(entry.createdAt)}</time>
         ${mode !== "reviews" ? profileScore(entry.ratingSnapshot, false) : ""}
         ${mode !== "ratings" && entry.text?.trim() ? `<p>${escapeHtml(entry.text)}</p>` : ""}
@@ -469,10 +485,12 @@ function renderProfileSidebar() {
 }
 
 function profileFilmName(id) {
+  if (isSeriesKey(id)) return profileState.seriesTitles.get(id)?.title || "Сериал";
   return profileState.films.get(String(id))?.title || "Фильм из каталога";
 }
 
 function profileFilmPoster(id) {
+  if (isSeriesKey(id)) return profileState.seriesTitles.get(id)?.poster || "";
   const path = profileState.posters[String(id)];
   if (typeof path === "string" && /^\/[a-z\d_-]+\.(?:jpg|jpeg|png|webp)$/i.test(path)) return TMDB_IMAGE_BASE_URL + path;
   return profileState.films.get(String(id))?.poster || "";
@@ -484,11 +502,11 @@ function renderProfilePoster(url, icon = "film") {
 }
 
 function profileFilmLink(id) {
-  return `film.html?id=${encodeURIComponent(id)}`;
+  return contentLink(id);
 }
 
 function profileEntryLink(entry) {
-  return filmEntryLink(entry.filmId, { entryId: entry.id, uid: profileState.uid });
+  return contentLink(entry.contentKey || entry.filmId, { entryId: entry.id, uid: profileState.uid });
 }
 
 function profileDate(date) {
@@ -511,7 +529,7 @@ function renderProfileRatings() {
   const history = new Map();
   for (const comment of comments) {
     if (!comment.ratingSnapshot) continue;
-    const id = String(comment.filmId);
+    const id = String(comment.contentKey || comment.filmId);
     if (!history.has(id)) history.set(id, []);
     history.get(id).push(comment);
   }
@@ -556,10 +574,10 @@ function renderProfileReviews() {
   if (!reviews.length) return '<p class="profile-muted">Отзывов пока нет.</p>';
   return `<div class="profile-reviews-grid">${reviews.map((entry) =>
     `<a class="profile-entry profile-record profile-record-link profile-review-record profile-card-link"
-      href="${profileEntryLink(entry)}" aria-label="Открыть отзыв · ${escapeHtml(profileFilmName(entry.filmId))}">
-      <span class="profile-record-poster">${renderProfilePoster(profileFilmPoster(entry.filmId))}</span>
+      href="${profileEntryLink(entry)}" aria-label="Открыть отзыв · ${escapeHtml(profileFilmName(entry.contentKey || entry.filmId))}">
+      <span class="profile-record-poster">${renderProfilePoster(profileFilmPoster(entry.contentKey || entry.filmId))}</span>
       <div class="profile-record-body">
-        <h3>${escapeHtml(profileFilmName(entry.filmId))}</h3>
+        <h3>${escapeHtml(profileFilmName(entry.contentKey || entry.filmId))}</h3>
         <div class="profile-record-meta">${profileScore(entry.ratingSnapshot, false)} <time>${profileDate(entry.createdAt)}</time></div>
       </div>
       <p>${escapeHtml(entry.text)}</p>
@@ -567,11 +585,11 @@ function renderProfileReviews() {
 }
 
 function renderProfileFilms(ids, removeAction = "", gridClass = "", actionCard = "") {
-  if (!ids.length && !actionCard) return '<p class="profile-muted">Фильмов пока нет.</p>';
+  if (!ids.length && !actionCard) return '<p class="profile-muted">Здесь пока пусто.</p>';
   const trackId = gridClass === "profile-grid-scroll" ? ' id="profile-favorites-track"' : "";
   const sortablePicks = removeAction === "showcase-remove-picks" && ids.length > 1;
   return `<ul class="profile-card-grid ${gridClass}"${trackId}>${ids.map((id) => {
-    const film = profileState.films.get(String(id));
+    const film = profileState.seriesTitles.get(id) || profileState.films.get(String(id));
     return `<li class="profile-film"${sortablePicks ? ` data-pick-id="${escapeHtml(id)}"` : ""}><a class="profile-film-link" href="${profileFilmLink(id)}">
       ${renderProfilePoster(profileFilmPoster(id))}
       <span class="profile-card-caption"><strong>${escapeHtml(profileFilmName(id))}</strong>${film?.year ? ` <span class="profile-muted">${escapeHtml(String(film.year))}</span>` : ""}</span>
@@ -991,6 +1009,20 @@ async function changeProfileData(action, value) {
   let nextListId = activeListId;
   const previousHash = location.hash;
   try {
+    if (action === "remove-favorite" && isSeriesKey(value)) {
+      const { id, seasonNumber } = contentRef(value);
+      const result = await db.ref(`users/${state.uid}/seriesFavorites/${id}`).transaction(previous => {
+        if (previous?.whole) return seasonNumber === undefined ? null : undefined;
+        if (seasonNumber === undefined) return;
+        const seasons = { ...previous?.seasons };
+        delete seasons[seasonNumber];
+        return Object.values(seasons).some(Boolean) ? { seasons } : null;
+      });
+      if (!result.committed) throw new Error("Состав избранного изменился. Обновите страницу.");
+      state.seriesFavorites = state.seriesFavorites.filter(key => key !== value);
+      if (profileState === state) renderProfileSection("favorites");
+      return;
+    }
     if (action === "remove-favorite") {
       const result = await db.ref(`users/${state.uid}/favorites`).transaction((previous) =>
         Object.values(previous || {}).filter((id) => String(id) !== value));

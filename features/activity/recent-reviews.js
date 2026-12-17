@@ -1,6 +1,7 @@
+let recentSeriesTitles = new Map();
 // recent-reviews.js
 // Блок «Свежие отзывы» на главной странице.
-// Показывает последние записи из comments/.
+// Показывает последние записи о фильмах, сериалах и сезонах.
 
 const RECENT_LIMIT = 12;
 
@@ -43,9 +44,9 @@ function renderRecentReviews() {
 }
 
 function renderRecentCard(item) {
-  const film = (allFilms || []).find((f) => f.id == item.filmId);
+  const film = item.contentKey ? recentSeriesTitles.get(item.contentKey) : (allFilms || []).find((f) => f.id == item.filmId);
 
-  const filmTitle = film ? film.title : `Фильм #${item.filmId}`;
+  const filmTitle = film ? film.title : item.contentKey ? "Сериал" : `Фильм #${item.filmId}`;
   const filmYear = film && film.year ? film.year : "";
   const filmPoster = film && film.poster ? film.poster : "";
 
@@ -80,7 +81,7 @@ function renderRecentCard(item) {
   }
 
   return `
-    <a class="recent-card" draggable="false" href="${filmEntryLink(item.filmId, { entryId: item.id })}" ${profileIdentity(item.uid)}>
+    <a class="recent-card" draggable="false" href="${contentLink(item.contentKey || item.filmId, { entryId: item.id })}" ${profileIdentity(item.uid)}>
       <div class="recent-card-poster">${posterHtml}</div>
       <div class="recent-card-body">
         <div class="recent-card-film">
@@ -138,7 +139,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!track) return;
   recentReviewSkeletons = track.innerHTML;
   setupCardTrack(track, document.querySelector(".recent-reviews-controls"), "a.recent-card");
-  observeSignedInQuery(firebase.database().ref("comments"), {
+  observeContentActivity("comments", "seriesComments", {
     onSession(user) {
       recentReviewsAll = [];
       recentReviewsLoading = Boolean(user);
@@ -162,4 +163,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   window.addEventListener("films-enriched", renderRecentReviews);
+  window.addEventListener("series-loaded", event => {
+    recentSeriesTitles = activityTitles(event.detail);
+    renderRecentReviews();
+  });
 });

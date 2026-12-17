@@ -452,6 +452,50 @@ body:has(> #admin-link) .catalog-back-top {
   background: var(--glass-panel-background);
 }
 
+.catalog-types {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 12px;
+  padding: 3px;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background: var(--theme-inset);
+}
+
+.catalog-types button {
+  min-height: 38px;
+  padding-inline: clamp(14px, 2vw, 28px);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--theme-card-meta);
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalog-types button:hover {
+  background: var(--theme-secondary-hover);
+}
+
+.catalog-types button[aria-pressed="true"] {
+  background: linear-gradient(110deg, var(--theme-brand-stops));
+  color: white;
+  box-shadow: var(--theme-shadow);
+}
+
+.catalog-types button:focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}
+
+.catalog-filters--home #favorites-filter[hidden] {
+  display: none;
+}
+
 #catalog-search-slot > .catalog-filters--home {
   padding: 0;
   border: 0;
@@ -1035,6 +1079,34 @@ body:has(> #admin-link) .catalog-back-top {
   }
 }
 
+.catalog-film-footer .film-watch-toggle {
+  grid-area: watched;
+}
+
+.user-logged-in .catalog-film-footer {
+  grid-template: "scores collections watched favorite" 44px / auto minmax(0, 1fr) 44px 44px;
+  column-gap: 6px;
+}
+
+@container (width < 292px) {
+  .user-logged-in .catalog-film-footer {
+    grid-template: "scores scores scores" 36px "collections watched favorite" 44px
+      / minmax(0, 1fr) 44px 44px;
+  }
+}
+
+@container (width < 206px) {
+  .user-logged-in .catalog-film-footer {
+    grid-template: "scores scores" 36px "collections collections" auto "watched favorite" 44px
+      / 1fr 1fr;
+    justify-items: center;
+  }
+
+  .user-logged-in .catalog-collection-labels {
+    max-width: 100%;
+  }
+}
+
 .catalog-film-scores {
   display: flex;
   grid-area: scores;
@@ -1157,6 +1229,20 @@ body:has(> #admin-link) .catalog-back-top {
 }
 
 @media (max-width: 630px) {
+  .catalog-types {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .catalog-types button {
+    padding-inline: 3px;
+    font-size: clamp(0.78rem, 3.65vw, 0.94rem);
+  }
+
+  .catalog-filters--home .catalog-toolbar-actions:has(#favorites-filter[hidden]) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
   .catalog-filters--home .catalog-search-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1218,4 +1304,16 @@ body:has(> #admin-link) .catalog-back-top {
   .catalog-page .catalog-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.series-creators span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.series-creators span:not(:last-child)::after {
+  content: "·";
+  margin-inline: .45em;
+  color: var(--theme-muted);
+}
+
+.catalog-grid .film-poster.skeleton-poster > img { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .catalog-grid :is(.skeleton-poster, .skeleton-line)::after { animation: none; }
 }

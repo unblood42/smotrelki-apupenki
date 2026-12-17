@@ -1,8 +1,9 @@
+let feedSeriesTitles = new Map();
 // feed.js
 // Лента оценок и комментариев всех пользователей.
-// Читает из comments/, показывает фильтры «Все / Только мои / По автору».
+// Объединяет публикации о фильмах и сериалах, показывает фильтры «Все / Только мои / По автору».
 
-let feedAllItems = []; // все записи из comments/, отсортированные по createdAt
+let feedAllItems = []; // все публикации, отсортированные по createdAt
 let feedCurrentUser = null;
 let feedFilterMode = "all"; // "all" | "mine"
 let feedAuthorFilter = ""; // uid или "" (все)
@@ -50,9 +51,9 @@ function renderFeedItem(item) {
   const dateStr = feedFormatDate(item.createdAt);
 
   // Ищем фильм в allFilms (загружены из shared.js)
-  const film = (allFilms || []).find((f) => f.id == item.filmId);
+  const film = item.contentKey ? feedSeriesTitles.get(item.contentKey) : (allFilms || []).find((f) => f.id == item.filmId);
 
-  const filmTitle = film ? film.title : `Фильм #${item.filmId}`;
+  const filmTitle = film ? film.title : item.contentKey ? "Сериал" : `Фильм #${item.filmId}`;
   const filmYear = film && film.year ? film.year : "";
   const filmPoster = film && film.poster ? film.poster : "";
 
@@ -100,7 +101,7 @@ function renderFeedItem(item) {
       : "";
 
   return `
-    <a class="feed-item" href="${filmEntryLink(item.filmId, { entryId: item.id })}" draggable="false" ${profileIdentity(item.uid)}>
+    <a class="feed-item" href="${contentLink(item.contentKey || item.filmId, { entryId: item.id })}" draggable="false" ${profileIdentity(item.uid)}>
       <div class="feed-item-header">
         <div class="comment-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
         <div class="feed-item-author-info">
@@ -255,7 +256,7 @@ async function renderAuthorSelect() {
 
 // ---------- Подписка на comments ----------
 function subscribeFeed() {
-  observeSignedInQuery(firebase.database().ref("comments"), {
+  observeContentActivity("comments", "seriesComments", {
     onSession(user) {
       feedCurrentUser = user;
       feedAuthResolved = true;
@@ -319,5 +320,9 @@ document.addEventListener("DOMContentLoaded", () => {
       console.warn("Не удалось загрузить фильмы для ленты:", e);
     });
 
+  collectionSeriesCards(firebase.database()).then(cards => {
+    feedSeriesTitles = activityTitles(cards);
+    renderFeed();
+  }).catch(() => {});
   subscribeFeed();
 });

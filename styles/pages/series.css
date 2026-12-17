@@ -1,0 +1,72 @@
+.series-page { overflow-wrap: anywhere; }
+#series-detail > h3 { margin: 24px 0 12px; color: var(--theme-text); }
+#watch { scroll-margin-top: 7rem; }
+.series-image, .season-grid .poster-placeholder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--theme-inset);
+}
+.series-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.series-image.skeleton-poster img { opacity: 0; }
+.series-still { aspect-ratio: 16 / 9; width: min(100%, 480px); margin-block: 14px; }
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(158px, 100%), 1fr));
+  gap: 12px;
+}
+.season-grid .season-link {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 10px;
+  color: var(--theme-text);
+  text-decoration: none;
+  border: 1px solid var(--theme-border);
+  border-radius: 16px;
+  background: var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+  box-shadow: var(--theme-shadow);
+}
+.season-grid .season-link:is(:hover, :focus-visible), .film-detail .series-episode:target {
+  border-color: var(--theme-accent);
+}
+.series-episode summary { cursor: pointer; font-weight: 600; }
+.series-episode p { margin-block: 12px; }
+.series-page small, .series-actions span { color: var(--theme-muted); font-weight: 400; }
+.series-episode small { margin-left: 8px; }
+.series-page .theme-button { max-width: 100%; white-space: normal; text-decoration: none; }
+.episode-placeholder { height: 56px; margin-top: 16px; }
+#series-player {
+  background: var(--glass-panel-background);
+  backdrop-filter: var(--glass-panel-blur);
+  border: 1px solid var(--theme-border);
+  border-radius: 16px;
+  box-shadow: var(--theme-shadow);
+}
+#series-player { margin: auto; width: min(92vw, 980px); padding: 12px; }
+#series-player::backdrop { background: #000b; }
+#series-player form { text-align: right; }
+#series-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; margin-top: 8px; }
+@media (max-width: 600px) {
+  .season-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .series-episode small { display: block; margin: 4px 0 0; }
+}
+
+.series-page .film-detail-poster .series-image { height: 100%; }
+.series-page .film-detail-poster img { object-fit: contain; }
+.season-grid .skeleton-card { background: var(--glass-panel-background); border: 1px solid var(--theme-border); }
+.season-grid .poster-placeholder { display: grid; place-items: center; color: var(--theme-muted); }
+
+@media (hover: hover) and (pointer: fine) {
+  .season-grid .season-link:hover {
+    background: var(--theme-card-hover-background);
+    border-color: var(--theme-card-hover-border);
+    box-shadow: var(--theme-card-hover-shadow);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .season-grid .season-link { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease; }
+  }
+}

@@ -608,3 +608,14 @@
 }
 .film-add-to-list { display: none; }
 .user-logged-in .film-add-to-list { display: inline-flex; }
+
+.source-editor { margin-top: 12px; }
+.source-editor form, .source-editor label { display: grid; gap: 8px; margin-top: 8px; min-width: 0; }
+.source-editor .theme-field { width: 100%; min-width: 0; box-sizing: border-box; }
+.source-editor textarea { resize: vertical; min-height: 92px; }
+
+.source-editor summary { cursor: pointer; color: var(--theme-muted); }
+.source-editor button { justify-self: start; }
+@media (prefers-reduced-motion: reduce) {
+  .film-detail :is(.skeleton-poster, .skeleton-line, .skeleton-avatar)::after { animation: none; }
+}

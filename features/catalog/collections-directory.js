@@ -4,11 +4,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderSkeletons(loading.querySelector(".catalog-grid"), 5);
   try {
     const db = firebase.database();
-    const [snapshot, films] = await Promise.all([
+    const [cards, snapshot, films] = await Promise.all([
+      collectionSeriesCards(db).catch(() => []),
       db.ref("collections").once("value"),
       db.ref("films").once("value").catch(() => null),
     ]);
-    const filmsById = new Map();
+    const filmsById = new Map(cards.map(card => [card.key, card]));
     films?.forEach((film) => {
       filmsById.set(film.key, { id: Number(film.key), ...film.val() });
     });

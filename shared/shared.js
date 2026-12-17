@@ -595,13 +595,13 @@ async function enrichFilmsProgressively(films, onUpdate) {
 }
 
 // ---------- Работа с жанрами (UI) ----------
-function populateGenreList() {
+function populateGenreList(items = allFilms) {
   const genreListContainer = document.querySelector(".genre-list");
   if (!genreListContainer) return;
 
   const allGenres = new Set();
-  allFilms.forEach((film) => {
-    film.genres?.forEach((genre) => allGenres.add(genre));
+  items.forEach((item) => {
+    item.genres?.forEach((genre) => allGenres.add(genre));
   });
   const sortedGenres = Array.from(allGenres).sort((a, b) =>
     a.localeCompare(b, "ru"),
@@ -727,6 +727,16 @@ function filmEmbedInfo(value) {
     };
   }
   return null;
+}
+
+function parseAdminFilmSource(line) {
+  if (!line.startsWith("<")) return filmSourceInfo(line);
+  const template = document.createElement("template");
+  template.innerHTML = line;
+  const frame = template.content.firstChild;
+  if (template.content.childNodes.length !== 1 || frame?.nodeName !== "IFRAME") return null;
+  const embed = filmEmbedInfo(frame.getAttribute("src"));
+  return embed ? filmSourceInfo(embed.embedUrl) : null;
 }
 
 function filmSourceInfo(value) {
@@ -1135,6 +1145,14 @@ async function removeFilmFromMarathon(marathonId, filmId) {
     });
 }
 
+// Автоматическая отметка не перезаписывает ручной выбор на другом устройстве.
+function saveWithFilmWatch(uid, filmId, source, updates) {
+  return firebase.database().ref().update({
+    ...updates,
+    [`users/${uid}/watched/film/${filmId}/automatic`]: { source, at: { ".sv": "timestamp" } },
+  });
+}
+
 // Переключить отметку просмотра (добавить/удалить текущего пользователя)
 async function toggleWatched(marathonId, filmId) {
   const user = firebase.auth().currentUser;
@@ -1145,15 +1163,14 @@ async function toggleWatched(marathonId, filmId) {
     marathon.createdBy === user.uid || marathon.canAnyoneMarkWatched;
   if (!canMark) throw new Error("Нет прав на отметку просмотра");
 
-  const ref = firebase
-    .database()
-    .ref(`marathons/${marathonId}/films/${filmId}/watchedBy/${user.uid}`);
+  const path = `marathons/${marathonId}/films/${filmId}/watchedBy/${user.uid}`;
+  const ref = firebase.database().ref(path);
   const snapshot = await ref.once("value");
   const isWatched = snapshot.val() === true;
   if (isWatched) {
     await ref.remove();
   } else {
-    await ref.set(true);
+    await saveWithFilmWatch(user.uid, filmId, "marathon", { [path]: true });
   }
 
   // Денормализация: тот, кто отметил, становится участником
@@ -1386,3 +1403,8 @@ function setupCardTrack(track, controls, cardSelector) {
     contentObserver.disconnect();
   };
 }
+
+const filmWatchEye = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>`;

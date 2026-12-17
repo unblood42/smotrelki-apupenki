@@ -11,6 +11,7 @@ let searchCandidates = [];
 firebase.auth().onAuthStateChanged((user) => {
   adminCurrentUser = user;
   renderAdminStatus();
+  adminSeries.setAccess(user?.uid === ADMIN_UID);
 });
 
 function renderAdminStatus() {
@@ -272,7 +273,7 @@ function posterLanguageLabel(language) {
   return language ? posterLanguageNames.of(language) : "Без языка";
 }
 
-async function openAdminPosterPicker(film, applyPoster, onApplied) {
+async function openAdminPosterPicker(film, applyPoster, onApplied, loadPosters = getMoviePostersFromTMDB) {
   const selectPoster = async (path) => {
     if (adminPosterClose.disabled) return;
     adminPosterClose.disabled = true;
@@ -306,7 +307,7 @@ async function openAdminPosterPicker(film, applyPoster, onApplied) {
   document.getElementById("admin-poster-picker-title").textContent = `Постер · ${film.title}`;
   adminPosterPicker.showModal();
   try {
-    const posters = await getMoviePostersFromTMDB(film.tmdbId);
+    const posters = await loadPosters(film.tmdbId);
     if (!pickerIsCurrent() || adminPosterClose.disabled) return;
     const languages = new Set(posters.map(({ language }) => language));
     const preferredLanguages = ["ru", "en", null].filter((language) => languages.delete(language));
@@ -320,7 +321,7 @@ async function openAdminPosterPicker(film, applyPoster, onApplied) {
     const renderOptions = () => {
       const filter = adminPosterLanguage.value;
       const visiblePosters = filter === "all" ? posters : posters.filter(({ language }) => (language || "none") === filter);
-      adminPosterStatus.textContent = visiblePosters.length ? `Постеров: ${visiblePosters.length}` : "У TMDB пока нет постеров для этого фильма.";
+      adminPosterStatus.textContent = visiblePosters.length ? `Постеров: ${visiblePosters.length}` : "У TMDB пока нет подходящих постеров.";
       adminPosterOptions.replaceChildren(...visiblePosters.map(({ path, thumbnailUrl, language }, index) => {
         const button = document.createElement("button");
         button.type = "button";
@@ -553,16 +554,6 @@ adminFilmLinksCancel.addEventListener("click", () => {
 adminFilmLinksDialog.addEventListener("cancel", (event) => {
   if (adminFilmLinksSubmit.disabled) event.preventDefault();
 });
-
-function parseAdminFilmSource(line) {
-  if (!line.startsWith("<")) return filmSourceInfo(line);
-  const template = document.createElement("template");
-  template.innerHTML = line;
-  const frame = template.content.firstChild;
-  if (template.content.childNodes.length !== 1 || frame?.nodeName !== "IFRAME") return null;
-  const embed = filmEmbedInfo(frame.getAttribute("src"));
-  return embed ? filmSourceInfo(embed.embedUrl) : null;
-}
 
 adminFilmLinksForm.addEventListener("submit", async (event) => {
   event.preventDefault();

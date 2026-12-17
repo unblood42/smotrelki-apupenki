@@ -1,4 +1,4 @@
-// Коллекции используют фильмы из Firebase, доступные в списке админки.
+// Порядок смешанный. Числа обозначают фильмы, строковые ключи — сериалы и сезоны.
 const collectionForm = document.getElementById("admin-collection-form");
 const collectionFields = document.getElementById("admin-collection-fields");
 const collectionName = document.getElementById("admin-collection-name");
@@ -11,6 +11,7 @@ const collectionCount = document.getElementById("admin-collection-count");
 const newCollectionButton = document.getElementById("admin-collection-new");
 const collectionsStatus = document.getElementById("admin-collections-status");
 let collectionFilms = [];
+let collectionShows = [];
 let editingCollectionId = null;
 let draftCollectionId = null;
 let selectedCollectionFilms = [];
@@ -108,7 +109,7 @@ function renderAdminCollectionOrder() {
     if (selectedCollectionFilms.length > 1 && window.Sortable) {
       const handle = document.createElement("span");
       handle.className = "admin-collection-drag-handle";
-      handle.title = "Перетащить фильм";
+      handle.title = "Перетащить карточку";
       handle.setAttribute("aria-hidden", "true");
       handle.textContent = "⠿";
       row.append(handle);
@@ -156,7 +157,7 @@ function renderAdminCollectionOrder() {
       forceFallback: true,
       fallbackTolerance: 4,
       onEnd() {
-        selectedCollectionFilms = collectionSortable.toArray().map(Number);
+        selectedCollectionFilms = collectionSortable.toArray().map(id => id.includes(":") ? id : Number(id));
         queueMicrotask(renderAdminCollectionOrder);
       },
     });
@@ -164,6 +165,7 @@ function renderAdminCollectionOrder() {
 }
 
 function renderAdminCollectionFilms(films = collectionFilms) {
+  if (films !== collectionFilms) films = [...films, ...collectionShows];
   collectionFilms = films;
   const availableIds = new Set(films.map((film) => film.id));
   selectedCollectionFilms = selectedCollectionFilms.filter((id) => availableIds.has(id));
@@ -171,21 +173,20 @@ function renderAdminCollectionFilms(films = collectionFilms) {
   collectionFilmList.replaceChildren();
   for (const film of films) {
     const id = film.id;
-    const selected = selectedCollectionFilms.includes(id);
+    const selected = selectedCollectionFilms.includes(id) ||
+      (film.season && selectedCollectionFilms.includes("series:" + film.ref.id));
     if (!selected && !matchesSearch(film, collectionSearch.value)) continue;
     const label = document.createElement("label");
     label.className = "admin-collection-film";
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.checked = selected;
+    const index = collectionFilmList.childElementCount;
+    checkbox.checked = Boolean(selected);
     checkbox.addEventListener("change", () => {
-      if (checkbox.checked) selectedCollectionFilms.push(id);
-      else {
-        selectedCollectionFilms = selectedCollectionFilms.filter((selectedId) => selectedId !== id);
-        standaloneCollectionFilms.delete(id);
-      }
-      updateAdminCollectionCount();
-      renderAdminCollectionOrder();
+      selectedCollectionFilms = changeCollectionItems(selectedCollectionFilms, standaloneCollectionFilms,
+        id, checkbox.checked, [...availableIds]);
+      renderAdminCollectionFilms();
+      collectionFilmList.querySelectorAll("input")[index]?.focus({ preventScroll: true });
     });
     const title = document.createElement("span");
     title.textContent = film.title;
@@ -198,7 +199,7 @@ function renderAdminCollectionFilms(films = collectionFilms) {
   if (!collectionFilmList.childElementCount) {
     const empty = document.createElement("p");
     empty.className = "admin-muted admin-collection-empty";
-    empty.textContent = "Фильмы не найдены.";
+    empty.textContent = "Совпадений нет.";
     collectionFilmList.append(empty);
   }
   updateAdminCollectionCount();
@@ -216,9 +217,10 @@ function editAdminCollection(id = null, collection = {}) {
   collectionIcon.reset(collection.iconUrl);
   collectionCover.reset(collection.coverUrl);
   collectionSearch.value = "";
-  selectedCollectionFilms = orderCollectionFilms(collectionFilms, collection.films).map((film) => film.id);
-  standaloneCollectionFilms = new Map(Object.entries(collection.standaloneFilms || {})
-    .map(([id, value]) => [Number(id), value]));
+  const { order, flags } = collectionItems(collection);
+  selectedCollectionFilms = orderCollectionFilms(collectionFilms, order).map((film) => film.id);
+  standaloneCollectionFilms = new Map(Object.entries(flags)
+    .map(([id, value]) => [id.includes(":") ? id : Number(id), value]));
   document.getElementById("admin-collection-legend").textContent =
     id ? "Редактирование коллекции" : "Новая коллекция";
   newCollectionButton.hidden = !id;
@@ -228,7 +230,13 @@ function editAdminCollection(id = null, collection = {}) {
 async function loadAdminCollections() {
   const list = document.getElementById("admin-collections-list");
   try {
-    const snapshot = await firebase.database().ref("collections").once("value");
+    const db = firebase.database();
+    const [snapshot, cards] = await Promise.all([db.ref("collections").once("value"), collectionSeriesCards(db)]);
+    collectionShows = cards.map(card => ({
+      ...card, originalTitle: card.series.originalTitle,
+      title: card.title + " · " + seriesCardFacts(card).label,
+    }));
+    if (collectionFilmsReady) renderAdminCollectionFilms(collectionFilms.filter(item => !item.series));
     list.replaceChildren();
     snapshot.forEach((entry) => {
       const collection = entry.val();
@@ -295,8 +303,7 @@ collectionForm.addEventListener("submit", async (event) => {
     collectionName.focus();
     return;
   }
-  const films = Object.fromEntries(selectedCollectionFilms.map((id, index) => [id, index]));
-  const standaloneFilms = Object.fromEntries([...standaloneCollectionFilms].filter(([id]) => Object.hasOwn(films, id)));
+  const items = serializeCollectionItems(selectedCollectionFilms, standaloneCollectionFilms);
   const type = collectionType.value;
   const description = collectionDescription.value.trim();
   const showOnHome = collectionShowOnHome.checked;
@@ -315,13 +322,13 @@ collectionForm.addEventListener("submit", async (event) => {
       return;
     }
     collectionsStatus.textContent = "Сохранение…";
-    const record = { name, type, description: description || null, showOnHome, iconUrl, coverUrl, films, standaloneFilms };
+    const record = { name, type, description: description || null, showOnHome, iconUrl, coverUrl, ...items };
     await entry.set(record);
     collectionsStatus.textContent = "Коллекция сохранена.";
     editAdminCollection(entry.key, record);
     await loadAdminCollections();
   } catch {
-    collectionsStatus.textContent = "Не удалось сохранить коллекцию. Обновите список фильмов и повторите попытку.";
+    collectionsStatus.textContent = "Не удалось сохранить коллекцию. Обновите каталог и повторите попытку.";
   } finally {
     savingCollection = false;
     collectionSortable?.option("disabled", false);

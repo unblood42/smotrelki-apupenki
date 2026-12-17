@@ -48,7 +48,7 @@
     <main class="catalog-page">
       <section class="catalog-section catalog-section-home" aria-labelledby="catalog-title">
         <div class="catalog-heading">
-          <h2 id="catalog-title">Каталог фильмов</h2>
+          <h2 id="catalog-title">Каталог</h2>
           <div class="catalog-heading-actions">
             <a class="theme-button theme-button--glass" href="collections.html">Все коллекции</a>
             <div id="suggest-slot"></div>
@@ -57,11 +57,16 @@
 
         <div id="catalog-search-slot">
           <div class="catalog-filters catalog-filters--home" id="catalog-filter-panel">
+            <div class="catalog-types" role="group" aria-label="Что показывать в каталоге">
+              <button type="button" data-catalog-type="all" aria-pressed="true">Всё</button>
+              <button type="button" data-catalog-type="film" aria-pressed="false">Фильмы</button>
+              <button type="button" data-catalog-type="series" aria-pressed="false">Сериалы</button>
+            </div>
             <div class="catalog-search-row" role="search" aria-label="Поиск по каталогу">
               <div class="search-wrapper">
                 <i class="fas fa-search search-icon" aria-hidden="true"></i>
-                <input type="search" id="search-input" aria-label="Поиск фильмов и франшиз"
-                  placeholder="Фильм, франшиза или режиссёр" />
+                <input type="search" id="search-input" aria-label="Поиск по названию, франшизе, режиссёру или создателю сериала"
+                  placeholder="Фильм, сериал или франшиза" />
                 <button type="button" class="search-clear" id="search-clear" aria-label="Очистить поиск">×</button>
               </div>
               <div class="catalog-toolbar-actions">
@@ -148,6 +153,7 @@
           </div>
         </section>
 
+        <p id="catalog-notice" class="catalog-status" role="status" hidden></p>
         <div class="films-grid catalog-grid" id="films-container"></div>
       </section>
     </main>
@@ -180,6 +186,11 @@
 
     <script src="shared/shared.js"></script>
     <script src="shared/auth.js"></script>
+    <script src="shared/collection-items.js"></script>
+    <script src="shared/watched.js"></script>
+    <script src="shared/content.js"></script>
+    <script src="shared/series-marks.js"></script>
+    <script src="features/catalog/series-cards.js"></script>
     <script src="features/catalog/suggest.js"></script>
     <script src="features/activity/recent-reviews.js"></script>
     <script src="features/catalog/collection-card.js"></script>

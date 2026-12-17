@@ -950,6 +950,50 @@ input[type="checkbox"]:disabled {
   border-radius: 10px;
 }
 
+body:not(.user-logged-in) .film-watch-toggle {
+  display: none;
+}
+
+.film-watch-toggle:not(.theme-button) {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--theme-control-border);
+  background: var(--glass-panel-background);
+  color: var(--theme-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.film-watch-toggle[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.film-watch-toggle[aria-pressed="true"] circle {
+  fill: var(--theme-surface);
+}
+
+.film-watch-toggle:focus-visible {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}
+
+button.film-watch-toggle:not(:disabled):hover {
+  background: var(--theme-secondary-hover);
+  color: var(--theme-accent);
+}
+
+button.film-watch-toggle[aria-pressed="true"],
+button.film-watch-toggle[aria-pressed="true"]:hover {
+  color: var(--theme-accent);
+  border-color: var(--theme-accent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--theme-accent) 24%, transparent), transparent),
+    var(--glass-panel-background);
+}
+
 .favorite-btn {
   background: none;
   border: none;
@@ -3210,4 +3254,16 @@ input[type="checkbox"]:disabled {
   .films-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* В узкой шапке оставляем имя в меню профиля и в доступном названии кнопки. */
+@media (max-width: 480px) {
+  .header-profile #user-email {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .header-logo { font-size: .88rem; }
 }

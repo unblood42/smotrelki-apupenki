@@ -522,6 +522,25 @@
   overflow-wrap: anywhere;
 }
 
+.wheel-page .film-watch-toggle {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+}
+
+.user-logged-in .wheel-collection-members li {
+  flex-wrap: wrap;
+}
+
+.user-logged-in .wheel-collection-members li > span {
+  flex-basis: 100%;
+}
+
+.user-logged-in .wheel-page .film-actions {
+  flex-wrap: wrap;
+}
+
 .wheel-page .film-actions {
   gap: 4px;
   padding-top: 7px;

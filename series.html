@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru" class="site-theme">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>О сериале</title>
+    <script src="shared/theme.js"></script>
+    <script defer src="shared/typing-effect.js"></script>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <link rel="stylesheet" href="styles/themed-ui.css" />
+    <link rel="stylesheet" href="styles/pages/film.css" />
+    <link rel="stylesheet" href="styles/pages/series.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <link
+      rel="preconnect"
+      href="https://tmdb-proxy.agreeniaev17.workers.dev"
+      crossorigin
+    />
+  </head>
+
+  <body>
+    <header class="header" id="main-header">
+      <h1>🍿 Апупенные смотрелки</h1>
+      <nav>
+        <a href="index.html">Назад к списку</a>
+        <a href="music.html">Плейлист</a>
+        <a href="wheel.html">Колесо</a>
+        <a href="marathons.html">Марафоны</a>
+        <span id="user-email" style="color: white; margin-right: 10px"></span>
+        <button id="auth-button" class="filter-btn">Войти</button>
+      </nav>
+    </header>
+
+    <main class="series-page">
+      <div class="film-detail" id="series-detail"><p role="status">Загружаем сериал…</p></div>
+      <dialog id="series-player" aria-label="Просмотр">
+        <form method="dialog"><button class="theme-button theme-button--glass">Закрыть</button></form>
+      </dialog>
+    </main>
+
+    <footer class="footer">
+      <p>Сделано с ❤️ для друзей</p>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-database-compat.js"></script>
+
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyCJ1zwkcRLh52PCgJKy0gs5h5AcX2ymN40",
+        authDomain: "smotrelki-apupenki.firebaseapp.com",
+        databaseURL: "https://smotrelki-apupenki-default-rtdb.firebaseio.com",
+        projectId: "smotrelki-apupenki",
+        storageBucket: "smotrelki-apupenki.firebasestorage.app",
+        messagingSenderId: "818647276094",
+        appId: "1:818647276094:web:510004f72df788c6e68f6f",
+      };
+      firebase.initializeApp(firebaseConfig);
+    </script>
+
+    <script src="shared/shared.js"></script>
+    <script src="shared/auth.js"></script>
+    <script src="shared/content.js"></script>
+    <script src="shared/series-marks.js"></script>
+    <script src="features/film/comments.js"></script>
+    <script src="shared/reviews.js"></script>
+    <script src="shared/viewing.js"></script>
+    <script src="features/catalog/series-cards.js"></script>
+    <script src="features/series/page.js"></script>
+  </body>
+</html>

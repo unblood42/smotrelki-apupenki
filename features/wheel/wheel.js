@@ -89,6 +89,7 @@ function createWheelCollectionCard(entry, expanded) {
               data-exclude-franchise="${escapeHtml(entry.collectionId)}">Исключить франшизу целиком</button>` : ""}
           <ul>${entry.members.map((film) => `
             <li><span>${escapeHtml(film.title)}</span>
+              ${filmWatchStatus.button(film)}
               <button type="button" class="exclude-btn theme-button" data-film-id="${film.id}"
                 aria-label="Исключить из колеса: ${escapeHtml(film.title)}">×</button></li>`).join("")}</ul>
         </details>
@@ -117,6 +118,7 @@ function createFilmCard(film) {
             <div class="film-genres">${genresHtml}</div>
             <div class="film-actions">
                 <span class="film-duration film-rating"><i class="far fa-clock"></i> ${durationText}</span>
+                ${filmWatchStatus.button(film)}
                 <button type="button" class="exclude-btn theme-button" data-film-id="${film.id}" aria-label="Исключить из колеса: ${safeTitle}" title="Исключить из колеса">
                     <span aria-hidden="true">×</span>
                 </button>
