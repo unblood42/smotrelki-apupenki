@@ -48,7 +48,7 @@
 
         <div class="pool-modal-toolbar">
           <div class="pool-modal-search">
-            <i class="fas fa-search" aria-hidden="true"></i>
+            <span class="search-icon" aria-hidden="true"></span>
             <input
               type="text"
               id="pool-search-input"
@@ -101,54 +101,47 @@
 
     <main class="wheel-page">
       <h1>Колесо фильмов</h1>
-      <!-- Фильтры (аналогично главной, но с добавлением фильтра по длительности) -->
       <div class="filters">
-        <!-- Только нужные фильтры: годы, длительность, жанры и кнопка сброса -->
-        <div
-          class="filter-row row-middle"
-        >
-          <div class="year-filter" role="group" aria-label="Годы выпуска">
-            <input
-              type="number"
-              id="year-from"
-              class="year-input"
-              aria-label="Год от" placeholder="Год от"
-              min="1900"
-              max="2030"
-            />
-            <input
-              type="number"
-              id="year-to"
-              class="year-input"
-              aria-label="Год до" placeholder="Год до"
-              min="1900"
-              max="2030"
-            />
-            <button class="theme-button theme-button--glass" id="apply-year-filter">
-              Применить
-            </button>
-          </div>
-          <div class="duration-filter" role="group" aria-label="Длительность фильма">
-            <input
-              type="number"
-              id="duration-min"
-              class="year-input duration-input"
-              aria-label="Мин от" placeholder="Мин от"
-              min="0"
-              step="5"
-            />
-            <input
-              type="number"
-              id="duration-max"
-              class="year-input duration-input"
-              aria-label="Мин до" placeholder="Мин до"
-              min="0"
-              step="5"
-            />
-            <button class="theme-button theme-button--glass" id="apply-duration-filter">
-              Применить
-            </button>
-          </div>
+        <div class="filter-row">
+          <form id="wheel-ranges" novalidate>
+            <div class="year-filter" role="group" aria-label="Годы выпуска">
+              <input
+                type="number"
+                id="year-from"
+                class="year-input"
+                aria-label="Год от" placeholder="Год от"
+                min="1900"
+                max="2030"
+              />
+              <input
+                type="number"
+                id="year-to"
+                class="year-input"
+                aria-label="Год до" placeholder="Год до"
+                min="1900"
+                max="2030"
+              />
+            </div>
+            <div class="duration-filter" role="group" aria-label="Длительность фильма">
+              <input
+                type="number"
+                id="duration-min"
+                class="year-input duration-input"
+                aria-label="Мин от" placeholder="Мин от"
+                min="0"
+                step="5"
+              />
+              <input
+                type="number"
+                id="duration-max"
+                class="year-input duration-input"
+                aria-label="Мин до" placeholder="Мин до"
+                min="0"
+                step="5"
+              />
+            </div>
+            <button type="submit" class="theme-button theme-button--glass">Применить</button>
+          </form>
           <div class="genre-filter">
             <button class="theme-button theme-button--glass genre-filter-btn" aria-controls="wheel-genre-dropdown" aria-expanded="false">
               Жанры <span class="disclosure-chevron" aria-hidden="true"></span>
@@ -163,6 +156,7 @@
               <button class="genre-clear theme-button theme-button--glass">Сбросить жанры</button>
             </div>
           </div>
+          <button class="theme-button theme-button--glass" id="favorites-filter" aria-pressed="false">Только избранное</button>
           <button class="theme-button theme-button--glass" id="reset-filters">Сбросить фильтры</button>
         </div>
       </div>
@@ -291,7 +285,7 @@
             <div class="available-films-header">
               <h3>Доступно в колесе</h3>
               <div class="available-films-search">
-                <i class="fas fa-search"></i>
+                <span class="search-icon" aria-hidden="true"></span>
                 <input
                   type="text"
                   id="available-search-input"

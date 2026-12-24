@@ -190,6 +190,7 @@ let poolState = {
 };
 let wheelCollections = null;
 let wheelInitialized = false;
+let wheelLoadFailed = false;
 
 async function loadWheelCollections() {
   try {
@@ -362,6 +363,20 @@ function renderPoolModalList() {
   const container = document.getElementById("pool-modal-list");
   const searchInput = document.getElementById("pool-search-input");
   if (!container) return;
+
+  for (const id of ["pool-random-btn", "pool-clear-btn", "pool-save-btn"]) {
+    document.getElementById(id).disabled = !wheelInitialized;
+  }
+  if (!wheelInitialized) {
+    const message = document.createElement("p");
+    message.className = "pool-modal-empty";
+    message.setAttribute("role", "status");
+    message.textContent = wheelLoadFailed
+      ? "Не удалось загрузить фильмы. Обновите страницу."
+      : "Загружаем участников…";
+    container.replaceChildren(message);
+    return;
+  }
 
   const query = (searchInput?.value || "").trim().toLowerCase();
   const onlySelected = document.getElementById("pool-only-selected")?.getAttribute("aria-pressed") === "true";
@@ -857,6 +872,15 @@ function setWheelReady() {
   spinBtn.innerHTML = wheelPool.length ? '<i class="fas fa-sync-alt"></i> Крутить!' : "Нет участников";
 }
 
+function refreshOpenPool() {
+  if (document.getElementById("pool-modal").style.display !== "flex") return;
+  const focusedKey = document.activeElement?.dataset.entryKey;
+  renderPoolModalList();
+  if (focusedKey) {
+    document.querySelector(`#pool-modal-list [data-entry-key="${CSS.escape(focusedKey)}"]`)?.focus({ preventScroll: true });
+  }
+}
+
 function refreshWheel() {
   if (!wheelInitialized) return;
   cancelSpin();
@@ -865,6 +889,7 @@ function refreshWheel() {
   renderWheelStage(pool);
   renderPoolControls(pool);
   renderAvailableFilms(pool);
+  refreshOpenPool();
   setWheelReady();
 }
 
@@ -966,6 +991,9 @@ document.addEventListener("DOMContentLoaded", function () {
   if (narrowWheel.matches) placeWheelSettings();
   narrowWheel.addEventListener("change", placeWheelSettings);
 
+  filterStateKey = "wheelFilterState";
+  loadFilterState();
+  loadPoolState();
   const filmsContainer = document.getElementById("films-container");
   const stageSkeleton = document.getElementById("wheel-stage-skeleton");
   renderSkeletons(filmsContainer, 5);
@@ -988,19 +1016,10 @@ document.addEventListener("DOMContentLoaded", function () {
         window.onFilmsLoaded();
       }
 
-      loadFilterState();
       populateGenreList();
       syncGenreCheckboxes();
 
-      const yearFromInput = document.getElementById("year-from");
-      const yearToInput = document.getElementById("year-to");
-      if (yearFromInput) yearFromInput.value = yearFrom;
-      if (yearToInput) yearToInput.value = yearTo;
-
       renderExcludedList();
-
-      // Пул
-      loadPoolState();
       wheelInitialized = true;
       updateFilteredFilms(refreshWheel);
 
@@ -1032,6 +1051,7 @@ document.addEventListener("DOMContentLoaded", function () {
         updateFilteredFilms(() => {
           const pool = getActivePool();
           renderAvailableFilms(pool);
+          refreshOpenPool();
           if (!isSpinning && !document.getElementById("wheel-result")?.classList.contains("is-visible")) {
             renderWheelStage(pool);
             renderPoolControls(pool);
@@ -1043,6 +1063,8 @@ document.addEventListener("DOMContentLoaded", function () {
     })
     .catch((error) => {
       wheelInitialized = false;
+      wheelLoadFailed = true;
+      refreshOpenPool();
       console.error("Ошибка загрузки фильмов:", error);
       const status = document.getElementById("wheel-pool-status");
       status.textContent = "Не удалось загрузить фильмы. Попробуйте обновить страницу.";
@@ -1057,38 +1079,30 @@ document.addEventListener("DOMContentLoaded", function () {
   // ---------- Фильтры ----------
   const yearFromInput = document.getElementById("year-from");
   const yearToInput = document.getElementById("year-to");
-  const applyYearBtn = document.getElementById("apply-year-filter");
-  if (applyYearBtn) {
-    applyYearBtn.addEventListener("click", () => {
-      yearFrom = yearFromInput ? yearFromInput.value : "";
-      yearTo = yearToInput ? yearToInput.value : "";
-      saveFilterState();
-      updateFilteredFilms(refreshWheel);
-    });
-  }
-  [yearFromInput, yearToInput].forEach((input) => {
-    if (input) {
-      input.addEventListener("keypress", (e) => {
-        if (e.key === "Enter" && applyYearBtn) applyYearBtn.click();
-      });
-    }
-  });
-
   const minDurInput = document.getElementById("duration-min");
   const maxDurInput = document.getElementById("duration-max");
-  const applyDurBtn = document.getElementById("apply-duration-filter");
-  if (applyDurBtn) {
-    applyDurBtn.addEventListener("click", () => {
-      const min = minDurInput ? parseInt(minDurInput.value, 10) : null;
-      const max = maxDurInput ? parseInt(maxDurInput.value, 10) : null;
-      if (min || max) {
-        durationFilter = { min: min || 0, max: max || 999 };
-      } else {
-        durationFilter = null;
-      }
-      updateFilteredFilms(refreshWheel);
-    });
-  }
+  const favoritesBtn = document.getElementById("favorites-filter");
+  yearFromInput.value = yearFrom;
+  yearToInput.value = yearTo;
+  favoritesBtn.setAttribute("aria-pressed", String(showOnlyFavorites));
+
+  document.getElementById("wheel-ranges").addEventListener("submit", (event) => {
+    event.preventDefault();
+    yearFrom = yearFromInput.value;
+    yearTo = yearToInput.value;
+    const min = minDurInput.valueAsNumber || 0;
+    const max = maxDurInput.valueAsNumber || 0;
+    durationFilter = min || max ? { min, max: max || Infinity } : null;
+    saveFilterState();
+    updateFilteredFilms(refreshWheel);
+  });
+
+  favoritesBtn.addEventListener("click", () => {
+    showOnlyFavorites = !showOnlyFavorites;
+    favoritesBtn.setAttribute("aria-pressed", String(showOnlyFavorites));
+    saveFilterState();
+    updateFilteredFilms(refreshWheel);
+  });
 
   const genreFilterBtn = document.querySelector(".genre-filter-btn");
   const genreDropdown = document.querySelector(".genre-dropdown");
@@ -1140,6 +1154,8 @@ document.addEventListener("DOMContentLoaded", function () {
       if (minDurInput) minDurInput.value = "";
       if (maxDurInput) maxDurInput.value = "";
       durationFilter = null;
+      showOnlyFavorites = false;
+      favoritesBtn.setAttribute("aria-pressed", "false");
       activeGenres = [];
       syncGenreCheckboxes();
       saveFilterState();

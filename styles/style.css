@@ -508,15 +508,30 @@ html {
   transform: none;
 }
 
-.search-wrapper .search-icon {
+.search-icon {
   position: absolute;
-  left: 15px;
+  left: 13px;
   top: 50%;
-  transform: translateY(-50%);
-  color: #94a3b8;
-  font-size: 1rem;
+  transform: translateY(-60%);
+  color: var(--theme-muted);
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
   pointer-events: none;
   z-index: 2;
+}
+
+.search-icon::after {
+  content: "";
+  position: absolute;
+  top: 90%;
+  left: 90%;
+  width: 7px;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+  transform-origin: left center;
 }
 
 #search-input {
@@ -2050,15 +2065,6 @@ button.film-watch-toggle[aria-pressed="true"]:hover {
   flex: 1;
 }
 
-.pool-modal-search i {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #94a3b8;
-  pointer-events: none;
-}
-
 .pool-modal-search input {
   width: 100%;
   padding: 10px 14px 10px 38px;
@@ -2325,16 +2331,6 @@ button.film-watch-toggle[aria-pressed="true"]:hover {
   position: relative;
   flex: 0 1 260px;
   min-width: 200px;
-}
-
-.available-films-search i.fa-search {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #94a3b8;
-  pointer-events: none;
-  font-size: 0.9rem;
 }
 
 #available-search-input {

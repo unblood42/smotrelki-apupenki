@@ -66,6 +66,12 @@
   min-height: 44px;
 }
 
+#wheel-ranges {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .wheel-page .year-input {
   width: 78px;
   padding-inline: 6px;
@@ -687,10 +693,20 @@
     grid-template-columns: auto 1fr;
   }
 
-  .wheel-settings :is(.year-filter, .duration-filter) {
+  #wheel-ranges {
     display: grid;
     grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+
+  #wheel-ranges button {
+    grid-area: 1 / 2 / 3;
+  }
+
+  .wheel-settings :is(.year-filter, .duration-filter) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .wheel-settings .year-input {
@@ -707,7 +723,7 @@
   }
 
   .wheel-settings #reset-filters {
-    justify-self: end;
+    grid-column: 1 / -1;
     margin-inline-start: 0;
   }
 
@@ -763,7 +779,7 @@
     grid-column: 1 / -1;
   }
 
-  .pool-modal .pool-modal-search i {
+  .pool-modal .pool-modal-search .search-icon {
     left: 10px;
   }
 
