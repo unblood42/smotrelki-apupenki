@@ -497,6 +497,17 @@
   padding-top: 10px;
 }
 .profile-settings-page button[type="submit"] { justify-self: start; }
+.settings-apply { justify-self: start; min-width: 9rem; }
+.settings-apply.is-applied:disabled {
+  background: linear-gradient(120deg, #10c887, #00af71);
+  border-color: #12be80;
+  color: #071d17;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settings-apply.is-applied { animation: settings-confirm 0.25s ease-out; }
+  @keyframes settings-confirm { from { opacity: 0.65; transform: scale(0.96); } }
+}
 .profile-skeleton .skeleton-line {
   display: block;
   width: 100%;

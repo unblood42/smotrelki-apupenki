@@ -613,6 +613,8 @@ function trackCardCrossings(element, start, end, lastCard) {
   const clock = new Animation(timing);
   const direction = Math.sign(end - start);
   let previous = Math.floor(direction * start + 1e-6);
+  const isReel = element.id === "wheel-reel";
+  let nextTick = 0;
   function tick() {
     if (!isSpinning || transition.playState === "idle") return;
     clock.currentTime = transition.currentTime ?? 0;
@@ -620,7 +622,16 @@ function trackCardCrossings(element, start, end, lastCard) {
     const position = start + progress * (end - start);
     const current = Math.floor(Math.min(direction * position, direction * lastCard) + 1e-6);
     const crossed = current - previous;
-    for (let i = 0; i < crossed; i++) clicks.play(i * 0.012 / crossed, crossed);
+    if (isReel) {
+      // Merge dense bursts while the reel is fast. Always mark the winning card.
+      const now = performance.now();
+      if (crossed > 0 && (now >= nextTick || current === direction * lastCard)) {
+        clicks.play(0, 1);
+        nextTick = now + 42 + Math.random() * 12;
+      }
+    } else {
+      for (let i = 0; i < crossed; i++) clicks.play(i * 0.012 / crossed, crossed);
+    }
     previous = current;
     if (transition.playState !== "finished" && current < direction * lastCard) {
       clickFrame = requestAnimationFrame(tick);

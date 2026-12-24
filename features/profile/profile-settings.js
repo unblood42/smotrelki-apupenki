@@ -8,6 +8,79 @@ const settingsHandle = document.getElementById("settings-handle");
 const settingsSignIn = document.getElementById("settings-sign-in");
 let settingsDraft;
 let settingsLoad = 0;
+const profileApply = settingsForm.querySelector(".settings-apply");
+let savedProfile;
+
+function updateApplyButton(button, changed, applied = false) {
+  clearTimeout(button.hideTimer);
+  button.hidden = !changed && !applied;
+  button.disabled = !changed;
+  button.classList.toggle("is-applied", applied);
+  button.textContent = applied ? "✓ Применено" : "Применить";
+  if (applied) button.hideTimer = setTimeout(() => { button.hidden = true; }, 1800);
+}
+
+function profileValues() {
+  return [settingsNickname.value.trim(), normalizeProfileHandle(settingsHandle.value) || "",
+    settingsPhrase.value.trim(), settingsDraft.avatar, settingsDraft.banner];
+}
+
+function profileChanged() {
+  return settingsDraft && profileValues().some((value, index) => value !== savedProfile[index]);
+}
+
+function refreshProfileButton() {
+  if (settingsDraft) updateApplyButton(profileApply, profileChanged());
+}
+
+settingsForm.addEventListener("input", refreshProfileButton);
+
+document.addEventListener("DOMContentLoaded", () => {
+  const panel = settingsShell.querySelector('[data-settings-panel="appearance"]');
+  const button = panel.querySelector(".settings-apply");
+  const controls = new Map([
+    ["smotrelki-theme", panel.querySelector("[data-theme-control]")],
+    ["smotrelki-typing-motion", panel.querySelector("[data-typing-motion]")],
+    ["smotrelki-typing-sound", panel.querySelector("[data-typing-sound]")],
+    ["smotrelki-typing-volume", panel.querySelector("[data-typing-volume]")],
+    ["smotrelki-spin-sound", panel.querySelector("[data-spin-sound]")],
+    ["smotrelki-spin-volume", panel.querySelector("[data-spin-volume]")],
+  ]);
+  function valueOf(control) {
+    if (control.type === "checkbox") return control.checked ? "on" : "off";
+    return control.value;
+  }
+  const saved = new Map();
+  for (const [key, control] of controls) saved.set(key, valueOf(control));
+  function refresh() {
+    const changed = [...controls].some(([key, control]) => saved.get(key) !== valueOf(control));
+    updateApplyButton(button, changed);
+  }
+  panel.addEventListener("input", (event) => {
+    if (event.target.id !== "settings-typing-preview") refresh();
+  });
+  panel.addEventListener("change", (event) => {
+    if (event.target.id !== "settings-typing-preview") refresh();
+  });
+  document.addEventListener("theme-saved", (event) => {
+    saved.set("smotrelki-theme", event.detail);
+    refresh();
+  });
+  button.addEventListener("click", () => {
+    try {
+      for (const [key, control] of controls) {
+        const value = valueOf(control);
+        if (saved.get(key) === value) continue;
+        localStorage.setItem(key, value);
+        saved.set(key, value);
+      }
+      updateApplyButton(button, false, true);
+    } catch {
+      refresh();
+      showProfileToast("Не удалось сохранить оформление в браузере.");
+    }
+  });
+});
 
 firebase.auth().onAuthStateChanged(async (user) => {
   const load = ++settingsLoad;
@@ -28,6 +101,8 @@ firebase.auth().onAuthStateChanged(async (user) => {
     settingsNickname.value = profile.nickname || "";
     settingsPhrase.value = profile.phrase || "";
     settingsHandle.value = profile.handle || "";
+    savedProfile = profileValues();
+    refreshProfileButton();
     settingsNickname.placeholder = getUserDisplayInfo(user.uid, profile).name;
     renderSettingsImages();
     setSettingsStatus("");
@@ -99,6 +174,7 @@ function editSettingsImage(kind, image) {
 function setSettingsImage(kind, value) {
   if (!settingsDraft) return;
   settingsDraft[kind] = value;
+  refreshProfileButton();
   renderSettingsImages();
 }
 
@@ -141,8 +217,9 @@ async function saveSettingsProfile(draft, { nickname, handle, phrase }) {
 settingsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const draft = settingsDraft;
-  if (!draft || settingsForm.inert) return;
+  if (!draft || settingsForm.inert || !profileChanged()) return;
   settingsForm.inert = true;
+  profileApply.textContent = "Сохраняем…";
   const nickname = settingsNickname.value.trim() || null;
   const handle = normalizeProfileHandle(settingsHandle.value) || null;
   const phrase = settingsPhrase.value.trim() || null;
@@ -157,10 +234,12 @@ settingsForm.addEventListener("submit", async (event) => {
     settingsHandle.value = handle || "";
     settingsPhrase.value = phrase || "";
     cacheProfile(draft.uid, { ...draft.profile, nickname, handle, phrase, avatar: draft.avatar });
-    showProfileToast("Профиль сохранён.");
+    savedProfile = profileValues();
+    updateApplyButton(profileApply, false, true);
   } catch {
     if (settingsDraft === draft) showProfileToast("Не удалось сохранить профиль. Попробуй ещё раз.");
   } finally {
     settingsForm.inert = false;
+    if (settingsDraft === draft && !profileApply.classList.contains("is-applied")) refreshProfileButton();
   }
 });

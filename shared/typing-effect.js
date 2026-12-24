@@ -19,11 +19,6 @@
     motionControl.addEventListener("change", () => {
       typingMotionEnabled = motionControl.checked;
       if (!typingMotionEnabled) clearWave();
-      try {
-        localStorage.setItem(preferenceKey, typingMotionEnabled ? "on" : "off");
-      } catch {
-        // The selection still applies to the current page.
-      }
     });
   }
   setupSound("typing", 65);
@@ -94,13 +89,6 @@
         volume = volumeControl.valueAsNumber;
         showVolume();
       });
-      volumeControl.addEventListener("change", () => {
-        try {
-          localStorage.setItem(volumeKey, String(volume));
-        } catch {
-          // The selection still applies to the current page.
-        }
-      });
     }
 
     if (soundControl) {
@@ -109,11 +97,6 @@
       soundControl.addEventListener("change", (event) => {
         enabled = soundControl.checked;
         if (volumeControl) volumeControl.disabled = !enabled;
-        try {
-          localStorage.setItem(soundKey, enabled ? "on" : "off");
-        } catch {
-          // The selection still applies to the current page.
-        }
         if (enabled && event.isTrusted) {
           Promise.resolve().then(prepareAudio).then(loadSamples).catch(() => {});
         }

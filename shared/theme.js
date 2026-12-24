@@ -20,11 +20,13 @@
     });
   }
 
-  function applyTheme(selected) {
+  function applyTheme(selected, preview = false) {
     root.dataset.theme = selected;
     syncThemeControls();
+    if (preview) return;
     try {
       localStorage.setItem(key, selected);
+      document.dispatchEvent(new CustomEvent("theme-saved", { detail: selected }));
     } catch {
       // The selection applies to the current page.
     }
@@ -32,7 +34,7 @@
 
   document.addEventListener("DOMContentLoaded", syncThemeControls);
   document.addEventListener("change", (event) => {
-    if (event.target.matches("select[data-theme-control]")) applyTheme(event.target.value);
+    if (event.target.matches("select[data-theme-control]")) applyTheme(event.target.value, true);
   });
   document.addEventListener("click", (event) => {
     const choice = event.target.closest("button[data-theme-choice]");
