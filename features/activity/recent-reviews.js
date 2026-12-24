@@ -57,27 +57,26 @@ function renderRecentCard(item) {
   const { name: author, initials } = getUserDisplayInfo(item.uid);
   const dateStr = recentFormatDate(item.createdAt);
 
-  // Плашка оценки (если есть)
-  let ratingHtml = "";
-  if (item.ratingSnapshot) {
-    const breakdown = [
-      `Сценарий: ${item.ratingSnapshot.s1}`,
-      `Режиссура: ${item.ratingSnapshot.s2}`,
-      `Визуал: ${item.ratingSnapshot.s3}`,
-      `Актёры: ${item.ratingSnapshot.s4}`,
-      `Жанр: ${item.ratingSnapshot.s5}`,
-      `Впечатление: ${item.ratingSnapshot.m}`,
-    ].join("\n");
+  const rating = item.ratingSnapshot;
+  const text = item.text?.trim();
+  const criteria = [
+    ["Сценарий", "s1"], ["Режиссура", "s2"], ["Визуал", "s3"],
+    ["Актёры", "s4"], ["Жанр", "s5"], ["Впечатление", "m"],
+  ];
+  const ratingHtml = rating ? renderCatalogScore(rating.total, "Оценка пользователя", "users",
+    criteria.map(([label, key]) => `${label}: ${rating[key]}`).join("\n")) : "";
 
-    ratingHtml = renderCatalogScore(item.ratingSnapshot.total, "Оценка пользователя", "users", breakdown);
-  }
-
-  // Текст (если есть)
   let textHtml = "";
-  if (item.text) {
-    textHtml = `<div class="recent-card-text">${escapeHtml(item.text)}</div>`;
-  } else if (item.ratingSnapshot) {
-    textHtml = `<div class="recent-card-text recent-card-text-muted">поставил оценку</div>`;
+  if (text) {
+    textHtml = `<div class="recent-card-text">${escapeHtml(text)}</div>`;
+  } else if (rating) {
+    textHtml = `<div class="rating-breakdown-grid" role="group" aria-label="Оценка по критериям">
+      ${criteria.map(([label, key]) => `
+        <div class="rating-breakdown-cell rating-breakdown-cell-${key === "m" ? "subj" : "base"}">
+          <span class="rating-breakdown-label">${label}</span>
+          <span class="rating-circle rating-breakdown-value">${escapeHtml(String(rating[key] ?? "—"))}</span>
+        </div>`).join("")}
+    </div>`;
   }
 
   return `
@@ -85,14 +84,16 @@ function renderRecentCard(item) {
       <div class="recent-card-poster">${posterHtml}</div>
       <div class="recent-card-body">
         <div class="recent-card-film">
-          <span class="recent-card-film-title">${escapeHtml(filmTitle)}</span>
+          <span class="recent-card-film-title" title="${escapeHtml(filmTitle)}">${escapeHtml(filmTitle)}</span>
           ${filmYear ? `<span class="recent-card-film-year">${escapeHtml(String(filmYear))}</span>` : ""}
           ${ratingHtml}
         </div>
         <div class="recent-card-author">
           <div class="recent-card-avatar" data-profile-avatar aria-hidden="true">${escapeHtml(initials)}</div>
           <span data-profile-name data-profile-short>${escapeHtml(author)}</span>
-          <span class="recent-card-date">${escapeHtml(dateStr)}</span>
+          <span class="recent-card-date">${dateStr.startsWith("сегодня, ")
+            ? `<span class="recent-card-today">сегодня, </span>${escapeHtml(dateStr.slice(-5))}`
+            : escapeHtml(dateStr)}</span>
         </div>
         ${textHtml}
       </div>
