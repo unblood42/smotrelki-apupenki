@@ -417,22 +417,41 @@ input.theme-range[type="range"]::-moz-range-thumb {
   position: absolute;
   z-index: 1;
   overflow: hidden;
-  color: var(--theme-text);
+  color: transparent;
   pointer-events: none;
-}
-
-.is-typing {
-  --typing-input-color: transparent;
+  user-select: none;
 }
 
 .typing-field-line {
   position: absolute;
 }
 
-.typing-field-slot { color: transparent; }
+.typing-field-slot { visibility: hidden; }
+
+.site-theme .typing-field-text .typing-native-copy {
+  position: absolute;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  border: solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: none;
+  resize: none;
+  pointer-events: none;
+}
+
+.typing-native-copy::-webkit-scrollbar-thumb,
+.typing-native-copy::-webkit-scrollbar-track { background: transparent; }
+
+.site-theme :is(input, textarea).typing-active { -webkit-text-fill-color: transparent; }
 
 .typing-field-letter {
   position: absolute;
+  color: var(--theme-text);
   white-space: pre;
   --typing-glow-core: light-dark(rgb(65 75 177 / 72%), rgb(213 205 255 / 100%));
   --typing-glow-edge: light-dark(rgb(83 94 213 / 65%), rgb(139 151 255 / 96%));
@@ -448,7 +467,7 @@ input.theme-range[type="range"]::-moz-range-thumb {
   box-shadow: var(--text-field-bevel);
   -webkit-backdrop-filter: var(--glass-field-blur);
   backdrop-filter: var(--glass-field-blur);
-  color: var(--typing-input-color, var(--theme-text));
+  color: var(--theme-text);
   caret-color: var(--theme-text);
 
   &:is(textarea) { border-radius: 16px; }

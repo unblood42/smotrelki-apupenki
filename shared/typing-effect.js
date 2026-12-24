@@ -165,7 +165,7 @@
   function clearWave() {
     if (!wave) return;
     for (const glyph of wave.glyphs) glyph.animation.cancel();
-    wave.input.classList.remove("is-typing");
+    wave.input.classList.remove("typing-active");
     wave.overlay.remove();
     if (wave.positionedParent) wave.parent.classList.remove("typing-field-anchor");
     wave = null;
@@ -178,14 +178,23 @@
     overlay.setAttribute("aria-hidden", "true");
     const line = document.createElement("span");
     line.className = "typing-field-line";
-    overlay.append(line);
+    // Let the same native control lay out the existing text, including soft wraps.
+    const copy = document.createElement(input.localName);
+    if (input instanceof HTMLInputElement) copy.type = "text";
+    else copy.wrap = input.wrap;
+    copy.readOnly = true;
+    copy.setAttribute("form", "");
+    copy.inert = true;
+    copy.tabIndex = -1;
+    copy.className = "typing-native-copy";
+    overlay.append(copy, line);
     const positionedParent = getComputedStyle(parent).position === "static";
     if (positionedParent) parent.classList.add("typing-field-anchor");
     parent.append(overlay);
-    return { input, parent, overlay, line, positionedParent, glyphs: [] };
+    return { input, parent, overlay, line, copy, positionedParent, glyphs: [] };
   }
 
-  function positionMirror({ input, parent, overlay, line }) {
+  function positionMirror({ input, parent, overlay, line, copy }) {
     const style = getComputedStyle(input);
     const box = input.getBoundingClientRect();
     const parentBox = parent.getBoundingClientRect();
@@ -203,10 +212,7 @@
       width: width + "px",
       height: height + "px",
     });
-    Object.assign(line.style, {
-      left: -input.scrollLeft + "px",
-      top: multiline ? parseFloat(style.paddingTop) - input.scrollTop + "px" : "50%",
-      transform: multiline ? "none" : "translateY(-50%)",
+    const typography = {
       fontFamily: style.fontFamily,
       fontSize: style.fontSize,
       fontStyle: style.fontStyle,
@@ -224,6 +230,24 @@
       textIndent: style.textIndent,
       textTransform: style.textTransform,
       tabSize: style.tabSize,
+    };
+    Object.assign(copy.style, typography, {
+      left: -(input.clientLeft + parseFloat(style.paddingLeft)) + "px",
+      top: multiline ? -input.clientTop + "px" : "0",
+      width: style.width,
+      height: style.height,
+      padding: style.padding,
+      borderWidth: style.borderWidth,
+      overflow: style.overflow,
+      scrollbarGutter: style.scrollbarGutter,
+    });
+    if (copy.value !== input.value) copy.value = input.value;
+    copy.scrollTop = input.scrollTop;
+    copy.scrollLeft = input.scrollLeft;
+    Object.assign(line.style, typography, {
+      left: -input.scrollLeft + "px",
+      top: multiline ? parseFloat(style.paddingTop) - input.scrollTop + "px" : "50%",
+      transform: multiline ? "none" : "translateY(-50%)",
       whiteSpace: multiline ? style.whiteSpace : "pre",
       overflowWrap: multiline ? style.overflowWrap : "normal",
       minWidth: "100%",
@@ -245,11 +269,18 @@
     line.replaceChildren(...text, ...glyphs.map(glyph => glyph.letter));
 
     const lineBox = line.getBoundingClientRect();
+    const copyBox = state.copy.getBoundingClientRect();
+    const holes = [];
     for (const { slot, letter } of glyphs) {
       const box = slot.getBoundingClientRect();
+      const x = box.left - copyBox.left;
+      const y = box.top - copyBox.top;
+      holes.push(`M${x} ${y}h${box.width}v${box.height}h-${box.width}Z`);
       letter.style.left = (box.left - lineBox.left) + "px";
       letter.style.top = (box.top - lineBox.top + (box.height - letter.offsetHeight) / 2) + "px";
     }
+    state.copy.style.clipPath = `path(evenodd, "M0 0H${copyBox.width}V${copyBox.height}H0Z ${holes.join(" ")}")`;
+    input.classList.add("typing-active");
   }
 
   function addGlyph(state, start, end, data) {
@@ -294,7 +325,8 @@
   document.addEventListener("input", (event) => {
     const { target: input, data } = event;
     if (!input.matches(selector)) return;
-    if (!typingMotionEnabled || motionDisabled.matches || input.matches(":disabled, [readonly]") ||
+    if (!typingMotionEnabled || motionDisabled.matches || !CSS.supports("clip-path", 'path(evenodd, "M0 0H1V1Z")') ||
+        input.matches(":disabled, [readonly]") ||
         event.isComposing || event.inputType !== "insertText" || !data ||
         getComputedStyle(input).direction !== "ltr") {
       clearWave();
@@ -320,7 +352,6 @@
     if (animated) addGlyph(wave, start, end, data);
     positionMirror(wave);
     drawWave(wave);
-    input.classList.add("is-typing");
   }, true);
 
   for (const type of ["blur", "pointerdown", "compositionstart"]) {
@@ -330,7 +361,10 @@
     if (wave?.input === target && target.selectionStart !== target.selectionEnd) clearWave();
   }, true);
   document.addEventListener("scroll", ({ target }) => {
-    if (wave?.input === target) positionMirror(wave);
+    if (wave?.input === target) {
+      positionMirror(wave);
+      drawWave(wave);
+    }
   }, true);
   window.addEventListener("resize", clearWave);
   motionDisabled.addEventListener("change", clearWave);
