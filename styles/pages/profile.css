@@ -491,6 +491,11 @@
   border-radius: 12px;
 }
 .profile-settings-field legend { padding-inline: 5px; }
+.settings-sounds legend { font-weight: 600; }
+.settings-spin-sound {
+  border-top: 1px solid var(--theme-border);
+  padding-top: 10px;
+}
 .profile-settings-page button[type="submit"] { justify-self: start; }
 .profile-skeleton .skeleton-line {
   display: block;

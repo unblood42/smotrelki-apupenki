@@ -89,23 +89,41 @@
               <span class="theme-switch-track" aria-hidden="true"></span>
             </span>
           </label>
-          <label class="settings-typing-label" for="settings-typing-sound">
-            <span>Звук при вводе и удалении</span>
-            <span class="theme-switch">
-              <input id="settings-typing-sound" type="checkbox" role="switch" data-typing-sound />
-              <span class="theme-switch-track" aria-hidden="true"></span>
-            </span>
-          </label>
-          <div class="settings-typing-volume">
-            <label for="settings-typing-volume">Громкость клавиш</label>
-            <div class="settings-typing-volume-control">
-              <input id="settings-typing-volume" class="theme-range" type="range" min="0" max="100" step="5" value="65"
-                data-typing-volume disabled />
-              <output for="settings-typing-volume" aria-hidden="true">65%</output>
+          <fieldset class="profile-settings-field settings-sounds">
+            <legend>Звуки</legend>
+            <label class="settings-typing-label" for="settings-typing-sound">
+              <span>Звук при вводе и удалении</span>
+              <span class="theme-switch">
+                <input id="settings-typing-sound" type="checkbox" role="switch" data-typing-sound />
+                <span class="theme-switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+            <div class="settings-typing-volume">
+              <label for="settings-typing-volume">Громкость клавиш</label>
+              <div class="settings-typing-volume-control">
+                <input id="settings-typing-volume" class="theme-range" type="range" min="0" max="100" step="5" value="65"
+                  data-typing-volume disabled />
+                <output for="settings-typing-volume" aria-hidden="true">65%</output>
+              </div>
             </div>
-          </div>
-          <input id="settings-typing-preview" type="text" class="theme-field settings-typing-sample"
-            aria-label="Поле для пробы анимации и звука" placeholder="Напиши пару букв" maxlength="60" autocomplete="off" />
+            <input id="settings-typing-preview" type="text" class="theme-field settings-typing-sample"
+              aria-label="Поле для пробы анимации и звука" placeholder="Напиши пару букв" maxlength="60" autocomplete="off" />
+            <label class="settings-typing-label settings-spin-sound" for="settings-spin-sound">
+              <span>Щелчки колеса и рулетки</span>
+              <span class="theme-switch">
+                <input id="settings-spin-sound" type="checkbox" role="switch" data-spin-sound />
+                <span class="theme-switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+            <div class="settings-typing-volume">
+              <label for="settings-spin-volume">Громкость щелчков</label>
+              <div class="settings-typing-volume-control">
+                <input id="settings-spin-volume" class="theme-range" type="range" min="0" max="100" step="5"
+                  value="50" data-spin-volume disabled />
+                <output for="settings-spin-volume" aria-hidden="true">50%</output>
+              </div>
+            </div>
+          </fieldset>
           <small class="profile-muted">Настройки сохраняются в этом браузере.</small>
         </section>
       </div>

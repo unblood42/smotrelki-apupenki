@@ -26,17 +26,18 @@
       }
     });
   }
-  setupTypingSound();
+  setupSound("typing", 65);
+  if (document.querySelector("#wheel-stage, [data-spin-sound]")) setupSound("spin", 50);
   if (!Element.prototype.animate) return;
 
-  function setupTypingSound() {
+  function setupSound(group, defaultVolume) {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
-    const soundControl = document.querySelector("input[data-typing-sound]");
-    const volumeControl = document.querySelector("input[data-typing-volume]");
-    const soundKey = "smotrelki-typing-sound";
-    const volumeKey = "smotrelki-typing-volume";
+    const soundControl = document.querySelector(`input[data-${group}-sound]`);
+    const volumeControl = document.querySelector(`input[data-${group}-volume]`);
+    const soundKey = `smotrelki-${group}-sound`;
+    const volumeKey = `smotrelki-${group}-volume`;
     let enabled = false;
-    let volume = 65;
+    let volume = defaultVolume;
     let audio;
     const clips = { key: [0, 1, 2, 3], space: [4], delete: [5] };
     const clipDuration = 0.08;
@@ -119,6 +120,53 @@
       });
     }
     if (!AudioEngine) return;
+
+    if (group === "spin") {
+      let sample;
+      const active = new Set();
+      const warmup = () => {
+        if (enabled && volume) fetchSamples().catch(() => {});
+      };
+      warmup();
+      window.addEventListener("storage", (event) => {
+        if (event.key === soundKey) enabled = event.newValue === "on";
+        if (event.key === volumeKey) volume = Number(event.newValue ?? defaultVolume);
+        warmup();
+      });
+      window.spinClicks = {
+        get enabled() { return enabled && volume > 0; },
+        async prepare() {
+          if (!enabled || !volume) return;
+          try {
+            const ready = prepareAudio();
+            [sample] = await Promise.all([loadSamples(), ready]);
+          } catch {
+            sample = null;
+          }
+        },
+        play(delay, density) {
+          if (!enabled || !volume || !sample || document.hidden) return;
+          const source = audio.createBufferSource();
+          source.buffer = sample;
+          source.playbackRate.value = 1.28;
+          const gain = audio.createGain();
+          gain.gain.value = volume * 0.018 / Math.sqrt(density);
+          source.connect(gain).connect(audio.destination);
+          active.add(source);
+          source.onended = () => {
+            active.delete(source);
+            source.disconnect();
+            gain.disconnect();
+          };
+          source.start(audio.currentTime + delay, clipDuration, clipDuration);
+        },
+        stop() {
+          for (const source of active) source.stop();
+          active.clear();
+        },
+      };
+      return;
+    }
 
     function nextClick(kind) {
       const variants = clips[kind];

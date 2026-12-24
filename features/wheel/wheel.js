@@ -596,6 +596,39 @@ function renderRingInto(container, pool) {
   });
 }
 
+let clickFrame;
+const spinEasing = "cubic-bezier(0.12, 0.62, 0.28, 1)";
+
+function trackCardCrossings(element, start, end, lastCard) {
+  const clicks = window.spinClicks;
+  if (!clicks?.enabled) return;
+  const transition = element.getAnimations().find((animation) => animation.transitionProperty === "transform");
+  if (!transition) return;
+  // Use the browser's easing with the actual transition clock, including full turns.
+  const timing = new KeyframeEffect(null, [], {
+    duration: transition.effect.getTiming().duration,
+    easing: spinEasing,
+    fill: "both",
+  });
+  const clock = new Animation(timing);
+  const direction = Math.sign(end - start);
+  let previous = Math.floor(direction * start + 1e-6);
+  function tick() {
+    if (!isSpinning || transition.playState === "idle") return;
+    clock.currentTime = transition.currentTime ?? 0;
+    const progress = timing.getComputedTiming().progress;
+    const position = start + progress * (end - start);
+    const current = Math.floor(Math.min(direction * position, direction * lastCard) + 1e-6);
+    const crossed = current - previous;
+    for (let i = 0; i < crossed; i++) clicks.play(i * 0.012 / crossed, crossed);
+    previous = current;
+    if (transition.playState !== "finished" && current < direction * lastCard) {
+      clickFrame = requestAnimationFrame(tick);
+    }
+  }
+  clickFrame = requestAnimationFrame(tick);
+}
+
 function spinRing() {
   const ring = document.getElementById("wheel-ring");
   if (!ring) return;
@@ -620,8 +653,10 @@ function spinRing() {
   const finalRotation = currentRotation + delta;
   currentRotation = finalRotation;
 
-  ring.style.transition = `transform ${durationSec}s cubic-bezier(0.12, 0.62, 0.28, 1)`;
+  ring.style.transition = `transform ${durationSec}s ${spinEasing}`;
   ring.style.transform = `rotate(${overshootRotation}deg)`;
+  trackCardCrossings(ring, (finalRotation - delta) / angleStep, overshootRotation / angleStep,
+    Math.round(finalRotation / angleStep));
 
   const t1 = setTimeout(
     () => {
@@ -696,8 +731,11 @@ function spinReel() {
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      reel.style.transition = `transform ${durationSec}s cubic-bezier(0.12, 0.62, 0.28, 1)`;
+      if (!isSpinning) return;
+      reel.style.transition = `transform ${durationSec}s ${spinEasing}`;
       reel.style.transform = `translateX(${targetX}px) translateY(-50%)`;
+      const pitch = reel.children[1].offsetLeft - reel.children[0].offsetLeft;
+      if (pitch > 0) trackCardCrossings(reel, winnerFullIdx + targetX / pitch, winnerFullIdx, winnerFullIdx);
 
       const t = setTimeout(
         () => {
@@ -734,6 +772,7 @@ function renderWheelStage(pool = getActivePool()) {
 }
 
 function finishSpin(winner) {
+  cancelAnimationFrame(clickFrame);
   isSpinning = false;
 
   const resultEl = document.getElementById("wheel-result");
@@ -803,6 +842,7 @@ function spinWheel() {
   if (!allFilms || allFilms.length === 0) return;
 
   isSpinning = true;
+  window.spinClicks?.prepare();
   resetWheelResult({ keepLayout: true });
 
   const spinBtn = document.getElementById("spin-button");
@@ -852,6 +892,8 @@ function resetWheelResult({ keepLayout = false } = {}) {
 // и сбрасывает флаг isSpinning. Используется, когда пользователь
 // меняет пул прямо во время вращения.
 function cancelSpin() {
+  cancelAnimationFrame(clickFrame);
+  window.spinClicks?.stop();
   spinTimeouts.forEach((id) => clearTimeout(id));
   spinTimeouts = [];
 
