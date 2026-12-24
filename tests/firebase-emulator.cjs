@@ -714,3 +714,22 @@ test("series and season ratings stay independent, private and atomic, with immut
   assert.equal((await database("GET", post, other)).ratingSnapshot.s1, 5);
   assert.equal((await database("GET", "seriesRatings/series:show/" + user.uid, other)).historyId, whole.historyId);
 });
+
+test("episode progress is private and a season reset retains other seasons", async () => {
+  const [owner, other] = await Promise.all([createUser(), createUser()]);
+  const api = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../shared/series-marks.js"), "utf8"), api);
+  const location = "users/" + owner.uid + "/seriesWatched/progress";
+  const list = [0, 1, 2].map(seasonNumber => ({ seasonNumber, episodeNumber: 1, airDate: "2020-01-01" }));
+  const next = api.changeProgress({ whole: true }, list, 1, undefined, false);
+  await database("PUT", location, owner, next);
+  for (const viewer of [null, other]) {
+    await database("GET", location, viewer, undefined, 401);
+    await database("PUT", location, viewer, next, 401);
+    await database("DELETE", location, viewer, undefined, 401);
+  }
+  const stored = await database("GET", location, owner);
+  assert.equal(api.seriesProgress(stored, list).next.seasonNumber, 1);
+  assert.equal(api.seriesProgress(stored, list, 0).complete, true);
+  assert.equal(api.seriesProgress(stored, list, 2).complete, true);
+});

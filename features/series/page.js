@@ -118,9 +118,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   try {
     const level = n === undefined ? "main" : "seasons/" + n;
-    const [show, seasons, episodes, sourceData] = await Promise.all([
+    const [show, seasons, episodeData, sourceData] = await Promise.all([
       read("series/" + id), read("seriesSeasons/" + id),
-      n === undefined ? null : read(`seriesEpisodes/${id}/${n}`),
+      read(`seriesEpisodes/${id}`),
       Promise.all([read(sourcePath + level), n === undefined ? null : read(sourcePath + "episodes/" + n)]).catch(() => null),
     ]);
     if (!show || (n !== undefined && !seasons?.[n])) {
@@ -134,14 +134,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.title = title + " · Смотрелки-апупенки";
     const list = cards.slice(1).sort((a,b) => a.season.seasonNumber - b.season.seasonNumber);
     const hasSeasonLinks = values(sourceData?.[0]?.links).some(filmSourceInfo);
-    const items = values(episodes).sort((a,b) => a.episodeNumber - b.episodeNumber);
+    seriesMarks.register(id, episodeData);
+    const items = values(episodeData?.[n]).sort((a,b) => a.episodeNumber - b.episodeNumber);
     sources.set(level, sourceData?.[0]);
     const controls = (path, fallback) => sourceData
       ? `<div data-path="${path}" data-fallback="${fallback}"></div>`
       : "<p>Не удалось загрузить источники. Обновите страницу.</p>";
     const seasonLinks = list.map(card => {
       const facts = seriesCardFacts(card);
-      return `<a class="season-link ${current.season ? button : ""}" href="${contentLink(card.ref)}" ${current === card ? 'aria-current="page"' : ""}>
+      return `<a class="season-link ${current.season ? button : ""}" data-season="${card.ref.seasonNumber}" href="${contentLink(card.ref)}" ${current === card ? 'aria-current="page"' : ""}>
         ${current.season ? "" : poster(card)}<strong>${facts.label}</strong>
         ${current.season ? "" : `<span>${esc(facts.subtitle || "")}</span><small>${facts.years} · ${facts.countText}</small>`}
       </a>`;
@@ -161,6 +162,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div id="film-friends-rating-inline" class="film-friends-rating-inline" style="display:none"></div>
           <p class="film-description">${esc(current.season?.description || show.description || "")}</p>
           <div id="watch">${controls(level, current.season ? "series" : "")}</div>
+          <div id="series-progress" aria-live="polite"></div>
           <div id="series-marks" class="film-viewing-actions"></div>
         </div>
       </section>
@@ -173,17 +175,53 @@ document.addEventListener("DOMContentLoaded", async () => {
           const path = `episodes/${n}/${number}`;
           sources.set(path, sourceData?.[1]?.[number]);
           const facts = [ep.airDate, ep.durationMinutes && ep.durationMinutes + " мин"].filter(Boolean);
-          return `<details class="series-episode film-sources" id="episode-${number}">
+          return `<div class="episode-row">
+            <button type="button" class="film-watch-toggle" data-episode="${number}" hidden
+              aria-label="Просмотрено · серия ${number}">${filmWatchEye}</button>
+            <details class="series-episode film-sources" id="episode-${number}">
             <summary>${number}. ${esc(ep.title)} <small>${esc(facts.join(" · "))}</small></summary>
             ${ep.still ? image(TMDB_IMAGE_BASE_URL + ep.still, "series-still") : ""}
             <p>${esc(ep.description || "Описания пока нет.")}</p>
             ${controls(path, hasSeasonLinks ? "season" : "series")}
-          </details>`;
+          </details></div>`;
         }).join(""));
     }
     root.insertAdjacentHTML("beforeend", reviewSections(current.season ? "сезон" : "сериал"));
     const marks = root.querySelector("#series-marks");
+    const panel = root.querySelector("#series-progress");
+    function refreshProgress() {
+      const status = seriesMarks.progress(id, n);
+      const ready = seriesMarks.enabled("seriesWatched", id);
+      panel.replaceChildren();
+      for (const link of root.querySelectorAll(".season-grid [data-season]")) {
+        const part = seriesMarks.progress(id, Number(link.dataset.season));
+        link.querySelector(".season-count")?.remove();
+        if (part?.total) link.insertAdjacentHTML("beforeend",
+          `<small class="season-count">Просмотрено ${part.seen} из ${part.total}</small>`);
+      }
+      for (const eye of root.querySelectorAll("[data-episode]")) {
+        const number = Number(eye.dataset.episode);
+        const date = episodeData[n][number].airDate;
+        const future = date > progressDay();
+        eye.hidden = !status;
+        eye.disabled = !ready || future;
+        eye.title = future ? "Серия ещё не вышла" : "Отметка просмотра";
+        eye.setAttribute("aria-pressed", String(!future && seriesMarks.seen(id, n, number)));
+      }
+      if (!status?.total) return;
+      const { total, seen, next } = status;
+      const percent = seen === total ? 100 : Math.floor(100 * seen / total);
+      panel.innerHTML = `
+        <span>Просмотрено ${seen} из ${total} · ${percent}%</span>
+        <progress value="${seen}" max="${total}" aria-label="Прогресс просмотра"></progress>
+        <div class="film-viewing-actions">
+          ${next ? `<a class="${button}" href="${current.season ? `#episode-${next.episodeNumber}` : contentLink({ type: "episode", id, ...next })}" data-resume>
+            ${seen ? "Продолжить" : "Начать просмотр"} · ${next.seasonNumber ? "Сезон " + next.seasonNumber : "Спецвыпуски"}, серия ${next.episodeNumber}</a>` : ""}
+          ${seen && next ? `<button class="${button}" type="button" data-reset ${ready ? "" : "disabled"}>Сбросить прогресс</button>` : ""}
+        </div>`;
+    }
     function refreshMarks() {
+      refreshProgress();
       const heart = seriesMarks.marked("seriesFavorites", current);
       const watched = seriesMarks.marked("seriesWatched", current);
       marks.innerHTML = `
@@ -197,6 +235,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         </button>`;
     }
     seriesMarks.connect(refreshMarks);
+    root.addEventListener("click", event => {
+      const eye = event.target.closest("[data-episode]");
+      if (eye) seriesMarks.toggle("seriesWatched", current, cards, refreshMarks, Number(eye.dataset.episode));
+      if (event.target.closest("[data-reset]")) seriesMarks.toggle("seriesWatched", current, cards, refreshMarks, undefined, true);
+      const resume = event.target.closest("[data-resume]");
+      if (resume && resume.hash === location.hash) openAnchor();
+    });
     marks.addEventListener("click", event => {
       const mark = event.target.closest("[data-mark]");
       if (mark) seriesMarks.toggle(mark.dataset.mark, current, cards, refreshMarks);

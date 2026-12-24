@@ -81,9 +81,10 @@ function createSeriesCard(card) {
         '<div class="poster-placeholder"><i class="fas fa-tv" aria-hidden="true"></i></div>'}
     </div>
     <div class="film-info">
+      ${!season && subtitle ? `<span class="catalog-series-status">${escapeHtml(subtitle)}</span>` : ""}
       <div class="film-header">
         <h3 class="film-title">${safeTitle}${season ? ` · ${label}` : ""}</h3>
-        <div class="catalog-film-details"><span>${years}</span><span>${countText}</span>${subtitle ? `<span>${escapeHtml(subtitle)}</span>` : ""}</div>
+        <div class="catalog-film-details"><span>${years}</span><span>${countText}</span>${season && subtitle ? `<span>${escapeHtml(subtitle)}</span>` : ""}</div>
       </div>
       ${creators.length ? `<div class="film-director series-creators">${creators.map(name => `<span>${name}</span>`).join(" ")}</div>` : ""}
       <div class="film-genres">${(series.genres || []).map((genre) =>

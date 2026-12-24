@@ -4,6 +4,7 @@ let container;
 let collectionEmptyMessage = "";
 let isCollectionPage;
 let catalogFilmsReady = false;
+let catalogSkeletonCount = 12;
 let catalogType = "all";
 let catalogSeriesCards = [];
 let collectionOrder = {};
@@ -61,7 +62,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // Сразу рисуем скелетоны — пока грузим данные
-  renderSkeletons(container, 12);
+  renderSkeletons(container, catalogSkeletonCount);
   container.setAttribute("aria-busy", "true");
   if (!isCollectionPage) {
     loadCatalogCollectionLabels();
@@ -239,6 +240,8 @@ function catalogIncludesFilms() {
   return catalogType === "all" || catalogType === "film";
 }
 
+// Восстанавливаем позицию только при обновлении главной в той же вкладке.
+let restoreCatalogPosition = () => {};
 function setupCatalogTypes() {
   const group = document.querySelector(".catalog-types");
   const search = document.getElementById("search-input");
@@ -246,6 +249,40 @@ function setupCatalogTypes() {
     all: search.placeholder, film: "Фильм, франшиза или режиссёр",
     series: "Сериал или создатель",
   };
+  const key = "catalogReload";
+  let saved;
+  try {
+    if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
+      saved = JSON.parse(sessionStorage.getItem(key));
+    }
+    sessionStorage.removeItem(key);
+  } catch { /* Хранилище вкладки недоступно. */ }
+  if (saved && Object.hasOwn(placeholders, saved.type)) {
+    catalogType = saved.type;
+    catalogPageCount = saved.pages;
+    for (const option of group.children) option.setAttribute("aria-pressed", String(option.dataset.catalogType === catalogType));
+    search.placeholder = placeholders[catalogType];
+    // Каталог меняет высоту после авторизации, загрузки шрифтов и коллекций.
+    let pending = true;
+    const stop = () => { pending = false; observer.disconnect(); };
+    restoreCatalogPosition = () => {
+      if (pending && container.getAttribute("aria-busy") === "false") {
+        window.scrollTo({ top: saved.y, behavior: "instant" });
+      }
+    };
+    const observer = new ResizeObserver(restoreCatalogPosition);
+    observer.observe(document.body);
+    for (const event of ["pointerdown", "wheel", "keydown", "touchstart", "pagehide"]) {
+      window.addEventListener(event, stop, { once: true, passive: true });
+    }
+  }
+  window.addEventListener("pagehide", () => {
+    try {
+      sessionStorage.setItem(key, JSON.stringify({
+        type: catalogType, pages: catalogPageCount, y: window.scrollY,
+      }));
+    } catch { /* Приватный режим может запрещать запись. */ }
+  });
   group.addEventListener("click", (event) => {
     const button = event.target.closest("[data-catalog-type]");
     if (!button || button.dataset.catalogType === catalogType) return;
@@ -412,10 +449,74 @@ function resetCatalogPage() {
   refreshCatalog();
 }
 
+// Проверяем фактический перенос после загрузки шрифта и при смене ширины.
+function updateCardPreviews() {
+  const cards = [...container.querySelectorAll(".catalog-film-card")];
+  for (const card of cards) card.classList.remove("has-card-preview");
+  const previews = cards.map(card => {
+    const fields = [...card.querySelectorAll(".film-title, .catalog-film-details, .film-director, .film-genres, .catalog-featured-type, .catalog-featured-description")];
+    const clipped = fields.some(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1 ||
+      [...el.querySelectorAll(".film-genre")].some(tag => tag.scrollWidth > tag.clientWidth));
+    return clipped ? fields : null;
+  });
+  cards.forEach((card, index) => {
+    const fields = previews[index];
+    const existing = card.querySelector(".card-preview");
+    if (!fields) {
+      existing?.remove();
+      return;
+    }
+    card.classList.add("has-card-preview");
+    if (existing) return;
+    const details = document.createElement("div");
+    details.className = "card-preview";
+    details.innerHTML = '<button type="button" aria-expanded="false" aria-label="Полное название и подробности">•••</button><div class="card-preview-panel"></div>';
+    for (const field of fields) {
+      const row = document.createElement(field.matches(".film-title") ? "strong" : "div");
+      row.textContent = field.children.length && !field.matches(".film-title")
+        ? [...field.children].map(el => el.textContent.trim()).join(" · ")
+        : field.textContent;
+      if (row.textContent) details.lastElementChild.append(row);
+    }
+    card.append(details);
+  });
+}
+
+let previewFrame;
+function scheduleCardPreviews() {
+  cancelAnimationFrame(previewFrame);
+  previewFrame = requestAnimationFrame(updateCardPreviews);
+}
+
 function setupCatalogPagination() {
+  document.fonts.ready.then(scheduleCardPreviews);
+  document.addEventListener("click", event => {
+    const trigger = event.target.closest(".card-preview > button");
+    for (const button of container.querySelectorAll('.card-preview > [aria-expanded="true"]')) {
+      if (!button.parentElement.contains(event.target)) button.setAttribute("aria-expanded", "false");
+    }
+    if (trigger) {
+      trigger.setAttribute("aria-expanded", String(trigger.getAttribute("aria-expanded") !== "true"));
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      const preview = container.querySelector('.card-preview > [aria-expanded="true"]');
+      if (preview) {
+        preview.setAttribute("aria-expanded", "false");
+        preview.focus();
+      }
+    }
+  });
   function updatePageSize() {
+    scheduleCardPreviews();
     // Используем фактическое число треков CSS Grid, включая auto-fill.
     const columns = getComputedStyle(container).gridTemplateColumns.trim().split(/\s+/).length;
+    catalogSkeletonCount = Math.ceil(12 / columns) * columns;
+    if (container.firstElementChild?.classList.contains("skeleton-card") &&
+        container.childElementCount !== catalogSkeletonCount) {
+      renderSkeletons(container, catalogSkeletonCount);
+    }
     const pageSize = Math.ceil(CATALOG_TARGET_PAGE_SIZE / columns) * columns;
     if (catalogPageSize === pageSize) return;
     catalogPageSize = pageSize;
@@ -576,7 +677,7 @@ function renderFilmCards(appendFrom = 0) {
   container.setAttribute("aria-busy", String(loading));
   if (loading) {
     catalogMoreButton.hidden = true;
-    renderSkeletons(container, 12);
+    renderSkeletons(container, catalogSkeletonCount);
     return;
   }
   if (!appendFrom) container.innerHTML = "";
@@ -605,6 +706,8 @@ function renderFilmCards(appendFrom = 0) {
       : createFilmCard(film, favorites.includes(film.id));
     container.insertAdjacentHTML("beforeend", cardHtml);
   }
+  scheduleCardPreviews();
+  requestAnimationFrame(restoreCatalogPosition);
 }
 
 function catalogReleaseDate(film) {

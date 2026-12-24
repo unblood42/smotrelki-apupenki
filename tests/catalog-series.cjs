@@ -161,3 +161,40 @@ test("a hidden franchise anchor does not move the series away from its premiere"
   assert.deepEqual(keys('catalogCollections.push({ id:"f", type:"franchise", showOnHome:true, seriesItems:{42:{seasons:{2:{order:0,standalone:false}}}} })'),
     ["collection:f", "film:42", "series:42"]);
 });
+
+test("released episodes determine completion, gaps, resets and continuation", () => {
+  const { context: api } = catalog();
+  const day = "2026-04-10";
+  const ep = (episodeNumber, airDate = day) => ({episodeNumber, airDate});
+  const list = api.progressEpisodes({
+    0: [null, ep(1)], 1: [null, ep(2), ep(1)], 2: [ep(1), ep(2,"2026-04-11"), ep(3,"")],
+  });
+  const progress = (record, season) => api.seriesProgress(record, list, season, day);
+  const update = (record, season, number, value) => api.changeProgress(record, list, season, number, value, day);
+  const gap = update(null, 1, 2, true);
+  assert.equal(progress(gap).next.episodeNumber, 1);
+  assert.equal(progress(gap).total, 3);
+  assert.equal(progress(gap).seen, 1);
+  const first = update(gap, 1, 1, true);
+  assert.equal(progress(first, 1).complete, true);
+  assert.equal(progress(first).next.seasonNumber, 2);
+  const whole = update(first, undefined, undefined, true);
+  assert.equal(progress(whole).complete, true);
+  assert.equal(progress(whole, 0).complete, false);
+  assert.equal(api.seriesProgress(whole, list, undefined, "2026-04-11").complete, false);
+  assert.equal(progress(update(whole, 1, 1, false)).complete, false);
+  assert.equal(progress(update({whole:true}, undefined, undefined, false), 0).complete, true);
+  assert.equal(update(null, 2, 2, true), null);
+  assert.equal(api.seriesProgress(null, []).complete, false);
+});
+
+test("legacy whole does not cover premieres after the transition", () => {
+  const { context: api } = catalog();
+  const episodes = api.progressEpisodes({1: [
+    { episodeNumber: 1, airDate: "2026-12-25" },
+    { episodeNumber: 2, airDate: "2026-12-26" },
+  ]});
+  const result = api.seriesProgress({whole:true}, episodes, undefined, "2026-12-26");
+  assert.equal(result.seen, 1);
+  assert.equal(result.next.episodeNumber, 2);
+});

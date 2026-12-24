@@ -70,3 +70,13 @@
     .season-grid .season-link { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease; }
   }
 }
+
+.episode-row { position: relative; }
+.episode-row [data-episode] { position: absolute; z-index: 1; top: 10px; right: 12px; }
+.episode-row [data-episode][hidden] { display: none; }
+.episode-row [data-episode]:disabled { opacity: .45; cursor: default; }
+.user-logged-in .series-episode summary { padding-right: 50px; min-height: 36px; }
+.user-logged-in .series-episode { min-height: 66px; }
+#series-progress:not(:empty) { margin-top: 16px; font-size: .92rem; color: var(--theme-card-meta); }
+#series-progress progress { display: block; width: 100%; margin-top: 6px; height: 10px; accent-color: var(--theme-accent); }
+.season-grid .season-count { color: var(--theme-accent); }
