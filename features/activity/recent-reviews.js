@@ -8,7 +8,22 @@ const RECENT_LIMIT = 12;
 let recentReviewsAll = [];
 let recentReviewsStatus = null;
 let recentReviewsLoading = true;
-let recentReviewSkeletons = "";
+let recentReviewTemplate;
+
+function fitRecentSkeletons(track) {
+  if (!recentReviewsLoading || !recentReviewTemplate) return;
+  if (!track.querySelector(".recent-card-skeleton")) {
+    track.replaceChildren(recentReviewTemplate.cloneNode(true));
+  }
+  const width = track.firstElementChild.getBoundingClientRect().width;
+  if (!width) return;
+  const style = getComputedStyle(track);
+  const gap = parseFloat(style.columnGap) || 0;
+  const available = track.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const count = Math.min(RECENT_LIMIT, Math.max(1, Math.ceil(available / (width + gap))));
+  while (track.childElementCount < count) track.append(recentReviewTemplate.cloneNode(true));
+  while (track.childElementCount > count) track.lastElementChild.remove();
+}
 
 // ---------- Рендер ----------
 function renderRecentReviews() {
@@ -20,7 +35,7 @@ function renderRecentReviews() {
 
   if (recentReviewsLoading) {
     block.style.display = "block";
-    if (!track.querySelector(".recent-card-skeleton")) track.innerHTML = recentReviewSkeletons;
+    fitRecentSkeletons(track);
     return;
   }
 
@@ -138,7 +153,9 @@ function recentFormatDate(ts) {
 document.addEventListener("DOMContentLoaded", () => {
   const track = document.getElementById("recent-reviews-track");
   if (!track) return;
-  recentReviewSkeletons = track.innerHTML;
+  recentReviewTemplate = track.querySelector(".recent-card-skeleton");
+  fitRecentSkeletons(track);
+  new ResizeObserver(() => fitRecentSkeletons(track)).observe(track);
   setupCardTrack(track, document.querySelector(".recent-reviews-controls"), "a.recent-card");
   observeContentActivity("comments", "seriesComments", {
     onSession(user) {

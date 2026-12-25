@@ -1005,6 +1005,17 @@ body:has(> #admin-link) .catalog-back-top {
   box-shadow: var(--theme-shadow);
 }
 
+/* Размытие на ссылке задаёт собственную область позиционирования. */
+.catalog-collection-labels > .catalog-collection-logo-only .catalog-collection-name {
+  box-sizing: border-box;
+  inset-inline: -1px auto;
+  inset-block-start: calc(100% + 6px);
+  width: calc(100cqi - 28px);
+  text-align: center;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
 .catalog-collection-logo-only:focus-visible .catalog-collection-name {
   display: block;
 }
