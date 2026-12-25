@@ -894,7 +894,7 @@ function renderHeader() {
 
   header.innerHTML = `
     <div class="header-inner">
-      <a href="index.html" class="header-logo">🍿 Апупенные смотрелки</a>
+      <a href="index.html" class="header-logo"><span class="header-popcorn" aria-hidden="true">🍿</span><span>Апупенные смотрелки</span></a>
 
       <nav class="header-nav" id="header-nav">
         ${navHtml}

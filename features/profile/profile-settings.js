@@ -40,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const button = panel.querySelector(".settings-apply");
   const controls = new Map([
     ["smotrelki-theme", panel.querySelector("[data-theme-control]")],
+    ["smotrelki-winter", panel.querySelector("[data-winter-control]")],
     ["smotrelki-typing-motion", panel.querySelector("[data-typing-motion]")],
     ["smotrelki-typing-sound", panel.querySelector("[data-typing-sound]")],
     ["smotrelki-typing-volume", panel.querySelector("[data-typing-volume]")],
@@ -64,6 +65,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.addEventListener("theme-saved", (event) => {
     saved.set("smotrelki-theme", event.detail);
+    refresh();
+  });
+  document.addEventListener("winter-saved", (event) => {
+    saved.set("smotrelki-winter", event.detail);
     refresh();
   });
   button.addEventListener("click", () => {

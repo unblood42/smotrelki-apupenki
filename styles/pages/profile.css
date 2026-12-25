@@ -427,7 +427,8 @@
   color: var(--theme-text);
   box-shadow: var(--theme-shadow);
 }
-.profile-settings-page { width: min(1000px, 100% - 32px); }
+.profile-settings-page { width: min(1400px, 100% - clamp(32px, 8vw, 140px)); }
+.profile-settings-page:has([data-settings-panel="profile"]:not([hidden])) { max-width: 1000px; }
 .profile-settings-page h1 { margin: 16px 0; }
 .profile-settings-shell {
   display: grid;
@@ -440,9 +441,24 @@
 .settings-profile-back { justify-self: start; }
 .settings-appearance {
   display: grid;
-  gap: 10px;
-  width: min(100%, 28rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
 }
+.settings-appearance > :not(fieldset) { grid-column: 1 / -1; }
+@media (max-width: 58rem) {
+  .settings-appearance { grid-template-columns: minmax(0, 1fr); }
+}
+.settings-appearance > h2 { margin: 0; }
+.settings-appearance .profile-settings-field {
+  gap: 16px;
+  align-content: space-between;
+  margin: 0;
+  padding: clamp(12px, 1.5vw, 22px);
+  border-radius: 16px;
+}
+.settings-appearance legend { font-weight: 600; }
+.settings-typing-label small { display: block; margin-top: 3px; }
 .settings-appearance-row {
   display: flex;
   flex-wrap: wrap;
@@ -459,7 +475,7 @@
   cursor: pointer;
 }
 .settings-typing-sample {
-  width: min(100%, 10rem);
+  width: 100%;
   min-height: 34px;
   font-size: 0.88rem;
 }
@@ -473,8 +489,17 @@
   flex-wrap: wrap;
   justify-content: space-between;
 }
+.settings-typing-volume-control {
+  flex: 1 1 10rem;
+  max-width: 62%;
+}
 .settings-typing-volume-control input {
-  width: 8rem;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .settings-typing-volume-control { flex-basis: 100%; max-width: none; }
 }
 .settings-typing-volume-control output {
   min-width: 3ch;
@@ -491,7 +516,6 @@
   border-radius: 12px;
 }
 .profile-settings-field legend { padding-inline: 5px; }
-.settings-sounds legend { font-weight: 600; }
 .settings-spin-sound {
   border-top: 1px solid var(--theme-border);
   padding-top: 10px;

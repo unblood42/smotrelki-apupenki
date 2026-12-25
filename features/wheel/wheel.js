@@ -822,6 +822,7 @@ function finishSpin(winner) {
       </a>
     `;
     resultEl.classList.add("is-visible");
+    resultEl.dispatchEvent(new CustomEvent("wheel-winner", { bubbles: true }));
     scrollToWheelWinner(resultEl);
   }
 
